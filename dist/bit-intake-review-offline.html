@@ -271,7 +271,32 @@ details.srcs ul{margin:6px 0 0;padding-left:18px}
 .gate h1{font-size:28px;font-weight:780;font-stretch:84%}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--sh-ink);color:var(--sh-sheet);padding:9px 16px;border-radius:10px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;max-width:calc(100% - 32px)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.notice{max-width:1360px;margin:14px auto 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.notice > div{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:var(--sh-tbd-soft);border:1px solid var(--sh-tbd-line);font-size:13.5px}
+.notice b{font-size:14.5px}
+.notice .why{background:none;padding:0;color:var(--sh-ink)}
+.notice .fix{color:var(--sh-ink-2)}
+.notice code{font-family:var(--sh-f-mono);font-size:12.5px}
+.notice .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* view tabs + journey map */
+.vtabs{grid-column:1/-1;justify-self:start;display:inline-flex;gap:3px;padding:3px;border-radius:11px;background:var(--sh-sheet);border:1px solid var(--sh-rule)}
+.vtabs button{border:0;background:none;padding:6px 14px;border-radius:8px;font-weight:650;font-size:13.5px;color:var(--sh-ink-2)}
+.vtabs button[aria-selected="true"]{background:var(--sh-ink);color:var(--sh-sheet)}
+.mapview{grid-column:1/-1;display:flex;flex-direction:column;gap:14px;min-width:0}
+.mvhead{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:flex-end}
+.ready{display:flex;flex-wrap:wrap;gap:6px;max-width:640px}
+.rchip{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid var(--sh-tbd-line);background:var(--sh-tbd-soft);color:var(--sh-tbd)}
+.rchip.ok{background:var(--sh-ok-soft);border-color:transparent;color:var(--sh-ok)}
+.rchip.soft{background:var(--sh-sheet);border-color:var(--sh-rule-2);color:var(--sh-ink-2)}
+.mapbox{background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:16px;overflow:auto;-webkit-overflow-scrolling:touch}
+.mapbox svg{display:block;width:100%;height:auto;min-width:1040px;margin:0 auto}
+.app.wide{max-width:1800px}
+.mapbox .hit{fill:transparent;cursor:pointer;outline:none}
+.mapbox .hit:hover{fill:var(--sh-accent);fill-opacity:.06}
+.mapbox .hit:focus-visible{fill:var(--sh-accent);fill-opacity:.06;stroke:var(--sh-accent);stroke-width:2}
+.mvfoot{display:flex;flex-direction:column;gap:8px}
+.mvfoot .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -279,6 +304,7 @@ details.srcs ul{margin:6px 0 0;padding-left:18px}
 <header class="bar"><div class="bar-in" id="bar">
   <div class="brand"><svg viewBox="0 0 30 18" aria-hidden="true"><path d="M1 1h8l6 8-6 8H1l6-8z" fill="var(--sh-accent)" opacity=".45"/><path d="M8 1h8l6 8-6 8H8l6-8z" fill="var(--sh-accent)" opacity=".7"/><path d="M15 1h8l6 8-6 8h-8l6-8z" fill="var(--sh-accent)"/></svg><div><b>Intake &amp; Review</b><span>Build in Tulsa</span></div></div>
 </div></header>
+<div class="notice" id="notice" role="status" hidden></div>
 <main class="app" id="app"><div class="form"><p class="status">Loading…</p></div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -367,7 +393,7 @@ const WORK = {};                 // programId -> {p, meta}
 let TRI = {signups: {}, dormant: {}, at: ''};
 const PORTFOLIO = 'portfolio';
 let ui = Object.assign({guide: false, team: false}, LS.get(KEY + 'ui') || {});
-ui.pid = null; ui.sec = 'in'; ui.step = null; ui.menu = false; ui.arm = null; ui.ai = {state: 'idle', note: '', proposal: null, err: ''};
+ui.pid = null; ui.view = 'form'; ui.sec = 'in'; ui.step = null; ui.menu = false; ui.arm = null; ui.ai = {state: 'idle', note: '', proposal: null, err: ''};
 const saveUi = () => LS.set(KEY + 'ui', {guide: ui.guide, team: ui.team});
 
 const draftOf = id => DATA.programs.find(p => p.id === id);
@@ -508,6 +534,7 @@ function markdownOf(p) {
   L.push('', '## Knock-out rules', `How checked: ${m.knockOut.howChecked}`); m.knockOut.rules.forEach(r => L.push(`- ${r.rule} (${r.effect})`));
   L.push('', '## After selection'); m.postSelection.forEach(a => L.push(`- ${a}`));
   L.push('', '## Open questions'); m.openQuestions.forEach(q => L.push(`- ${q.question}${q.answer ? ' — **' + q.answer + '**' : ''}`));
+  L.push('', '## Journey map', '', '```mermaid', mermaidOf(p), '```');
   return L.join('\n');
 }
 
@@ -515,7 +542,7 @@ function markdownOf(p) {
 // hosted  : Vercel API -> Google Sheet (Working copy tab upserted per program; Responses tab logs confirmations)
 // artifact: the artifact's built-in shared storage (db), live across viewers
 // local   : this browser only
-const S = {mode: 'local', state: 'idle', savedAt: '', error: '', readOnly: false, code: '', sheet: '', db: null, user: null, me: null, editors: {}, sample: null};
+const S = {mode: 'local', state: 'idle', savedAt: '', error: '', readOnly: false, code: '', sheet: '', db: null, user: null, me: null, editors: {}, sample: null, downloads: null};
 const Q = {};          // save queue per key
 let pendingKeys = new Set();
 
@@ -633,24 +660,68 @@ function renderBar() {
     <button type="button" class="tg" data-act="team" aria-pressed="${ui.team}">Team view</button>`;
   renderSave();
 }
+/* why the sheet isn't connected, in plain words, with the fix */
+const SHEET_WHY = {
+  not_configured: ['Vercel doesn’t have the sheet settings.', 'In Vercel, Settings → Environment Variables, add <code>SHEET_WEBHOOK_URL</code> and <code>SHEET_SECRET</code> for Production, then redeploy. New settings only apply after a redeploy.'],
+  forbidden: ['The sheet script turned down the secret.', '<code>SHEET_SECRET</code> in Vercel must match <code>SECRET</code> at the top of <code>Code.gs</code> exactly, with no quotes or spaces. If you change <code>Code.gs</code>, deploy a new version.'],
+  bad_response: ['The sheet link sent back a web page instead of data.', 'In Apps Script, Deploy → Manage deployments: the web app must run as Me with access set to Anyone, and <code>SHEET_WEBHOOK_URL</code> must be its link ending in <code>/exec</code> (not <code>/dev</code>). If Anyone isn’t offered, your Google Workspace blocks public web apps: ask the admin, or deploy the script from an account that allows it.'],
+  timeout: ['The sheet link didn’t answer in time.', 'Try again in a minute. If it keeps happening, open the <code>/exec</code> link in a browser to check it loads.'],
+  unreachable: ['Vercel couldn’t reach the sheet link.', 'Check that <code>SHEET_WEBHOOK_URL</code> is the full <code>https://script.google.com/macros/s/…/exec</code> link.']
+};
+function sheetProblem() {
+  if (S.mode !== 'hosted') return '';
+  if (S.sheet && S.sheet !== 'ok') return S.sheet;
+  if (S.state === 'error' && S.error && !['passcode', 'offline'].includes(S.error)) return S.error;
+  return '';
+}
+function renderNotice() {
+  const el = $('#notice'); if (!el) return;
+  const code = sheetProblem();
+  if (!code) { el.hidden = true; el.innerHTML = ''; return; }
+  const [why, fix] = SHEET_WHY[code] || [`The sheet script returned an error: “${esc(code)}”.`, 'Open the script in Apps Script and look under Executions for the details.'];
+  el.hidden = false;
+  el.innerHTML = `<div><b>Edits are saving in this browser only. The team sheet isn’t connected.</b>
+    <p class="why">${why}</p><p class="fix">${fix}</p>
+    <p class="fix">Nothing is lost: once it connects, this browser sends its edits.</p>
+    <div class="row"><button type="button" class="btn sm" data-act="recheck">Check again</button><span class="status" id="recheckMsg"></span></div></div>`;
+}
+async function recheck() {
+  const msg = $('#recheckMsg'); if (msg) msg.textContent = 'Checking…';
+  let j = null;
+  try { const r = await fetch('/api/programs', {headers: {'x-access-code': S.code}, cache: 'no-store'}); if (r.ok) j = await r.json(); } catch (e) {}
+  if (!j) { if (msg) msg.textContent = 'Couldn’t reach the page’s server. Check your connection.'; return; }
+  S.sheet = j.sheet || '';
+  if (S.sheet === 'ok') {
+    S.state = 'saved'; S.error = '';
+    DATA.programs.forEach(d => { const l = LS.get(KEY + 'prog:' + d.id); if (l && !l.synced) schedule(d.id, 300); });
+    if (TRI.at) schedule('_triage', 300);
+    renderSave(); toast('Connected to the team sheet');
+  } else { renderSave(); const m = $('#recheckMsg'); if (m) m.textContent = 'Still not connected.'; }
+}
 function renderSave() {
   const el = $('#save'); if (!el) return;
   const t = S.savedAt ? fmtTime(S.savedAt) : '';
   const where = S.mode === 'hosted' ? 'team sheet' : 'shared storage';
   let cls = '', txt = '';
   if (S.state === 'busy') { cls = 'busy'; txt = 'Saving…'; }
+  else if (S.state === 'error' && S.mode === 'hosted' && sheetProblem()) { cls = 'busy'; txt = 'Saved in this browser only · sheet not connected'; }
   else if (S.state === 'error') { cls = 'err'; txt = S.error === 'passcode' ? 'Passcode stopped working. Reload.' : S.error === 'unreachable' ? 'Can’t reach shared storage yet' : S.error === 'quota_exceeded' ? 'Storage is full. Tell Chris.' : 'Not saved yet. Retrying…'; }
   else if (S.state === 'readonly') { cls = 'err'; txt = 'View only: changes aren’t saved'; }
-  else if (S.state === 'local' || S.mode === 'local') { cls = 'local'; txt = S.mode === 'hosted' ? 'Saved on this device (sheet not connected)' : 'Saved in this browser only'; }
+  else if (S.state === 'local' || S.mode === 'local') { cls = S.mode === 'hosted' ? 'busy' : 'local'; txt = S.mode === 'hosted' ? 'Saved in this browser only · sheet not connected' : 'Saved in this browser only'; }
   else if (S.state === 'connecting') { cls = 'busy'; txt = 'Connecting…'; }
   else { txt = t ? `Saved to ${where} · ${t}` : `Autosaves to ${where}`; }
   el.className = 'save ' + cls; el.innerHTML = `<i></i>${esc(txt)}`;
+  renderNotice();
 }
 function renderApp() {
   if (!DATA) return;
   const focus = document.activeElement, fid = focus && focus.id, sel = fid && 'selectionStart' in focus ? [focus.selectionStart, focus.selectionEnd] : null;
-  if (ui.pid === PORTFOLIO) $('#app').innerHTML = `<div class="form">${portfolioForm()}</div><aside class="pic" id="pic" aria-label="Summary">${portfolioPic()}</aside>`;
-  else $('#app').innerHTML = `<div class="form" id="form">${formHTML()}</div><aside class="pic" id="pic" aria-label="What BiT sees">${picHTML()}</aside>`;
+  if (ui.pid === PORTFOLIO) { $('#app').classList.remove('wide'); $('#app').innerHTML = `<div class="form">${portfolioForm()}</div><aside class="pic" id="pic" aria-label="Summary">${portfolioPic()}</aside>`; }
+  else {
+    const tabs = `<div class="vtabs" role="tablist" aria-label="View"><button type="button" role="tab" data-act="view" data-v="form" aria-selected="${ui.view !== 'map'}">Check the answers</button><button type="button" role="tab" data-act="view" data-v="map" aria-selected="${ui.view === 'map'}">Journey map</button></div>`;
+    $('#app').classList.toggle('wide', ui.view === 'map');
+    $('#app').innerHTML = tabs + (ui.view === 'map' ? mapViewHTML() : `<div class="form" id="form">${formHTML()}</div><aside class="pic" id="pic" aria-label="What BiT sees">${picHTML()}</aside>`);
+  }
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll: true}); if (sel && 'setSelectionRange' in el) { try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } } }
   fillEditor();
 }
@@ -662,7 +733,7 @@ async function fillEditor() {
   const w = WORK[pid], el2 = $('#who-edit');
   if (el2 && ui.pid === pid && name) el2.textContent = `Last saved by ${name}${w && w.meta.savedAt ? ', ' + fmtDate(w.meta.savedAt) + ' ' + fmtTime(w.meta.savedAt) : ''}`;
 }
-function renderPic() { const el = $('#pic'); if (el && ui.pid !== PORTFOLIO) el.innerHTML = picHTML(); }
+function renderPic() { const el = $('#pic'); if (el && ui.pid !== PORTFOLIO && ui.view !== 'map') el.innerHTML = picHTML(); }
 
 /* ---------------- the form (left) */
 function formHTML() {
@@ -723,7 +794,7 @@ function secBody(id, w) {
   // confirm
   const ch = changesOf(p), op = openOf(p), done = w.meta.status === 'confirmed';
   return `${done ? `<div class="banner">✓ Confirmed by ${esc(w.meta.confirmedBy)}${w.meta.role ? ', ' + esc(w.meta.role) : ''} on ${esc(fmtDate(w.meta.at))}</div>` : ''}
-    <p style="font-size:14px">The picture on the right is what you're confirming.</p>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><p style="font-size:14px;flex:1 1 260px">Before confirming, walk BiT through the journey map. It's drawn from these answers.</p><button type="button" class="btn" data-act="view" data-v="map">Open the journey map</button></div>
     <div class="boxes">
       <div class="box"><b>Changed from our draft · ${ch.length}</b>${ch.length ? `<ul>${ch.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('')}${ch.length > 6 ? `<li>and ${ch.length - 6} more</li>` : ''}</ul>` : '<span>Nothing yet.</span>'}</div>
       <div class="box"><b>Still open · ${op.length}</b>${op.length ? `<ul>${op.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('')}${op.length > 6 ? `<li>and ${op.length - 6} more</li>` : ''}</ul>` : '<span>Nothing open.</span>'}</div>
@@ -884,7 +955,7 @@ function picHTML() {
     <div class="pb"><b>Rules them out</b>${hard.length ? `<ul>${hard.map(c => `<li>${esc(c.text)}</li>`).join('')}</ul>` : '<span style="color:var(--sh-ink-3)">None set</span>'}${unsure ? `<span style="color:var(--sh-tbd);font-size:12.5px">${unsure} more to confirm</span>` : ''}</div>
     ${p.after.length ? `<div class="pb"><b>After someone is picked</b><ol>${p.after.map(a => `<li>${esc(a.text)}</li>`).join('')}</ol></div>` : ''}
     ${(p.today || []).length ? `<div class="pb"><b>Words in your trackers today</b><span class="words">${p.today.map(t => `<i>${esc(t)}</i>`).join('')}</span></div>` : ''}
-    <div class="pfoot"><span>Changed from our draft: ${ch}</span><span>Still open: ${op}</span></div>`;
+    <div class="pfoot"><span>Changed from our draft: ${ch}</span><span>Still open: ${op}</span><button type="button" class="btn sm" data-act="view" data-v="map" style="margin-left:auto">See the journey map</button></div>`;
   if (ui.team) h += teamHTML(p);
   return h;
 }
@@ -906,6 +977,237 @@ function teamHTML(p) {
   </div>`;
 }
 
+/* ================================================================== journey map: redrawn from the answers every time */
+// One picture per program, left to right: how someone gets in, each step, the decision, what happens after.
+// Lanes: what the applicant does, what BiT does (who and how), what can happen next; Team view adds the system terms.
+// The same drawing is the on-screen map, the PNG/SVG download, and (as Mermaid) part of every confirmation record.
+const MAP_PAL = {
+  screen: {bg: 'var(--sh-sheet)', card: 'var(--sh-sheet)', soft: 'var(--sh-sheet-2)', rule: 'var(--sh-rule)', rule2: 'var(--sh-rule-2)', ink: 'var(--sh-ink)', ink2: 'var(--sh-ink-2)', ink3: 'var(--sh-ink-3)',
+    acc: 'var(--sh-accent)', accSoft: 'var(--sh-accent-soft)', accInk: 'var(--sh-accent-ink)', ok: 'var(--sh-ok)', okSoft: 'var(--sh-ok-soft)', ns: 'var(--sh-ns)', nsSoft: 'var(--sh-ns-soft)',
+    wd: 'var(--sh-wd)', wdSoft: 'var(--sh-wd-soft)', tbd: 'var(--sh-tbd)', tbdSoft: 'var(--sh-tbd-soft)', tbdLine: 'var(--sh-tbd-line)', font: 'var(--sh-f-body)', disp: 'var(--sh-f-display)', mono: 'var(--sh-f-mono)'},
+  file: {bg: '#ffffff', card: '#ffffff', soft: '#f5f7f9', rule: '#d7dde4', rule2: '#c1cad4', ink: '#141d27', ink2: '#44515e', ink3: '#6b7885',
+    acc: '#2f58c9', accSoft: '#e3e9fa', accInk: '#2347a6', ok: '#1f7a46', okSoft: '#dcf1e4', ns: '#b83427', nsSoft: '#fbe3e0',
+    wd: '#a35f00', wdSoft: '#fbecd5', tbd: '#9a6206', tbdSoft: '#fff3d6', tbdLine: '#e6c27a', font: "'DM Sans', Helvetica, Arial, sans-serif", disp: "Archivo, 'DM Sans', Helvetica, Arial, sans-serif", mono: "'DM Mono', Menlo, Consolas, monospace"}
+};
+let _mctx = null;
+function textW(t, size, weight, fam) {
+  if (!_mctx) _mctx = document.createElement('canvas').getContext('2d');
+  _mctx.font = `${weight || 400} ${size}px ${fam || "'DM Sans', Helvetica, Arial, sans-serif"}`;
+  return _mctx.measureText(String(t)).width;
+}
+function wrapT(t, max, size, weight, fam) {
+  const fits = s => textW(s, size, weight, fam) * 1.07 <= max, out = [];
+  let line = '';
+  String(t || '').split(/\s+/).filter(Boolean).forEach(word => {
+    const next = line ? line + ' ' + word : word;
+    if (fits(next)) { line = next; return; }
+    if (line) out.push(line);
+    if (fits(word)) { line = word; return; }
+    let part = '';
+    for (const ch of word) { if (fits(part + ch)) part += ch; else { out.push(part); part = ch; } }
+    line = part;
+  });
+  if (line) out.push(line);
+  return out.length ? out : [''];
+}
+function journeyOf(p) {
+  const b = p.basics, v = k => ((b[k] || {}).v || '').trim();
+  const L = (t, o) => Object.assign({t}, o || {});
+  const unk = q => L(q + ': not known yet', {warn: true});
+  const hard = p.checks.filter(c => c.effect === 'disqualifies' && (c.text || '').trim());
+  const unsure = p.checks.filter(c => c.effect === 'unknown').length;
+  const ruleLines = () => hard.slice(0, 4).map(c => L('• ' + c.text)).concat(hard.length > 4 ? [L(`+ ${hard.length - 4} more`, {dim: true})] : [])
+    .concat(unsure ? [L(`${unsure} more ${unsure > 1 ? 'rules' : 'rule'} to confirm`, {warn: true})] : []);
+  const hasCheck = p.steps.some(s => s.kind === 'check');
+  const bconf = keys => { const cs = keys.map(k => b[k] && b[k].v ? confOf(b[k]) : 'unk'); return cs.includes('unk') ? 'unk' : cs.includes('guess') ? 'guess' : cs.every(c => c === 'ok') ? 'ok' : 'doc'; };
+  const nominated = /nominat/i.test(v('entry'));
+  const cols = [{key: 'apply', sec: 'in', head: nominated ? 'Nominated' : 'Applies', sub: 'GETTING IN', conf: bconf(['entry', 'rhythm', 'deadline']),
+    app: (v('first') ? [L('Often starts with ' + v('first'), {dim: true})] : [])
+      .concat([v('entry') ? L(cap(v('entry')), {b: true}) : unk('How they get in')])
+      .concat(v('form') ? [L('Form: ' + v('form'))] : [])
+      .concat([v('deadline') ? L('Applications close ' + v('deadline')) : unk('When applications close'), v('rhythm') ? L('Runs ' + v('rhythm')) : unk('How often it runs')]),
+    team: !hasCheck && (hard.length || unsure) ? [L('Form answers are checked', {b: true})].concat(ruleLines()) : [L('Receives the application', {dim: true})],
+    out: !hasCheck && hard.length ? [{o: 'decline', label: 'Ruled out'}] : [],
+    sys: ['status → Submitted'].concat(!hasCheck && hard.length ? ['knock-out at submission'] : [])}];
+  const n = p.steps.length;
+  p.steps.forEach((s, i) => {
+    const k = KINDS[s.kind] || KINDS.other;
+    const does = {interview: 'Interviews', pitch: 'Pitches to the judges', reference: 'References get a short questionnaire', background: 'Agrees to a background check'}[s.kind] || '';
+    const team = [(s.who || []).length ? L(stepWho(s), {b: true}) : unk('Who does it')];
+    team.push(s.judge === 'unknown' ? unk('How they decide') : L(stepHow(s)));
+    if (s.count) team.push(L(`${s.count} ${s.count > 1 ? 'reviewers' : 'reviewer'} per applicant`, {dim: true}));
+    if (s.kind === 'check') team.push(...ruleLines());
+    cols.push({key: s.id, stepId: s.id, sec: 'steps', head: s.name, sub: `STEP ${i + 1} · ${k.label.toUpperCase()}`, conf: s.ok ? 'ok' : s.conf === 'doc' ? 'doc' : 'guess',
+      app: does ? [L(does + (s.scheduled ? ', books a time' : ''))] : [L(s.scheduled ? 'Books a time' : 'Waits to hear back', {dim: !s.scheduled})],
+      team, out: (s.outcomes || []).length ? outsOf(s, i === n - 1) : [{o: 'none', label: 'Not set yet'}],
+      sys: [`stage_type = ${k.model}`, `status → ${k.status}`, s.judge === 'scored' ? `rubric: ${s.rubric || 'new rubric'}${s.scale ? ' (1–' + s.scale + ')' : ''}` : `rubric type: ${(JUDGE[s.judge] || JUDGE.unknown).model}`]});
+  });
+  cols.push({key: 'selected', sec: 'in', head: 'Selected', sub: 'DECISION', conf: bconf(['size', 'decider']),
+    app: [v('size') ? L(cap(v('size')) + ' chosen', {b: true}) : unk('How many are chosen')],
+    team: [v('decider') ? L('Final call: ' + v('decider')) : unk('Who makes the final call')], out: [], sys: ['status → Selected']});
+  if (p.after.length) cols.push({key: 'after', sec: 'after', head: 'After selection', sub: 'BEFORE THEY START',
+    conf: p.after.every(a => a.ok) ? 'ok' : p.after.some(a => a.conf === 'guess') ? 'guess' : 'doc',
+    app: p.after.map((a, i) => L(`${i + 1}. ${a.text || '(blank)'}`)), team: [], out: [], sys: ['status → Confirmed', 'participation phase']});
+  return cols;
+}
+function mapSVG(p, pal, opt = {}) {
+  const cols = journeyOf(p), w = WORK[p.id] || {meta: {}};
+  const PAD = 20, LANE = 92, CW = 168, GAP = 22, FS = 12.5, LH = 17, CP = 10;
+  const W = PAD * 2 + LANE + cols.length * CW + (cols.length - 1) * GAP;
+  const cx = i => PAD + LANE + i * (CW + GAP);
+  const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}"${o.a ? ` text-anchor="${o.a}"` : ''} style="fill:${o.c || pal.ink};font-family:${o.f || pal.font};font-size:${o.s || FS}px;font-weight:${o.w || 400}">${esc(t)}</text>`;
+  const tone = c => c === 'ok' ? {fill: pal.okSoft, line: pal.ok, ink: pal.ok, dash: ''} : c === 'doc' ? {fill: pal.accSoft, line: pal.acc, ink: pal.accInk, dash: ''}
+    : {fill: pal.tbdSoft, line: pal.tbdLine, ink: pal.tbd, dash: ';stroke-dasharray:5 4'};
+  const OT = {advance: [pal.okSoft, pal.ok], decline: [pal.nsSoft, pal.ns], waitlist: [pal.accSoft, pal.accInk], hold: [pal.tbdSoft, pal.tbd], none: [pal.tbdSoft, pal.tbd]};
+  let o = '', y = PAD;
+  // title and the plain sentence
+  o += T(PAD, y + 11, 'HOW PEOPLE GET IN · JOURNEY MAP', {s: 10.5, w: 650, c: pal.accInk}); y += 18;
+  o += T(PAD, y + 24, p.name, {s: 25, w: 780, f: pal.disp}); y += 38;
+  const sl = wrapT(sentencePlain(p), Math.min(W - PAD * 2, 1100), 14, 400);
+  sl.forEach((l, i) => { o += T(PAD, y + 15 + i * 21, l, {s: 14, c: pal.ink2}); }); y += sl.length * 21 + 16;
+  // the phases, as one chevron row
+  const heads = cols.map(c => { const all = wrapT(c.head, CW - 36, 13, 700); const l = all.slice(0, 2); if (all.length > 2) l[1] += '…'; return l; });
+  const HH = 30 + Math.max(...heads.map(l => l.length)) * 16;
+  const top = y;
+  cols.forEach((c, i) => {
+    const x = cx(i), tip = 14, t = tone(c.conf), first = i === 0, tx = x + (first ? 12 : 24);
+    const pts = [[x, y], [x + CW, y], [x + CW + tip, y + HH / 2], [x + CW, y + HH], [x, y + HH]].concat(first ? [] : [[x + tip, y + HH / 2]]);
+    o += `<polygon points="${pts.map(q => q.join(',')).join(' ')}" style="fill:${t.fill};stroke:${t.line};stroke-width:1.5${t.dash}"/>`;
+    o += T(tx, y + 17, c.sub, {s: 9.5, w: 650, c: t.ink});
+    heads[i].forEach((l, j) => { o += T(tx, y + 34 + j * 16, l, {s: 13, w: 700}); });
+  });
+  y += HH + 12;
+  // the lanes
+  const lanes = [['app', 'Applicant', 'What they do'], ['team', 'BiT', 'Who decides, and how'], ['out', 'Outcome', 'What can happen next']].concat(opt.team ? [['sys', 'System', 'Team view only']] : []);
+  lanes.forEach(([k, label, hint], li) => {
+    const cells = cols.map(c => {
+      if (k === 'out') return {pills: c.out};
+      if (k === 'sys') return {lines: c.sys.flatMap(t => wrapT(t, CW - CP * 2, 11, 400, MAP_PAL.file.mono).map(x => ({t: x, mono: true})))};
+      return {lines: (c[k] || []).flatMap(l => wrapT(l.t, CW - CP * 2, FS, l.b ? 700 : 400).map(x => Object.assign({}, l, {t: x})))};
+    });
+    const hs = cells.map(c => c.pills ? Math.max(0, c.pills.length * 27 - 5) : c.lines.length ? c.lines.length * LH + CP * 2 - 2 : 0);
+    const hintL = wrapT(hint, LANE - 22, 10.5, 400);
+    const LHgt = Math.max(30 + hintL.length * 13, ...hs) + 18;
+    o += `<rect x="${PAD}" y="${y}" width="${W - PAD * 2}" height="${LHgt}" rx="10" style="fill:${li % 2 ? pal.bg : pal.soft}"/>`;
+    o += T(PAD + 12, y + 23, label, {s: 13, w: 700});
+    hintL.forEach((t, j) => { o += T(PAD + 12, y + 39 + j * 13, t, {s: 10.5, c: pal.ink3}); });
+    cells.forEach((c, i) => {
+      const x = cx(i), ty = y + 9;
+      if (c.pills) {
+        c.pills.forEach((pl, j) => { const [f, ink] = OT[pl.o] || OT.none, tw = textW(pl.label, 11.5, 650) * 1.07 + 20;
+          o += `<rect x="${x}" y="${ty + j * 27}" width="${tw}" height="22" rx="11" style="fill:${f}"/>` + T(x + 10, ty + j * 27 + 15, pl.label, {s: 11.5, w: 650, c: ink}); });
+        return;
+      }
+      if (!c.lines.length) return;
+      const t = tone(cols[i].conf), sys = k === 'sys';
+      o += `<rect x="${x}" y="${ty}" width="${CW}" height="${hs[i]}" rx="9" style="fill:${sys ? pal.soft : pal.card};stroke:${sys ? pal.rule2 : t.line};stroke-width:${sys ? 1 : 1.5}${sys ? ';stroke-dasharray:3 3' : t.dash}"/>`;
+      c.lines.forEach((l, j) => { o += T(x + CP, ty + CP + 12 + j * LH, l.t, {s: l.mono ? 11 : FS, f: l.mono ? pal.mono : pal.font, w: l.b ? 700 : 400, c: l.warn ? pal.tbd : l.dim ? pal.ink3 : l.mono ? pal.ink2 : pal.ink}); });
+    });
+    y += LHgt + 6;
+  });
+  const bottom = y;
+  // ways out, legend, and the stamp that says what this picture is
+  y += 10;
+  let x = PAD;
+  o += T(x, y + 15, 'Ways out', {s: 11.5, w: 700, c: pal.ink2}); x += textW('Ways out', 11.5, 700) * 1.07 + 12;
+  const exits = [['Not selected', pal.nsSoft, pal.ns], ['Withdrawn, at any step', pal.wdSoft, pal.wd]].concat(p.steps.some(s => (s.outcomes || []).includes('waitlist')) ? [['Waitlisted', pal.accSoft, pal.accInk]] : []);
+  exits.forEach(([t, f, ink]) => { const tw = textW(t, 11.5, 650) * 1.07 + 20; o += `<rect x="${x}" y="${y}" width="${tw}" height="22" rx="11" style="fill:${f}"/>` + T(x + 10, y + 15, t, {s: 11.5, w: 650, c: ink}); x += tw + 8; });
+  x += 16;
+  const leg = [['From BiT’s documents', pal.acc, ''], ['Our guess', pal.tbdLine, ';stroke-dasharray:4 3'], ['Confirmed by BiT', pal.ok, '']];
+  leg.forEach(([t, line, dash]) => { o += `<rect x="${x}" y="${y + 4}" width="22" height="14" rx="4" style="fill:${pal.card};stroke:${line};stroke-width:1.5${dash}"/>` + T(x + 28, y + 15, t, {s: 11.5, c: pal.ink2}); x += 28 + textW(t, 11.5, 400) * 1.07 + 16; });
+  o += T(x, y + 15, 'Amber text: not known yet', {s: 11.5, c: pal.tbd});
+  y += 36;
+  const m = w.meta || {}, open = openOf(p).length;
+  const stamp = m.status === 'confirmed' ? `Confirmed by ${m.confirmedBy}${m.role ? ', ' + m.role : ''}, ${fmtDate(m.at)}` : m.wasConfirmed ? `Changed since ${m.wasConfirmed.by} confirmed it on ${fmtDate(m.wasConfirmed.at)} · not confirmed again yet` : `Not confirmed yet · ${open} open ${open === 1 ? 'item' : 'items'}`;
+  o += T(PAD, y + 4, `${stamp} · Drafts as of ${fmtDate(DATA.version)} · Drawn ${fmtDate(now())} ${fmtTime(now())}`, {s: 11.5, w: m.status === 'confirmed' ? 650 : 400, c: m.status === 'confirmed' ? pal.ok : pal.ink3});
+  y += 18 + PAD;
+  // click targets, one per column (screen only)
+  let hits = '';
+  if (opt.interactive) cols.forEach((c, i) => { hits += `<rect class="hit" x="${cx(i) - 5}" y="${top - 5}" width="${CW + 10}" height="${bottom - top + 4}" rx="10" role="button" tabindex="0" data-act="map-jump" data-sec="${c.sec}" data-id="${esc(c.stepId || '')}" aria-label="${esc(c.head)}: open in the form"/>`; });
+  const label = `Journey map for ${p.name}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${y}"${opt.interactive ? ` style="max-width:${W}px"` : ''} viewBox="0 0 ${W} ${y}"${opt.interactive ? ` role="group" aria-label="${esc(label)}"` : ''}><title>${esc(label)}</title><rect width="${W}" height="${y}" style="fill:${pal.bg}"/>${o}${hits}</svg>`;
+  return {svg, w: W, h: y};
+}
+function mermaidOf(p) {
+  const q = parts => '"' + [].concat(parts).map(t => String(t).replace(/"/g, '#quot;')).join('<br/>') + '"';
+  const L = ['flowchart LR'], guess = [], ex = new Set();
+  const v = k => ((p.basics[k] || {}).v || '').trim();
+  const hard = p.checks.filter(c => c.effect === 'disqualifies' && (c.text || '').trim()), hasCheck = p.steps.some(s => s.kind === 'check');
+  L.push(`  A([${q([/nominat/i.test(v('entry')) ? 'Nominated' : 'Applies'].concat(v('deadline') ? ['closes ' + v('deadline')] : []))}])`);
+  if (!hasCheck && hard.length) { L.push('  A -.->|"Ruled out"| NS'); ex.add('NS'); }
+  let prev = 'A';
+  p.steps.forEach((s, i) => {
+    const id = 'S' + (i + 1);
+    L.push(`  ${id}[${q([`${i + 1}. ${s.name}`, stepWho(s), stepHow(s)])}]`, `  ${prev} --> ${id}`);
+    (s.outcomes || []).forEach(o => { const t = {decline: 'NS', waitlist: 'WL', hold: 'HOLD'}[o]; if (t) { L.push(`  ${id} -.-> ${t}`); ex.add(t); } });
+    if (!s.ok && s.conf !== 'doc') guess.push(id);
+    prev = id;
+  });
+  L.push(`  SEL([${q(['Selected'].concat(v('size') ? [v('size')] : []))}])`, `  ${prev} --> SEL`);
+  if (p.after.length) L.push(`  AF[${q(['After selection'].concat(p.after.map((a, i) => `${i + 1}. ${a.text}`)))}]`, '  SEL --> AF');
+  if (ex.has('NS')) L.push('  NS(("Not selected"))');
+  if (ex.has('WL')) L.push('  WL(["Waitlisted"])');
+  if (ex.has('HOLD')) L.push('  HOLD(["Kept for later"])');
+  L.push('  classDef guess fill:#fff3d6,stroke:#e6c27a,stroke-dasharray:5 4;', '  classDef exit fill:#fbe3e0,stroke:#b83427,color:#b83427;', '  classDef done fill:#dcf1e4,stroke:#1f7a46,color:#1f7a46;', '  class SEL done;');
+  if (guess.length) L.push(`  class ${guess.join(',')} guess;`);
+  const exits = [...ex].filter(x => x !== 'WL');
+  if (exits.length) L.push(`  class ${exits.join(',')} exit;`);
+  if (ex.has('WL')) L.push('  classDef side fill:#e3e9fa,stroke:#2f58c9,color:#2347a6;', '  class WL side;');
+  return L.join('\n');
+}
+function readinessOf(p) {
+  const mb = Object.keys(BASICS).filter(k => !BASICS[k].optional && !((p.basics[k] || {}).v || '').trim()).length;
+  const sg = p.steps.filter(s => s.judge === 'unknown' || !(s.who || []).length || !(s.outcomes || []).length).length;
+  const rg = p.checks.filter(c => c.effect === 'unknown').length;
+  const qo = p.questions.filter(q => !(q.answer || '').trim()).length;
+  const items = [
+    {sec: 'in', ok: !mb, t: mb ? `Getting in: ${mb} ${mb > 1 ? 'answers' : 'answer'} missing` : 'Getting in: all answered'},
+    {sec: 'steps', ok: p.steps.length > 0 && !sg, t: !p.steps.length ? 'No steps yet' : sg ? `Steps: ${sg} missing who, how or what happens next` : `Steps: all ${p.steps.length} complete`},
+    {sec: 'rules', ok: !rg, t: rg ? `Rules: ${rg} not sure` : 'Rules: all decided'},
+    {sec: 'qs', ok: !qo, soft: true, t: qo ? `${qo} open ${qo > 1 ? 'questions' : 'question'} (can wait)` : 'Open questions: all answered'}
+  ];
+  return {items, ready: items.filter(i => !i.soft).every(i => i.ok)};
+}
+function mapViewHTML() {
+  const w = cur(), p = w.p, r = readinessOf(p), m = w.meta || {};
+  const svg = mapSVG(p, MAP_PAL.screen, {interactive: true, team: ui.team}).svg;
+  const head = m.status === 'confirmed' ? `Confirmed by ${esc(m.confirmedBy)} on ${esc(fmtDate(m.at))}. This is the journey they agreed to.`
+    : r.ready ? 'Everything is filled in. Walk BiT through the map from left to right, then confirm.'
+    : 'Not everything is filled in yet. Gaps show in amber. Click any column to fix it in the form.';
+  const canSave = !window.claude || !!S.downloads;
+  return `<section class="mapview" aria-label="Journey map">
+    <div class="mvhead"><div class="fhead" style="padding:0"><p class="k">Journey map · drawn from the answers</p><p style="font-size:15px;color:var(--sh-ink)">${head}</p></div>
+      <div class="ready">${r.items.map(i => `<button type="button" class="rchip ${i.ok ? 'ok' : i.soft ? 'soft' : ''}" data-act="map-jump" data-sec="${i.sec}" data-id="">${i.ok ? '✓ ' : ''}${esc(i.t)}</button>`).join('')}</div></div>
+    <div class="mapbox" tabindex="0" aria-label="Journey map. Scroll sideways on small screens.">${svg}</div>
+    <div class="mvfoot"><div class="row">
+      <button type="button" class="btn pri" data-act="map-confirm">${m.status === 'confirmed' ? 'Back to Confirm' : 'Looks right: go to Confirm'}</button>
+      <button type="button" class="btn" data-act="view" data-v="form">Back to the form</button>
+      ${canSave ? '<button type="button" class="btn" data-act="map-png">Download PNG</button><button type="button" class="btn" data-act="map-svg">Download SVG</button>' : ''}
+      <button type="button" class="btn" data-act="map-mmd">Copy as Mermaid</button></div>
+      <p class="status">The map redraws whenever an answer changes. Each confirmation saves the answers behind it, so the map BiT agreed to can always be drawn again.</p></div>
+  </section>`;
+}
+async function mapPng(p) {
+  const m = mapSVG(p, MAP_PAL.file, {team: ui.team});
+  const img = new Image();
+  await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('image')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(m.svg); });
+  const k = 2, c = document.createElement('canvas'); c.width = m.w * k; c.height = m.h * k;
+  const ctx = c.getContext('2d'); ctx.scale(k, k); ctx.drawImage(img, 0, 0, m.w, m.h);
+  return new Promise((res, rej) => c.toBlob(bl => bl ? res(bl) : rej(new Error('png')), 'image/png'));
+}
+async function saveFile(name, data) {
+  if (window.claude) {
+    if (!S.downloads) { toast('Downloads aren’t available here.'); return; }
+    try { await S.downloads.save({filename: name, data}); }
+    catch (e) { const c = e && e.code; if (c !== 'declined') toast(c === 'rate_limited' ? 'A download is already waiting. Try again in a moment.' : c === 'host_unavailable' ? 'This app can’t save files. Open it in a browser to download.' : 'That download didn’t work.'); }
+    return;
+  }
+  const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const mapFile = (p, ext) => `${p.id}-journey-map-${new Date().toISOString().slice(0, 10)}.${ext}`;
+
 /* ---------------- portfolio (quick checks) */
 function portfolioForm() {
   const seg = (g, id, opts) => `<span class="seg" role="group">${opts.map(([v, l, c]) => `<button type="button" class="${c}" data-act="tri" data-g="${g}" data-id="${esc(id)}" data-v="${v}" aria-pressed="${TRI[g][id] === v}">${l}</button>`).join('')}</span>`;
@@ -925,11 +1227,17 @@ function portfolioPic() {
 }
 
 /* ================================================================== actions */
-function go(id) {
+function hashFor(id, view) { return '#' + id + (view === 'map' && id !== PORTFOLIO ? '/map' : ''); }
+function setHash() { try { const h = hashFor(ui.pid, ui.view); if (location.hash !== h) history.replaceState(null, '', h); } catch (e) {} }
+function go(id, view) {
   if (!id) return;
-  ui.pid = id; ui.sec = 'in'; ui.step = null; ui.menu = false; ui.arm = null; ui.ai = {state: 'idle', note: '', proposal: null, err: ''};
-  try { if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id); } catch (e) {}
-  render(); window.scrollTo(0, 0);
+  ui.pid = id; ui.view = view === 'map' ? 'map' : 'form'; ui.sec = 'in'; ui.step = null; ui.menu = false; ui.arm = null; ui.ai = {state: 'idle', note: '', proposal: null, err: ''};
+  setHash(); render(); window.scrollTo(0, 0);
+}
+function toForm(sec, stepId) {
+  ui.view = 'form'; ui.sec = sec || 'in'; ui.step = stepId || null; setHash(); renderApp();
+  const el = document.getElementById(stepId ? 'row-' + stepId : 'sec-' + ui.sec);
+  if (el) el.scrollIntoView({block: 'start', behavior: 'smooth'});
 }
 function order() { return DATA.programs.map(p => p.id).concat(PORTFOLIO); }
 function setBasic(w, k, v) {
@@ -966,6 +1274,13 @@ const ACT = {
   'after-del'(t) { const w = cur(), id = t.dataset.id; if (ui.arm !== 'a' + id) { ui.arm = 'a' + id; renderApp(); return; } w.p.after = w.p.after.filter(a => a.id !== id); ui.arm = null; markDirty(w.p.id); renderApp(); },
   tri(t) { const g = t.dataset.g, id = t.dataset.id; TRI[g][id] = TRI[g][id] === t.dataset.v ? '' : t.dataset.v; markDirty(PORTFOLIO); renderBar(); renderApp(); },
   confirm() { doConfirm(); },
+  view(t) { ui.view = t.dataset.v === 'map' ? 'map' : 'form'; ui.menu = false; setHash(); renderApp(); window.scrollTo(0, 0); },
+  'map-jump'(t) { toForm(t.dataset.sec, t.dataset.id || null); },
+  'map-confirm'() { toForm('confirm'); },
+  async 'map-png'() { const p = cur().p; try { await saveFile(mapFile(p, 'png'), await mapPng(p)); } catch (e) { toast('Couldn’t make the image here. Try Download SVG.'); } },
+  'map-svg'() { const p = cur().p; saveFile(mapFile(p, 'svg'), new Blob([mapSVG(p, MAP_PAL.file, {team: ui.team}).svg], {type: 'image/svg+xml'})); },
+  'map-mmd'() { copyText(mermaidOf(cur().p), 'Mermaid copied. Paste it into Confluence, GitHub or any Mermaid editor.'); },
+  recheck() { recheck(); },
   'copy-json'() { copyText(JSON.stringify(modelOf(cur().p), null, 2), 'JSON copied'); },
   'copy-md'() { copyText(markdownOf(cur().p), 'Markdown copied'); },
   reset() { const w = cur(); if (ui.arm !== 'reset') { ui.arm = 'reset'; renderPic(); return; } const id = w.p.id; WORK[id] = {p: clone(draftOf(id)), meta: {status: 'draft', savedAt: now()}}; ui.arm = null; markDirty(id); WORK[id].meta.status = 'draft'; render(); toast('Back to our draft'); },
@@ -987,7 +1302,7 @@ async function doConfirm() {
   const p = w.p;
   const payload = {kind: 'confirmed', at, programId: p.id, programName: p.name, confirmedBy: name, role, draftVersion: DATA.version,
     summary: sentencePlain(p) + '\n' + p.steps.map((s, i) => `${i + 1}. ${stepLine(s, i, p.steps.length)}`).join('\n'),
-    changes: changesOf(p), open: openOf(p), answers: answersOf(p), profile: p, meta: w.meta, model: modelOf(p)};
+    changes: changesOf(p), open: openOf(p), answers: answersOf(p), profile: p, meta: w.meta, model: modelOf(p), journeyMermaid: mermaidOf(p)};
   LS.set(KEY + 'prog:' + p.id, {p, meta: w.meta, synced: false});
   st.textContent = 'Saving…'; st.className = 'status';
   const q = Q[p.id]; if (q && q.timer) { clearTimeout(q.timer); q.timer = null; }
@@ -1000,7 +1315,7 @@ async function doConfirm() {
   else { setSave('error', res.error); pendingKeys.add(p.id); Q[p.id] = Q[p.id] || {}; Q[p.id].timer = setTimeout(() => runSave(p.id), 10000); }
   render();
   const st2 = $('#cfStatus');
-  if (st2) st2.textContent = res.ok ? 'Confirmed and saved.' : res.error === 'local' ? 'Saved in this browser only.' : res.error === 'not_configured' ? 'Saved on this device. The team sheet is not connected yet.' : res.error === 'readonly' ? 'Not saved: this view is read-only.' : 'Not saved yet. Retrying in a moment.';
+  if (st2) st2.textContent = res.ok ? 'Confirmed and saved.' : res.error === 'local' ? 'Saved in this browser only.' : res.error === 'not_configured' ? 'Saved in this browser only. The team sheet isn’t connected (see the note at the top).' : res.error === 'readonly' ? 'Not saved: this view is read-only.' : 'Not saved yet. Retrying in a moment.';
 }
 
 /* ================================================================== events */
@@ -1011,8 +1326,8 @@ document.addEventListener('click', e => {
   const fn = ACT[t.dataset.act]; if (fn) { e.preventDefault(); fn(t, e); }
 });
 document.addEventListener('keydown', e => {
-  const rb = e.target.closest && e.target.closest('span[role="button"][data-act]');
-  if (rb && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); rb.click(); return; }
+  const rb = e.target.closest && e.target.closest('[role="button"][data-act]');
+  if (rb && rb.tagName !== 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); rb.dispatchEvent(new MouseEvent('click', {bubbles: true})); return; }
   if (e.key === 'Escape') { if (ui.menu) { ui.menu = false; renderBar(); $('#pick').focus(); } else if (ui.step) { ui.step = null; renderApp(); } }
   if (ui.menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
     const opts = [...document.querySelectorAll('#pickpanel .opt-p')], i = opts.indexOf(document.activeElement);
@@ -1045,10 +1360,14 @@ function bind(e, live) {
 }
 document.addEventListener('input', e => bind(e, true));
 document.addEventListener('change', e => bind(e, false));
-window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== ui.pid && (id === PORTFOLIO || (DATA && draftOf(id)))) go(id); });
+function parseHash() { const [id, v] = location.hash.slice(1).split('/'); return {id, view: v === 'map' ? 'map' : 'form'}; }
+window.addEventListener('hashchange', () => {
+  const h = parseHash(); if (!DATA || !h.id || !(h.id === PORTFOLIO || draftOf(h.id))) return;
+  if (h.id !== ui.pid) go(h.id, h.view); else if (h.view !== ui.view) { ui.view = h.view; renderApp(); }
+});
 
 /* ================================================================== boot */
-function startView() { const h = location.hash.slice(1); ui.pid = h && (h === PORTFOLIO || draftOf(h)) ? h : DATA.programs[0].id; render(); }
+function startView() { const h = parseHash(); ui.pid = h.id && (h.id === PORTFOLIO || draftOf(h.id)) ? h.id : DATA.programs[0].id; ui.view = ui.pid === PORTFOLIO ? 'form' : h.view; render(); }
 function loadLocal() {
   DATA.programs.forEach(d => { const l = LS.get(KEY + 'prog:' + d.id); if (l && l.p) WORK[d.id] = {p: l.p, meta: l.meta || {status: 'progress'}}; });
   const t = LS.get(KEY + 'triage'); if (t) TRI = Object.assign({signups: {}, dormant: {}, at: ''}, t);
@@ -1083,8 +1402,8 @@ async function bootArtifact() {
   S.mode = 'local'; S.state = 'connecting';
   startView();
   if (!window.claude || typeof window.claude.use !== 'function') { loadLocal(); S.state = 'local'; render(); return; }
-  const [db, user, sample] = await Promise.all([window.claude.use('db'), window.claude.use('user'), window.claude.use('sample')]);
-  S.sample = sample || null;
+  const [db, user, sample, downloads] = await Promise.all([window.claude.use('db'), window.claude.use('user'), window.claude.use('sample'), window.claude.use('downloads')]);
+  S.sample = sample || null; S.downloads = downloads || null;
   if (!db) { loadLocal(); S.state = 'local'; render(); return; }
   S.mode = 'artifact'; S.db = db; S.user = user;
   S.me = user ? await user.id() : null;

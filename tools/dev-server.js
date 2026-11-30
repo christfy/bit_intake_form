@@ -5,7 +5,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), vm = r
 const ROOT = path.join(__dirname, '..');
 const PORT = Number(process.argv[2] || 3100);
 process.env.ACCESS_CODE = process.env.ACCESS_CODE || 'test-code';
-process.env.SHEET_SECRET = 'dev-secret';
+process.env.SHEET_SECRET = process.env.SHEET_SECRET || 'dev-secret';   // SHEET_SECRET=wrong to test a mismatched secret
 if (!process.env.NO_SHEET) process.env.SHEET_WEBHOOK_URL = `http://localhost:${PORT}/mock-sheet/exec`;
 
 /* ---------- fake Google Sheets + Apps Script runtime ---------- */
