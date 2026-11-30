@@ -1,5 +1,5 @@
 {
- "version": "2026-11-25",
+ "version": "2026-11-30",
  "org": "Build in Tulsa",
  "sources": {
   "HB": {
@@ -61,6 +61,26 @@
   "SC": {
    "title": "BIT - Service Catalog",
    "url": "https://tulsaforyou.atlassian.net/wiki/spaces/IST/pages/499384323"
+  },
+  "WEPM": {
+   "title": "W.E. Build Program Process Map",
+   "url": "https://tulsaforyou.atlassian.net/wiki/spaces/IST/pages/469860364"
+  },
+  "WEQA": {
+   "title": "BIT Q&A - W.E. Build",
+   "url": "https://tulsaforyou.atlassian.net/wiki/spaces/IST/pages/466944002"
+  },
+  "GEN": {
+   "title": "BIT Q&A - General",
+   "url": "https://tulsaforyou.atlassian.net/wiki/spaces/IST/pages/465731615"
+  },
+  "MET": {
+   "title": "BIT - Metric Definitions (worked example)",
+   "url": "https://tulsaforyou.atlassian.net/wiki/spaces/IST/pages/464617474"
+  },
+  "GAPS": {
+   "title": "11/30: Identification of Gaps for WeBuild",
+   "url": "https://tulsaforyou.atlassian.net/wiki/spaces/IST/pages/516423682"
   }
  },
  "programs": [
@@ -368,7 +388,575 @@
      "why": ""
     }
    ],
-   "pattern": "Accelerator · 4-stage (v1)"
+   "pattern": "Accelerator · 4-stage (v1)",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "about three months (Sept 1 to Nov 20, 2026)",
+       "conf": "guess",
+       "src": [
+        "FORMS",
+        "WEQA",
+        "WEPM"
+       ],
+       "note": "The form and website say Sept 1 (or 2) to Nov 20. The process map says a 14-week schedule."
+      },
+      "format": {
+       "v": "in person in Tulsa",
+       "conf": "doc",
+       "src": [
+        "WEQA",
+        "FORMS"
+       ]
+      },
+      "commitment": {
+       "v": "full time, 40 hours a week",
+       "conf": "doc",
+       "src": [
+        "FORMS",
+        "WEQA"
+       ]
+      },
+      "start": {
+       "v": "a welcome booklet, two Zoom onboarding sessions and a pre-program assessment",
+       "conf": "doc",
+       "src": [
+        "WEPM"
+       ]
+      },
+      "money": {
+       "v": "a $25,000 non-dilutive award, a $1,000 monthly housing stipend per team, and a care stipend",
+       "conf": "doc",
+       "src": [
+        "SC",
+        "MET"
+       ],
+       "note": "Care stipend: $2,000 childcare or health care on the current form ($1,500 on the earlier one). How many months the stipends run is not stated."
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Business training and workshops, including financial models and revenue forecasts",
+        "conf": "doc",
+        "src": [
+         "SC",
+         "MET"
+        ],
+        "kind": "workshop",
+        "who": [
+         "staff"
+        ],
+        "freq": "on the weekly schedule",
+        "need": "required",
+        "note": "270+ hours of training, coaching and mentorship combined per participant."
+       },
+       {
+        "id": "p2",
+        "text": "Entrepreneur-in-Residence coaching",
+        "conf": "doc",
+        "src": [
+         "SC",
+         "MET"
+        ],
+        "kind": "coaching",
+        "who": [
+         "coach"
+        ],
+        "freq": "counted in hours, valued at $75 an hour",
+        "need": "unknown"
+       },
+       {
+        "id": "p3",
+        "text": "Networking and mentorship",
+        "conf": "doc",
+        "src": [
+         "MET"
+        ],
+        "kind": "mentoring",
+        "who": [
+         "coach"
+        ],
+        "freq": "",
+        "need": "unknown"
+       },
+       {
+        "id": "p4",
+        "text": "Weekly KPI update",
+        "conf": "doc",
+        "src": [
+         "GEN"
+        ],
+        "kind": "deliverable",
+        "who": [
+         "self"
+        ],
+        "freq": "every Monday for 10 weeks",
+        "need": "required"
+       },
+       {
+        "id": "p5",
+        "text": "Free legal consultation",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "kind": "service",
+        "who": [],
+        "freq": "",
+        "need": "optional",
+        "note": "Whether BiT or a partner firm delivers it is not stated."
+       },
+       {
+        "id": "p6",
+        "text": "Coworking desk and conference room access",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "kind": "space",
+        "who": [],
+        "freq": "",
+        "need": "optional"
+       },
+       {
+        "id": "p7",
+        "text": "Laptop and connectivity support",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "kind": "service",
+        "who": [
+         "staff"
+        ],
+        "freq": "once",
+        "need": "optional"
+       },
+       {
+        "id": "p8",
+        "text": "Mental health counseling",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "kind": "service",
+        "who": [],
+        "freq": "",
+        "need": "optional"
+       },
+       {
+        "id": "p9",
+        "text": "Funded conference attendance (about $5,000 to $6,000 per person)",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "kind": "event",
+        "who": [],
+        "freq": "",
+        "need": "optional"
+       },
+       {
+        "id": "p10",
+        "text": "Housing stipend, $1,000 a month per team (rent or mortgage only)",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "kind": "money",
+        "who": [
+         "ops"
+        ],
+        "freq": "monthly",
+        "need": "optional"
+       }
+      ],
+      "finish": [
+       {
+        "id": "f1",
+        "text": "Attend full time, in person, 40 hours a week",
+        "conf": "doc",
+        "src": [
+         "WEQA",
+         "GEN"
+        ],
+        "effect": "required"
+       },
+       {
+        "id": "f2",
+        "text": "Send the weekly KPI update every Monday",
+        "conf": "doc",
+        "src": [
+         "GEN"
+        ],
+        "effect": "unknown"
+       },
+       {
+        "id": "f3",
+        "text": "Complete the end-of-program survey",
+        "conf": "guess",
+        "src": [
+         "WEPM"
+        ],
+        "effect": "required",
+        "note": "The process map counts the survey as part of done."
+       },
+       {
+        "id": "f4",
+        "text": "Grow toward the 25% target",
+        "conf": "guess",
+        "src": [
+         "WEQA"
+        ],
+        "effect": "unknown",
+        "note": "Scored at application and interviews as potential. Nothing checks it at the end."
+       }
+      ],
+      "exits": [
+       {
+        "id": "x1",
+        "text": "Removed for absences: a warning at the 4th, a one-to-one at the 5th, possible removal at the 6th",
+        "conf": "doc",
+        "src": [
+         "GEN",
+         "WEQA"
+        ],
+        "kind": "removed",
+        "note": "Up to 5 virtual days are allowed, 6 with an accommodation."
+       },
+       {
+        "id": "x2",
+        "text": "Withdraws from the program",
+        "conf": "guess",
+        "src": [],
+        "kind": "dropout"
+       },
+       {
+        "id": "x3",
+        "text": "Flagged \"At Risk\" for attendance or engagement problems",
+        "conf": "doc",
+        "src": [
+         "WEQA"
+        ],
+        "kind": "other"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "Is it about three months (Sept 1 to Nov 20) or 14 weeks?",
+       "why": "The website and form say one thing, the process map another."
+      },
+      {
+       "id": "pq2",
+       "q": "What marks a participant Completed, and who records it?",
+       "why": "No completion criteria are written down for W.E. Build."
+      },
+      {
+       "id": "pq3",
+       "q": "How is attendance recorded today, and who enters it?",
+       "why": ""
+      },
+      {
+       "id": "pq4",
+       "q": "For how many months are the stipends paid, and who funds them?",
+       "why": ""
+      },
+      {
+       "id": "pq5",
+       "q": "How are EIR coaching hours captured?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "the end-of-program survey and a recorded completion status",
+       "conf": "doc",
+       "src": [
+        "WEPM"
+       ]
+      },
+      "event": {
+       "v": "Demo Day",
+       "conf": "guess",
+       "src": [
+        "FORMS"
+       ],
+       "note": "The Post-Accelerator form refers to \"12 months post Demo Day\". No W.E. Build page names one."
+      },
+      "money": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "alumni": {
+       "v": "founders who complete the program (27 alumni to date)",
+       "conf": "doc",
+       "src": [
+        "MET",
+        "WEQA"
+       ],
+       "note": "Alumni status is not defined BiT-wide yet (open decision #6). The nearest working rule: Completed or Graduated leads to alumni."
+      }
+     },
+     "items": {
+      "offers": [
+       {
+        "id": "o1",
+        "text": "Alumni Boost Award (application rounds in 2025 and 2026)",
+        "conf": "doc",
+        "src": [
+         "WEQA"
+        ],
+        "kind": "award",
+        "who": [
+         "staff"
+        ],
+        "freq": "once a year"
+       },
+       {
+        "id": "o2",
+        "text": "Post-Accelerator Support: 6 to 12 months of coaching, desk space and stipends",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "kind": "referral",
+        "who": [
+         "staff"
+        ],
+        "freq": "",
+        "note": "Open to W.E. Build Cohort 3 on the 2026 form."
+       },
+       {
+        "id": "o3",
+        "text": "Kept on the alumni list for engagement and reporting",
+        "conf": "doc",
+        "src": [
+         "WEPM"
+        ],
+        "kind": "network",
+        "who": [
+         "staff"
+        ],
+        "freq": ""
+       }
+      ],
+      "touch": [
+       {
+        "id": "t1",
+        "text": "Quarterly alumni report in Airtable",
+        "conf": "doc",
+        "src": [
+         "WEPM"
+        ],
+        "freq": "every quarter"
+       },
+       {
+        "id": "t2",
+        "text": "Alumni check-ins",
+        "conf": "guess",
+        "src": [
+         "GEN"
+        ],
+        "freq": "not set yet",
+        "note": "Planned in the new CRM; how often is not decided."
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "What does alumni status entitle someone to?",
+       "why": ""
+      },
+      {
+       "id": "oq2",
+       "q": "Is there a Demo Day or graduation for W.E. Build?",
+       "why": ""
+      },
+      {
+       "id": "oq3",
+       "q": "Does anything continue after the program, like coworking, coaching or introductions?",
+       "why": ""
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "Airtable (quarterly alumni reporting)",
+       "conf": "doc",
+       "src": [
+        "WEPM"
+       ]
+      },
+      "owner": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": [],
+       "note": "How often board and funder reports are needed is still TBD."
+      }
+     },
+     "items": {
+      "metrics": [
+       {
+        "id": "m1",
+        "text": "Revenue",
+        "conf": "doc",
+        "src": [
+         "GEN"
+        ],
+        "defn": "At application, at the end of the program and at alumni check-ins",
+        "target": ""
+       },
+       {
+        "id": "m2",
+        "text": "Capital raised",
+        "conf": "doc",
+        "src": [
+         "GEN",
+         "MET"
+        ],
+        "defn": "Outside capital, kept apart from BiT grants, including \"Capital Raised 6mo Post-Grad\"",
+        "target": ""
+       },
+       {
+        "id": "m3",
+        "text": "Jobs",
+        "conf": "doc",
+        "src": [
+         "GEN",
+         "FORMS"
+        ],
+        "defn": "Employee counts over time (full-time, part-time, contractors)",
+        "target": ""
+       },
+       {
+        "id": "m4",
+        "text": "Total investment per participant",
+        "conf": "doc",
+        "src": [
+         "MET"
+        ],
+        "defn": "The $25,000 award within about $40,000 of support, plus EIR hours at $75",
+        "target": ""
+       },
+       {
+        "id": "m5",
+        "text": "Training hours per participant",
+        "conf": "doc",
+        "src": [
+         "MET"
+        ],
+        "defn": "Training, coaching and mentorship combined",
+        "target": "270+ hours"
+       },
+       {
+        "id": "m6",
+        "text": "Relocation commitment rate",
+        "conf": "doc",
+        "src": [
+         "MET"
+        ],
+        "defn": "Non-Tulsa founders who commit to relocate, hire or engage",
+        "target": "60% or more"
+       },
+       {
+        "id": "m7",
+        "text": "Growth during the program",
+        "conf": "guess",
+        "src": [
+         "WEQA"
+        ],
+        "defn": "Toward the published 25% growth goal",
+        "target": "25%",
+        "note": "Published as the goal; nothing measures it at the end."
+       }
+      ],
+      "schedule": [
+       {
+        "id": "w1",
+        "text": "At application (baseline)",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "how": "Application form: revenue, employees, primary growth KPI"
+       },
+       {
+        "id": "w2",
+        "text": "Every Monday during the program",
+        "conf": "doc",
+        "src": [
+         "GEN"
+        ],
+        "how": "Weekly KPI update"
+       },
+       {
+        "id": "w3",
+        "text": "End of the program",
+        "conf": "doc",
+        "src": [
+         "WEPM"
+        ],
+        "how": "End-of-program survey (Typeform)"
+       },
+       {
+        "id": "w4",
+        "text": "6 months after",
+        "conf": "doc",
+        "src": [
+         "GEN"
+        ],
+        "how": "Capital raised follow-up"
+       },
+       {
+        "id": "w5",
+        "text": "Every quarter after",
+        "conf": "doc",
+        "src": [
+         "WEPM"
+        ],
+        "how": "Quarterly alumni report (Airtable)"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "How long are alumni tracked after the program?",
+       "why": "The post-program collection cadence is \"not yet formalized\"."
+      },
+      {
+       "id": "tq2",
+       "q": "Who collects the numbers, and who checks them?",
+       "why": ""
+      },
+      {
+       "id": "tq3",
+       "q": "Who receives the reports, and how often?",
+       "why": ""
+      }
+     ]
+    }
+   }
   },
   {
    "id": "build-up",
@@ -639,7 +1227,432 @@
      "why": ""
     }
    ],
-   "pattern": ""
+   "pattern": "",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "four weeks: four Saturdays, March 7 to 28, 2026",
+       "conf": "doc",
+       "src": [
+        "BU-T",
+        "BU-C"
+       ]
+      },
+      "format": {
+       "v": "",
+       "conf": "unknown",
+       "src": [],
+       "note": "No source says in person or virtual."
+      },
+      "commitment": {
+       "v": "four workshops plus at least one coaching session",
+       "conf": "doc",
+       "src": [
+        "BU-T",
+        "GEN"
+       ]
+      },
+      "start": {
+       "v": "an onboarding form and a knowledge assessment",
+       "conf": "guess",
+       "src": [
+        "BU-T"
+       ]
+      },
+      "money": {
+       "v": "a $100 completion incentive",
+       "conf": "doc",
+       "src": [
+        "SC",
+        "GEN"
+       ],
+       "note": "Paid only once the data room is complete. Not mentioned on the website."
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Four themed workshops (Tech and CPG tracks, some sessions shared)",
+        "conf": "doc",
+        "src": [
+         "BU-T",
+         "BU-C"
+        ],
+        "kind": "workshop",
+        "who": [
+         "staff"
+        ],
+        "freq": "Saturdays, weekly",
+        "need": "required"
+       },
+       {
+        "id": "p2",
+        "text": "One-to-one coaching",
+        "conf": "doc",
+        "src": [
+         "BU-T",
+         "SC"
+        ],
+        "kind": "coaching",
+        "who": [
+         "coach"
+        ],
+        "freq": "at least one session, booked through Calendly",
+        "need": "required"
+       },
+       {
+        "id": "p3",
+        "text": "Data room: a checklist of 7 key business documents",
+        "conf": "doc",
+        "src": [
+         "GEN",
+         "SC"
+        ],
+        "kind": "deliverable",
+        "who": [
+         "self"
+        ],
+        "freq": "",
+        "need": "required"
+       },
+       {
+        "id": "p4",
+        "text": "Knowledge assessment",
+        "conf": "guess",
+        "src": [
+         "BU-T"
+        ],
+        "kind": "checkin",
+        "who": [
+         "self"
+        ],
+        "freq": "",
+        "need": "unknown"
+       },
+       {
+        "id": "p5",
+        "text": "iPad raffle for those with 3+ sessions and 2+ coaching sessions",
+        "conf": "doc",
+        "src": [
+         "GEN"
+        ],
+        "kind": "other",
+        "who": [
+         "staff"
+        ],
+        "freq": "once",
+        "need": "optional"
+       }
+      ],
+      "finish": [
+       {
+        "id": "f1",
+        "text": "Attend the 4 workshops",
+        "conf": "doc",
+        "src": [
+         "GEN",
+         "BU-T"
+        ],
+        "effect": "required",
+        "note": "A status \"Disqualified (missed too many sessions)\" exists, but no number is written down."
+       },
+       {
+        "id": "f2",
+        "text": "At least 1 coaching session",
+        "conf": "doc",
+        "src": [
+         "GEN"
+        ],
+        "effect": "required"
+       },
+       {
+        "id": "f3",
+        "text": "Complete the data room (7 documents)",
+        "conf": "doc",
+        "src": [
+         "GEN"
+        ],
+        "effect": "required"
+       },
+       {
+        "id": "f4",
+        "text": "Post-program assessment",
+        "conf": "guess",
+        "src": [
+         "BU-T"
+        ],
+        "effect": "unknown"
+       }
+      ],
+      "exits": [
+       {
+        "id": "x1",
+        "text": "Disqualified for missing too many sessions",
+        "conf": "doc",
+        "src": [
+         "BU-T"
+        ],
+        "kind": "removed"
+       },
+       {
+        "id": "x2",
+        "text": "Withdraws",
+        "conf": "guess",
+        "src": [],
+        "kind": "dropout"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "Are all four workshops required, or how many can be missed?",
+       "why": "\"4 workshops\" and \"missed too many sessions\" cannot both be the rule."
+      },
+      {
+       "id": "pq2",
+       "q": "In person, virtual or hybrid?",
+       "why": ""
+      },
+      {
+       "id": "pq3",
+       "q": "Is the $100 incentive current, and does it apply to both tracks?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "a post-program assessment",
+       "conf": "doc",
+       "src": [
+        "BU-T"
+       ]
+      },
+      "event": {
+       "v": "week 4, \"Pitch-Ready & Pathway-Ready\"",
+       "conf": "doc",
+       "src": [
+        "BU-C"
+       ]
+      },
+      "money": {
+       "v": "the $100 completion incentive, paid by Operations after a W-9",
+       "conf": "doc",
+       "src": [
+        "BU-T",
+        "GEN"
+       ]
+      },
+      "alumni": {
+       "v": "",
+       "conf": "unknown",
+       "src": [],
+       "note": "Alumni status is not defined BiT-wide yet (open decision #6). The nearest working rule: Completed or Graduated leads to alumni."
+      }
+     },
+     "items": {
+      "offers": [
+       {
+        "id": "o1",
+        "text": "A recommended next program (W.E. Build, a pitch night or Blueprint)",
+        "conf": "doc",
+        "src": [
+         "GEN"
+        ],
+        "kind": "referral",
+        "who": [
+         "pm",
+         "coach"
+        ],
+        "freq": "once",
+        "note": "The program manager, coaches and facilitators recommend each founder's next program. \"May feed into\", not \"does\"."
+       }
+      ],
+      "touch": [
+       {
+        "id": "t1",
+        "text": "Check-ins at 60 and 90 days",
+        "conf": "guess",
+        "src": [
+         "GEN"
+        ],
+        "freq": "60 and 90 days after",
+        "note": "Planned, but out of scope for the first phase."
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "Does a BUILD UP graduate become an alum of anything?",
+       "why": ""
+      },
+      {
+       "id": "oq2",
+       "q": "Is there a fast track into a pitch night, Blueprint or W.E. Build?",
+       "why": ""
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "Google Sheets and Typeform, rolled up by hand; some measures in Affinity",
+       "conf": "doc",
+       "src": [
+        "BU-T"
+       ]
+      },
+      "owner": {
+       "v": "the program coordinator (recap report and scorecard)",
+       "conf": "doc",
+       "src": [
+        "BU-T"
+       ]
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "metrics": [
+       {
+        "id": "m1",
+        "text": "Entrepreneurs served",
+        "conf": "doc",
+        "src": [
+         "BU-T"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m2",
+        "text": "Coaching and training hours",
+        "conf": "doc",
+        "src": [
+         "BU-T"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m3",
+        "text": "Pre-accelerator graduates",
+        "conf": "doc",
+        "src": [
+         "BU-T"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m4",
+        "text": "Funds raised by company",
+        "conf": "doc",
+        "src": [
+         "BU-T"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m5",
+        "text": "Revenue achieved",
+        "conf": "doc",
+        "src": [
+         "BU-T"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m6",
+        "text": "Session attendance",
+        "conf": "doc",
+        "src": [
+         "MET"
+        ],
+        "defn": "Participants attending at least 3 sessions",
+        "target": "60% or more"
+       },
+       {
+        "id": "m7",
+        "text": "Data room completion",
+        "conf": "doc",
+        "src": [
+         "MET"
+        ],
+        "defn": "Participants completing the document checklist",
+        "target": "75% or more"
+       },
+       {
+        "id": "m8",
+        "text": "Satisfaction",
+        "conf": "doc",
+        "src": [
+         "MET"
+        ],
+        "defn": "A satisfaction score",
+        "target": "4.5 out of 5 or more",
+        "note": "Build Up states 12 goals with thresholds; only these 3 are written down."
+       }
+      ],
+      "schedule": [
+       {
+        "id": "w1",
+        "text": "Each session",
+        "conf": "doc",
+        "src": [
+         "BU-T"
+        ],
+        "how": "Sign-in sheet and Google Sheet"
+       },
+       {
+        "id": "w2",
+        "text": "End of the program",
+        "conf": "doc",
+        "src": [
+         "BU-T"
+        ],
+        "how": "Post-program assessment, recap report and programming scorecard"
+       },
+       {
+        "id": "w3",
+        "text": "60 and 90 days after",
+        "conf": "guess",
+        "src": [
+         "GEN"
+        ],
+        "how": "Check-ins (planned)"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "Is anything recorded about whether a founder validated their problem?",
+       "why": ""
+      },
+      {
+       "id": "tq2",
+       "q": "Who collects outcomes after the four weeks, and for how long?",
+       "why": ""
+      }
+     ]
+    }
+   }
   },
   {
    "id": "ffpn",
@@ -959,7 +1972,415 @@
      "why": ""
     }
    ],
-   "pattern": ""
+   "pattern": "",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "six weeks",
+       "conf": "doc",
+       "src": [
+        "FF"
+       ]
+      },
+      "format": {
+       "v": "",
+       "conf": "unknown",
+       "src": [],
+       "note": "Every session has a time in CT and there is a live Pitch Night, but no source says in person or virtual."
+      },
+      "commitment": {
+       "v": "7 workshops, 8 hours of coaching and pitch rehearsals",
+       "conf": "doc",
+       "src": [
+        "FF"
+       ]
+      },
+      "start": {
+       "v": "an orientation",
+       "conf": "doc",
+       "src": [
+        "FF"
+       ]
+      },
+      "money": {
+       "v": "prizes at Pitch Night: $10,000, $5,000, $2,500 and $1,000 Audience Choice; $100 for each company that does not win",
+       "conf": "doc",
+       "src": [
+        "SC",
+        "FF"
+       ],
+       "note": "The page also says \"up to $10,000 in awards\"; the four tiers add up to $18,500."
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Seven workshops: MVP validation, customers and markets, product roadmap, go-to-market, revenue models, pitch deck",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "kind": "workshop",
+        "who": [
+         "staff"
+        ],
+        "freq": "weekly",
+        "need": "unknown"
+       },
+       {
+        "id": "p2",
+        "text": "8 hours of one-to-one coaching",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "kind": "coaching",
+        "who": [
+         "coach"
+        ],
+        "freq": "",
+        "need": "unknown"
+       },
+       {
+        "id": "p3",
+        "text": "Pitch practices (May 12 and 14) and a dress rehearsal (May 20)",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "kind": "event",
+        "who": [
+         "staff"
+        ],
+        "freq": "",
+        "need": "unknown"
+       },
+       {
+        "id": "p4",
+        "text": "Pitch Night: a 5-minute pitch and 3 minutes of questions from judges",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "kind": "event",
+        "who": [
+         "judges"
+        ],
+        "freq": "once",
+        "need": "required"
+       },
+       {
+        "id": "p5",
+        "text": "A 90-day executive plan",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "kind": "deliverable",
+        "who": [
+         "self"
+        ],
+        "freq": "",
+        "need": "unknown",
+        "note": "Founders \"leave with\" it; nothing records it."
+       }
+      ],
+      "finish": [
+       {
+        "id": "f1",
+        "text": "Complete the full program to be eligible to pitch",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "effect": "required",
+        "note": "\"Complete the full program\" is not defined anywhere."
+       },
+       {
+        "id": "f2",
+        "text": "7 workshops and 3 pitch rehearsals",
+        "conf": "doc",
+        "src": [
+         "GEN"
+        ],
+        "effect": "unknown"
+       }
+      ],
+      "exits": [
+       {
+        "id": "x1",
+        "text": "Withdrawn: dropped out before completion",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "kind": "dropout"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "What exactly must a founder do to \"complete the full program\", and who decides?",
+       "why": "It decides who competes for the prizes."
+      },
+      {
+       "id": "pq2",
+       "q": "Are all 7 workshops and all 8 coaching hours required?",
+       "why": ""
+      },
+      {
+       "id": "pq3",
+       "q": "Is the prize pool $18,500, or \"up to $10,000\"?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "Pitch Night",
+       "conf": "doc",
+       "src": [
+        "FF"
+       ]
+      },
+      "event": {
+       "v": "Pitch Night, with prizes awarded",
+       "conf": "doc",
+       "src": [
+        "FF"
+       ]
+      },
+      "money": {
+       "v": "a prize, or $100 for companies that do not win",
+       "conf": "doc",
+       "src": [
+        "FF",
+        "SC"
+       ]
+      },
+      "alumni": {
+       "v": "",
+       "conf": "unknown",
+       "src": [],
+       "note": "\"Alumni engagement is informal and tracked as capacity allows.\""
+      }
+     },
+     "items": {
+      "offers": [
+       {
+        "id": "o1",
+        "text": "A path to next-step accelerators such as W.E. Build",
+        "conf": "doc",
+        "src": [
+         "FF",
+         "GEN"
+        ],
+        "kind": "referral",
+        "who": [
+         "staff"
+        ],
+        "freq": "",
+        "note": "32 of 78 Female Founders (45%) went on to other BiT programs."
+       },
+       {
+        "id": "o2",
+        "text": "Access to funders, accelerator partners and fellow entrepreneurs",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "kind": "network",
+        "who": [
+         "staff"
+        ],
+        "freq": ""
+       },
+       {
+        "id": "o3",
+        "text": "Tagged for Blueprint Fellowship or Build Up",
+        "conf": "guess",
+        "src": [
+         "FF"
+        ],
+        "kind": "referral",
+        "who": [
+         "staff"
+        ],
+        "freq": ""
+       }
+      ],
+      "touch": [
+       {
+        "id": "t1",
+        "text": "Quarterly Reports: founders report what they won",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "freq": "every quarter"
+       },
+       {
+        "id": "t2",
+        "text": "Post-program engagement, in a separate Airtable",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "freq": "as capacity allows"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "What does alumni status entitle someone to?",
+       "why": ""
+      },
+      {
+       "id": "oq2",
+       "q": "Are introductions to funders made and recorded?",
+       "why": ""
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "Affinity measures and Quarterly Reports (Airtable)",
+       "conf": "doc",
+       "src": [
+        "FF"
+       ]
+      },
+      "owner": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "metrics": [
+       {
+        "id": "m1",
+        "text": "Entrepreneurs served",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m2",
+        "text": "Coaching and training hours",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m3",
+        "text": "Funds raised, before and after the program",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m4",
+        "text": "Revenue after the program",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m5",
+        "text": "New and existing clients",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m6",
+        "text": "Progression to other BiT programs",
+        "conf": "doc",
+        "src": [
+         "MET"
+        ],
+        "defn": "Share who go on to another BiT program",
+        "target": "",
+        "note": "32 of 78 (45%) in one count. What the 78 counts is not defined."
+       },
+       {
+        "id": "m7",
+        "text": "Prize won",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "defn": "Self-reported in Quarterly Reports",
+        "target": ""
+       }
+      ],
+      "schedule": [
+       {
+        "id": "w1",
+        "text": "At application",
+        "conf": "guess",
+        "src": [
+         "FF"
+        ],
+        "how": "Funds raised before the program"
+       },
+       {
+        "id": "w2",
+        "text": "Every quarter",
+        "conf": "doc",
+        "src": [
+         "FF"
+        ],
+        "how": "Quarterly Reports (self-reported)"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "How is funding after the program collected, rather than self-reported?",
+       "why": ""
+      },
+      {
+       "id": "tq2",
+       "q": "Who checks a revenue figure before it is reported?",
+       "why": ""
+      }
+     ]
+    }
+   }
   },
   {
    "id": "ppn",
@@ -1232,7 +2653,324 @@
      "why": ""
     }
    ],
-   "pattern": ""
+   "pattern": "",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "eight weeks: workshops Sept 22 to Oct 15, pitch practice Nov 11, Pitch Night Nov 12",
+       "conf": "doc",
+       "src": [
+        "PPN"
+       ],
+       "note": "The workshops cover about three and a half weeks; what happens between Oct 15 and Nov 11 is not stated."
+      },
+      "format": {
+       "v": "hybrid: in-person evening and virtual midday workshops; pitch practice in person",
+       "conf": "doc",
+       "src": [
+        "PPN"
+       ]
+      },
+      "commitment": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "start": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "prizes at Pitch Night: $10,000, $5,000, $2,500 and $1,000 Audience Choice; $100 for each company that does not win",
+       "conf": "doc",
+       "src": [
+        "SC",
+        "PPN"
+       ],
+       "note": "No repayment, no interest and no equity."
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Workshops, Sept 22 to Oct 15",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "kind": "workshop",
+        "who": [
+         "staff"
+        ],
+        "freq": "",
+        "need": "unknown"
+       },
+       {
+        "id": "p2",
+        "text": "One-to-one coaching with program coaches",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "kind": "coaching",
+        "who": [
+         "coach"
+        ],
+        "freq": "",
+        "need": "unknown"
+       },
+       {
+        "id": "p3",
+        "text": "4 hours of in-person pitch practice and a dress rehearsal",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "kind": "event",
+        "who": [
+         "staff"
+        ],
+        "freq": "",
+        "need": "unknown"
+       },
+       {
+        "id": "p4",
+        "text": "Introductions to Tulsa and Oklahoma manufacturing and innovation partners",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "kind": "service",
+        "who": [
+         "partner"
+        ],
+        "freq": "",
+        "need": "unknown"
+       },
+       {
+        "id": "p5",
+        "text": "Manufacturing and supply chain plan, competitor analysis, IP position and financial projections",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "kind": "deliverable",
+        "who": [
+         "self"
+        ],
+        "freq": "",
+        "need": "unknown"
+       },
+       {
+        "id": "p6",
+        "text": "Pitch Night",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "kind": "event",
+        "who": [
+         "judges"
+        ],
+        "freq": "once",
+        "need": "required"
+       }
+      ],
+      "finish": [
+       {
+        "id": "f1",
+        "text": "Complete the program to pitch",
+        "conf": "guess",
+        "src": [
+         "PPN"
+        ],
+        "effect": "unknown",
+        "note": "Female Founders states this rule. Product Pitch Night does not."
+       }
+      ],
+      "exits": [
+       {
+        "id": "x1",
+        "text": "Withdraws",
+        "conf": "guess",
+        "src": [],
+        "kind": "dropout"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "Must a founder complete the program to pitch? What counts as completing it?",
+       "why": ""
+      },
+      {
+       "id": "pq2",
+       "q": "What happens between Oct 15 and Nov 11?",
+       "why": ""
+      },
+      {
+       "id": "pq3",
+       "q": "Which activities are required, and who records attendance and coaching hours?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "Pitch Night",
+       "conf": "doc",
+       "src": [
+        "PPN"
+       ]
+      },
+      "event": {
+       "v": "Pitch Night, Nov 12",
+       "conf": "doc",
+       "src": [
+        "PPN"
+       ]
+      },
+      "money": {
+       "v": "a prize, or $100 for companies that do not win",
+       "conf": "doc",
+       "src": [
+        "PPN",
+        "SC"
+       ]
+      },
+      "alumni": {
+       "v": "",
+       "conf": "unknown",
+       "src": [],
+       "note": "Alumni status is not defined BiT-wide yet (open decision #6). The nearest working rule: Completed or Graduated leads to alumni."
+      }
+     },
+     "items": {
+      "offers": [],
+      "touch": []
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "Does anything happen after Pitch Night?",
+       "why": "Nothing is documented: no alumni status, follow-on support or next program."
+      },
+      {
+       "id": "oq2",
+       "q": "Are the manufacturing introductions tracked?",
+       "why": ""
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "Affinity measures",
+       "conf": "doc",
+       "src": [
+        "PPN"
+       ]
+      },
+      "owner": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "metrics": [
+       {
+        "id": "m1",
+        "text": "Entrepreneurs served",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m2",
+        "text": "Coaching and training hours",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m3",
+        "text": "Funds raised, before and after the program",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m4",
+        "text": "Revenue after the program",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m5",
+        "text": "New and existing clients",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "defn": "",
+        "target": ""
+       }
+      ],
+      "schedule": [
+       {
+        "id": "w1",
+        "text": "At application",
+        "conf": "doc",
+        "src": [
+         "PPN"
+        ],
+        "how": "Number of customers and traction"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "Is manufacturing progress tracked anywhere?",
+       "why": ""
+      },
+      {
+       "id": "tq2",
+       "q": "How is \"funds raised after the program\" collected, and how often?",
+       "why": ""
+      }
+     ]
+    }
+   }
   },
   {
    "id": "award-1921",
@@ -1460,7 +3198,243 @@
      "why": ""
     }
    ],
-   "pattern": ""
+   "pattern": "",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "one evening: the award ceremony",
+       "conf": "guess",
+       "src": [
+        "1921"
+       ]
+      },
+      "format": {
+       "v": "in person",
+       "conf": "guess",
+       "src": [
+        "1921"
+       ]
+      },
+      "commitment": {
+       "v": "attend the ceremony, which is required",
+       "conf": "doc",
+       "src": [
+        "1921"
+       ]
+      },
+      "start": {
+       "v": "awardees are notified",
+       "conf": "doc",
+       "src": [
+        "1921"
+       ]
+      },
+      "money": {
+       "v": "$1,921 for each awardee",
+       "conf": "doc",
+       "src": [
+        "1921"
+       ],
+       "note": "How and when it is paid is not stated."
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Award ceremony, late May or early June",
+        "conf": "doc",
+        "src": [
+         "1921",
+         "SC"
+        ],
+        "kind": "event",
+        "who": [
+         "staff"
+        ],
+        "freq": "once",
+        "need": "required"
+       },
+       {
+        "id": "p2",
+        "text": "Share their story, photos and testimonials",
+        "conf": "guess",
+        "src": [
+         "1921"
+        ],
+        "kind": "other",
+        "who": [
+         "self"
+        ],
+        "freq": "",
+        "need": "unknown"
+       }
+      ],
+      "finish": [
+       {
+        "id": "f1",
+        "text": "Attend the ceremony to receive the award",
+        "conf": "doc",
+        "src": [
+         "1921"
+        ],
+        "effect": "required"
+       }
+      ],
+      "exits": [
+       {
+        "id": "x1",
+        "text": "Cannot attend the ceremony",
+        "conf": "doc",
+        "src": [
+         "1921"
+        ],
+        "kind": "other",
+        "note": "Nothing says whether the award is withheld, deferred or given to someone else."
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "What happens if an awardee cannot attend? Has the rule ever been waived?",
+       "why": ""
+      },
+      {
+       "id": "pq2",
+       "q": "When is the $1,921 paid?",
+       "why": ""
+      },
+      {
+       "id": "pq3",
+       "q": "Does an award need a \"completed\" status at all?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "the ceremony",
+       "conf": "guess",
+       "src": [
+        "1921"
+       ]
+      },
+      "event": {
+       "v": "the 1921 Awards Ceremony",
+       "conf": "doc",
+       "src": [
+        "1921"
+       ]
+      },
+      "money": {
+       "v": "$1,921",
+       "conf": "doc",
+       "src": [
+        "1921"
+       ]
+      },
+      "alumni": {
+       "v": "",
+       "conf": "unknown",
+       "src": [],
+       "note": "Alumni status is not defined BiT-wide yet (open decision #6). The nearest working rule: Completed or Graduated leads to alumni."
+      }
+     },
+     "items": {
+      "offers": [],
+      "touch": []
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "Does anything happen after the award, like recognition or introductions?",
+       "why": ""
+      },
+      {
+       "id": "oq2",
+       "q": "Is consent to publicize collected, and where is it recorded?",
+       "why": "The award stores biographies and third-party testimonials."
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "Affinity (a People list)",
+       "conf": "doc",
+       "src": [
+        "1921"
+       ]
+      },
+      "owner": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "metrics": [
+       {
+        "id": "m1",
+        "text": "How the award will be used",
+        "conf": "doc",
+        "src": [
+         "1921"
+        ],
+        "defn": "The \"prize use plan\" asked on the application",
+        "target": ""
+       },
+       {
+        "id": "m2",
+        "text": "Revenue and customer growth, 2020 to 2022",
+        "conf": "doc",
+        "src": [
+         "1921"
+        ],
+        "defn": "Application fields with fixed years; they cannot be added up",
+        "target": "",
+        "note": "Application narrative, not outcomes."
+       }
+      ],
+      "schedule": [
+       {
+        "id": "w1",
+        "text": "At nomination",
+        "conf": "doc",
+        "src": [
+         "1921"
+        ],
+        "how": "Application fields"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "Should the 1921 Award track any outcomes after the award?",
+       "why": ""
+      },
+      {
+       "id": "tq2",
+       "q": "Can the 2020 to 2022 fields be retired?",
+       "why": ""
+      }
+     ]
+    }
+   }
   },
   {
    "id": "first-friday",
@@ -1605,7 +3579,205 @@
      "why": ""
     }
    ],
-   "pattern": ""
+   "pattern": "",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "one evening, 6 to 9 PM",
+       "conf": "doc",
+       "src": [
+        "FFFM"
+       ]
+      },
+      "format": {
+       "v": "in person at BiT HQ, 124 Reconciliation Way",
+       "conf": "doc",
+       "src": [
+        "FFFM"
+       ]
+      },
+      "commitment": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "start": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "free vending space; no award",
+       "conf": "doc",
+       "src": [
+        "FFFM",
+        "SC"
+       ]
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Sells at the market",
+        "conf": "doc",
+        "src": [
+         "FFFM"
+        ],
+        "kind": "event",
+        "who": [
+         "self"
+        ],
+        "freq": "one evening",
+        "need": "required"
+       }
+      ],
+      "finish": [
+       {
+        "id": "f1",
+        "text": "Turns up and vends",
+        "conf": "guess",
+        "src": [
+         "FFFM"
+        ],
+        "effect": "unknown",
+        "note": "Nothing records whether a vendor attended."
+       }
+      ],
+      "exits": [
+       {
+        "id": "x1",
+        "text": "No-show on the night",
+        "conf": "guess",
+        "src": [],
+        "kind": "other"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "What time do vendors set up? Is being there for the full 6 to 9 PM required?",
+       "why": ""
+      },
+      {
+       "id": "pq2",
+       "q": "Is attendance recorded?",
+       "why": ""
+      },
+      {
+       "id": "pq3",
+       "q": "Is there any fee or commission on sales?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "the end of the market evening",
+       "conf": "guess",
+       "src": [
+        "FFFM"
+       ]
+      },
+      "event": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "alumni": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "offers": [],
+      "touch": []
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "Is there any follow-up with vendors after a market?",
+       "why": ""
+      },
+      {
+       "id": "oq2",
+       "q": "Are vendors ever invited into another BiT program?",
+       "why": ""
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "",
+       "conf": "unknown",
+       "src": [],
+       "note": "There is no CRM list for this program; the form's responses have no recorded destination."
+      },
+      "owner": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "metrics": [
+       {
+        "id": "m1",
+        "text": "Attendees",
+        "conf": "guess",
+        "src": [
+         "FFFM"
+        ],
+        "defn": "\"Hundreds of attendees\" is published, but nothing counts them",
+        "target": ""
+       },
+       {
+        "id": "m2",
+        "text": "Vendor sales",
+        "conf": "guess",
+        "src": [
+         "FFFM"
+        ],
+        "defn": "Not recorded today",
+        "target": ""
+       }
+      ],
+      "schedule": []
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "Is footfall counted at the markets?",
+       "why": ""
+      },
+      {
+       "id": "tq2",
+       "q": "Where do vendor lists and past markets live?",
+       "why": ""
+      }
+     ]
+    }
+   }
   },
   {
    "id": "future-ceo",
@@ -1788,7 +3960,214 @@
     }
    ],
    "pattern": "",
-   "note": "Camp facilitators apply on a separate form. That is staffing, so it is listed under sign-up forms."
+   "note": "Camp facilitators apply on a separate form. That is staffing, so it is listed under sign-up forms.",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "one week, Monday to Friday, 8 AM to 4 PM",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "format": {
+       "v": "in person",
+       "conf": "guess",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "commitment": {
+       "v": "full time for the camp week, plus the Saturday showcase",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "start": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "meals: breakfast, lunch and snacks",
+       "conf": "doc",
+       "src": [
+        "SC"
+       ]
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Camp days: building a business",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "kind": "workshop",
+        "who": [
+         "staff"
+        ],
+        "freq": "every day for a week",
+        "need": "required"
+       },
+       {
+        "id": "p2",
+        "text": "Saturday showcase, 9 AM to 1 PM",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "kind": "event",
+        "who": [
+         "self"
+        ],
+        "freq": "once",
+        "need": "required"
+       },
+       {
+        "id": "p3",
+        "text": "Meals during camp",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "kind": "service",
+        "who": [],
+        "freq": "daily",
+        "need": "optional"
+       }
+      ],
+      "finish": [
+       {
+        "id": "f1",
+        "text": "Attend the full camp week",
+        "conf": "guess",
+        "src": [
+         "FORMS"
+        ],
+        "effect": "unknown"
+       },
+       {
+        "id": "f2",
+        "text": "Present at the Saturday showcase",
+        "conf": "guess",
+        "src": [
+         "FORMS"
+        ],
+        "effect": "unknown"
+       }
+      ],
+      "exits": [
+       {
+        "id": "x1",
+        "text": "Withdraws",
+        "conf": "guess",
+        "src": [],
+        "kind": "dropout"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "Who runs the camp days, and how many facilitators are there?",
+       "why": ""
+      },
+      {
+       "id": "pq2",
+       "q": "What does a student need to do to finish camp?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "the Saturday showcase",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "event": {
+       "v": "the showcase",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "money": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "alumni": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "offers": [],
+      "touch": []
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "Does anything happen after camp for students or families?",
+       "why": ""
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "owner": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "metrics": [
+       {
+        "id": "m1",
+        "text": "Campers served",
+        "conf": "guess",
+        "src": [],
+        "defn": "",
+        "target": ""
+       }
+      ],
+      "schedule": []
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "Are any outcomes tracked for campers?",
+       "why": ""
+      }
+     ]
+    }
+   }
   },
   {
    "id": "post-accelerator",
@@ -1955,7 +4334,280 @@
      "why": ""
     }
    ],
-   "pattern": ""
+   "pattern": "",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "six to twelve months",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "format": {
+       "v": "in Tulsa",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "commitment": {
+       "v": "coaching at least 4 hours a month",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "start": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "a living stipend, unlocked by a completed data room",
+       "conf": "doc",
+       "src": [
+        "SC"
+       ],
+       "note": "The stipend amount is recorded on 21 of 35 records; the rule behind it is not written down."
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Business coaching, at least 4 hours a month",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "kind": "coaching",
+        "who": [
+         "coach"
+        ],
+        "freq": "monthly",
+        "need": "required"
+       },
+       {
+        "id": "p2",
+        "text": "Desk space, if needed",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "kind": "space",
+        "who": [],
+        "freq": "",
+        "need": "optional"
+       },
+       {
+        "id": "p3",
+        "text": "Data room: key business documents",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "kind": "deliverable",
+        "who": [
+         "self"
+        ],
+        "freq": "",
+        "need": "required"
+       },
+       {
+        "id": "p4",
+        "text": "Living stipend",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "kind": "money",
+        "who": [
+         "ops"
+        ],
+        "freq": "",
+        "need": "unknown"
+       }
+      ],
+      "finish": [
+       {
+        "id": "f1",
+        "text": "Stay in Tulsa for 12 months after Demo Day",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "effect": "required"
+       },
+       {
+        "id": "f2",
+        "text": "Complete the data room to unlock stipends",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "effect": "required"
+       },
+       {
+        "id": "f3",
+        "text": "Meet the 3 to 5 milestones set at application",
+        "conf": "guess",
+        "src": [
+         "FORMS"
+        ],
+        "effect": "unknown"
+       }
+      ],
+      "exits": [
+       {
+        "id": "x1",
+        "text": "Leaves Tulsa",
+        "conf": "guess",
+        "src": [
+         "FORMS"
+        ],
+        "kind": "other"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "Is Post-Accelerator Support still running in 2026?",
+       "why": ""
+      },
+      {
+       "id": "pq2",
+       "q": "How are the milestones checked, and by whom?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "event": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "alumni": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "offers": [],
+      "touch": []
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "What happens when the 6 to 12 months end?",
+       "why": ""
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "Affinity, the \"Post Accelerators — Wrap Around Services Only\" list",
+       "conf": "doc",
+       "src": [
+        "SC"
+       ]
+      },
+      "owner": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "metrics": [
+       {
+        "id": "m1",
+        "text": "Revenue",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "defn": "Last 12 months at application, plus quarterly projections",
+        "target": ""
+       },
+       {
+        "id": "m2",
+        "text": "Employees, and plans to hire Tulsans",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "defn": "",
+        "target": ""
+       },
+       {
+        "id": "m3",
+        "text": "Capital raised",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "defn": "Amount sought in the next 6 to 12 months",
+        "target": ""
+       },
+       {
+        "id": "m4",
+        "text": "Milestones met",
+        "conf": "guess",
+        "src": [
+         "FORMS"
+        ],
+        "defn": "The 3 to 5 milestones set at application",
+        "target": ""
+       }
+      ],
+      "schedule": [
+       {
+        "id": "w1",
+        "text": "At application",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "how": "Application form"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "Are the revenue projections checked against actual revenue later?",
+       "why": ""
+      }
+     ]
+    }
+   }
   },
   {
    "id": "arch",
@@ -2194,7 +4846,197 @@
      "why": ""
     }
    ],
-   "pattern": "Accelerator · 4-stage (v1)"
+   "pattern": "Accelerator · 4-stage (v1)",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "about three months: March 30 to June 25, 2027",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "format": {
+       "v": "in person in Tulsa",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "commitment": {
+       "v": "20 hours a week",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "start": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Training, coaching and mentorship like W.E. Build",
+        "conf": "guess",
+        "src": [],
+        "kind": "workshop",
+        "who": [
+         "staff"
+        ],
+        "freq": "",
+        "need": "unknown",
+        "note": "Assumed to match W.E. Build. Nothing ARCH-specific is written down."
+       }
+      ],
+      "finish": [
+       {
+        "id": "f1",
+        "text": "Grow the business within 90 days of the program",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "effect": "unknown",
+        "note": "Asked on the application as a commitment."
+       }
+      ],
+      "exits": []
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "Is ARCH the next version of W.E. Build, or a separate program?",
+       "why": ""
+      },
+      {
+       "id": "pq2",
+       "q": "What do ARCH participants receive?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "event": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "alumni": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "offers": [],
+      "touch": []
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "What happens after ARCH? Does it lead to Post-Accelerator Support?",
+       "why": ""
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "owner": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "metrics": [
+       {
+        "id": "m1",
+        "text": "Revenue",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "defn": "2026 revenue, asked at application",
+        "target": ""
+       },
+       {
+        "id": "m2",
+        "text": "Employees",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "defn": "As of Sept 30, 2026, asked at application",
+        "target": ""
+       },
+       {
+        "id": "m3",
+        "text": "Primary growth KPI",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "defn": "The KPI each founder names at application",
+        "target": ""
+       }
+      ],
+      "schedule": [
+       {
+        "id": "w1",
+        "text": "At application",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "how": "Application form"
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "Is ARCH tracked the same way as W.E. Build?",
+       "why": ""
+      }
+     ]
+    }
+   }
   },
   {
    "id": "afrotech",
@@ -2322,7 +5164,190 @@
      "why": ""
     }
    ],
-   "pattern": ""
+   "pattern": "",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "the AfroTech conference",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "format": {
+       "v": "in person at the conference",
+       "conf": "guess",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "commitment": {
+       "v": "attend the conference and the BiT happy hour",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      },
+      "start": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "a paid conference ticket; travel, hotel and meals are on the founder",
+       "conf": "doc",
+       "src": [
+        "FORMS"
+       ]
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Attends AfroTech",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "kind": "event",
+        "who": [
+         "self"
+        ],
+        "freq": "once",
+        "need": "required"
+       },
+       {
+        "id": "p2",
+        "text": "Serves as a BiT ambassador at the conference",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "kind": "other",
+        "who": [
+         "self"
+        ],
+        "freq": "",
+        "need": "unknown"
+       },
+       {
+        "id": "p3",
+        "text": "Attends the BiT happy hour",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "kind": "event",
+        "who": [
+         "self"
+        ],
+        "freq": "once",
+        "need": "required"
+       }
+      ],
+      "finish": [
+       {
+        "id": "f1",
+        "text": "Attend the BiT happy hour",
+        "conf": "doc",
+        "src": [
+         "FORMS"
+        ],
+        "effect": "required"
+       }
+      ],
+      "exits": []
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "What does the ambassador role involve in practice?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "the end of the conference",
+       "conf": "guess",
+       "src": []
+      },
+      "event": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "alumni": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "offers": [],
+      "touch": []
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "Is there any follow-up after the conference?",
+       "why": ""
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "owner": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "metrics": [
+       {
+        "id": "m1",
+        "text": "Founders sent to AfroTech",
+        "conf": "guess",
+        "src": [],
+        "defn": "",
+        "target": ""
+       }
+      ],
+      "schedule": []
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "Is anything tracked after the conference?",
+       "why": ""
+      }
+     ]
+    }
+   }
   },
   {
    "id": "business-coaching",
@@ -2434,7 +5459,185 @@
      "why": ""
     }
    ],
-   "pattern": ""
+   "pattern": "",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "three months",
+       "conf": "doc",
+       "src": [
+        "SC"
+       ]
+      },
+      "format": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "commitment": {
+       "v": "eight coaching sessions",
+       "conf": "doc",
+       "src": [
+        "SC"
+       ]
+      },
+      "start": {
+       "v": "matched with a coach",
+       "conf": "guess",
+       "src": [
+        "SC"
+       ]
+      },
+      "money": {
+       "v": "free to the participant",
+       "conf": "doc",
+       "src": [
+        "SC"
+       ]
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Eight consecutive coaching sessions over three months",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "kind": "coaching",
+        "who": [
+         "coach"
+        ],
+        "freq": "about every week and a half",
+        "need": "required"
+       }
+      ],
+      "finish": [
+       {
+        "id": "f1",
+        "text": "Complete the eight sessions",
+        "conf": "guess",
+        "src": [
+         "SC"
+        ],
+        "effect": "unknown",
+        "note": "The intake records a \"Completed\" status; nothing says what earns it."
+       }
+      ],
+      "exits": [
+       {
+        "id": "x1",
+        "text": "Put \"On Hold\"",
+        "conf": "doc",
+        "src": [
+         "SC"
+        ],
+        "kind": "deferred",
+        "note": "What puts someone On Hold is not written down."
+       }
+      ]
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "What counts as completing coaching?",
+       "why": ""
+      },
+      {
+       "id": "pq2",
+       "q": "Are sessions recorded anywhere?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "the eighth session",
+       "conf": "guess",
+       "src": [
+        "SC"
+       ]
+      },
+      "event": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "alumni": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "offers": [],
+      "touch": []
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "Is anyone referred to another BiT program after coaching?",
+       "why": ""
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "Airtable, the Business Coaching Intake",
+       "conf": "doc",
+       "src": [
+        "SC"
+       ]
+      },
+      "owner": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "metrics": [
+       {
+        "id": "m1",
+        "text": "Coaching sessions delivered",
+        "conf": "guess",
+        "src": [
+         "SC"
+        ],
+        "defn": "Not recorded today; only the intake commitment is",
+        "target": ""
+       }
+      ],
+      "schedule": []
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "Is anything tracked after coaching ends?",
+       "why": ""
+      }
+     ]
+    }
+   }
   },
   {
    "id": "bookkeeping",
@@ -2532,7 +5735,138 @@
      "why": ""
     }
    ],
-   "pattern": ""
+   "pattern": "",
+   "phases": {
+    "participation": {
+     "basics": {
+      "length": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "format": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "commitment": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "start": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "acts": [
+       {
+        "id": "p1",
+        "text": "Bookkeeping help",
+        "conf": "guess",
+        "src": [],
+        "kind": "service",
+        "who": [
+         "partner"
+        ],
+        "freq": "",
+        "need": "unknown"
+       }
+      ],
+      "finish": [],
+      "exits": []
+     },
+     "questions": [
+      {
+       "id": "pq1",
+       "q": "Who provides the bookkeeping, and for how long?",
+       "why": ""
+      },
+      {
+       "id": "pq2",
+       "q": "Is it still running?",
+       "why": ""
+      }
+     ]
+    },
+    "post": {
+     "basics": {
+      "marker": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "event": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "money": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "alumni": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "offers": [],
+      "touch": []
+     },
+     "questions": [
+      {
+       "id": "oq1",
+       "q": "What happens when the help ends?",
+       "why": ""
+      }
+     ]
+    },
+    "tracking": {
+     "basics": {
+      "system": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "owner": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "duration": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      },
+      "audience": {
+       "v": "",
+       "conf": "unknown",
+       "src": []
+      }
+     },
+     "items": {
+      "metrics": [],
+      "schedule": []
+     },
+     "questions": [
+      {
+       "id": "tq1",
+       "q": "Is anything tracked for people who get bookkeeping help?",
+       "why": ""
+      }
+     ]
+    }
+   }
   }
  ],
  "signups": [

@@ -1,8 +1,9 @@
-// POST /api/submit: an autosave, a confirmation, or the quick-check answers. Forwards to the team sheet.
+// POST /api/submit: an autosave, a Yes (confirmed) or No (declined) answer for one program and phase, or the quick-check answers. Forwards to the team sheet.
 const data = require('../data/programs.json');
 const {codeOk, sheet, readBody} = require('./_lib');
 
-const KINDS = new Set(['autosave', 'confirmed', 'progress', 'triage']);
+const KINDS = new Set(['autosave', 'confirmed', 'declined', 'progress', 'triage']);
+const PHASES = new Set(['intake', 'participation', 'post', 'tracking']);
 const IDS = new Set(data.programs.map(p => p.id));
 const MAX = 200 * 1024;
 
@@ -14,7 +15,8 @@ module.exports = async (req, res) => {
   if (!p || typeof p !== 'object') { res.status(400).json({error: 'bad_json'}); return; }
   if (!KINDS.has(p.kind)) { res.status(400).json({error: 'bad_kind'}); return; }
   if (p.kind !== 'triage' && !IDS.has(p.programId)) { res.status(400).json({error: 'unknown_program'}); return; }
-  if (p.kind === 'confirmed' && !String(p.confirmedBy || '').trim()) { res.status(400).json({error: 'missing_name'}); return; }
+  if (p.kind !== 'triage') { p.phase = p.phase || 'intake'; if (!PHASES.has(p.phase)) { res.status(400).json({error: 'unknown_phase'}); return; } }
+  if ((p.kind === 'confirmed' || p.kind === 'declined') && !String(p.confirmedBy || '').trim()) { res.status(400).json({error: 'missing_name'}); return; }
   if (JSON.stringify(p).length > MAX) { res.status(413).json({error: 'too_large'}); return; }
   p.receivedAt = new Date().toISOString();
   const s = await sheet('POST', p);

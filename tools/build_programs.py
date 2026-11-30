@@ -586,8 +586,18 @@ dormant = [
     {'id': 'eir', 'name': 'EIR (entrepreneur in residence)', 'what': 'Coaching for W.E. Build and BUILD UP participants, valued at $75 an hour.'},
 ]
 
+# The three phases after Intake & Review (participation, post-participation, tracking), drafted in phase_drafts.py
+import sys
+sys.path.insert(0, os.path.dirname(__file__))
+from phase_drafts import PHASES, PHASE_SOURCES
+SOURCES.update(PHASE_SOURCES)
+for p in programs:
+    p['phases'] = PHASES.get(p['id'], {})
+    missing = {'participation', 'post', 'tracking'} - set(p['phases'])
+    assert not missing, (p['id'], missing)
+
 out = {
-    'version': '2026-11-25',
+    'version': '2026-11-30',
     'org': 'Build in Tulsa',
     'sources': SOURCES,
     'programs': programs,

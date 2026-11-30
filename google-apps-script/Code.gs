@@ -1,9 +1,12 @@
 /**
- * BiT Intake & Review: the team sheet behind the Vercel page.
+ * BiT Program Check-in: the team sheet behind the Vercel page.
+ *
+ * Each program is checked in four phases: Intake & Review, Program participation, Post-participation and Tracking.
+ * Every program-and-phase pair is its own row, so different people can answer different phases.
  *
  * Two tabs:
- *   Working copy : one row per program, overwritten every time the page autosaves. This is what the page loads.
- *   Responses    : one row per confirmation, never overwritten. The record of what BiT agreed to.
+ *   Working copy : one row per program and phase, overwritten every time the page autosaves. This is what the page loads.
+ *   Responses    : one row per answer, never overwritten. "Confirmed" when BiT said Yes, "Not yet" when BiT said No.
  *
  * Setup (once):
  * 1. Make a Google Sheet. Extensions > Apps Script. Paste this file over Code.gs.
@@ -12,19 +15,22 @@
  *    ("Anyone" is needed so Vercel's server can reach it; the SECRET is what keeps others out.)
  * 4. Copy the web app URL into Vercel as SHEET_WEBHOOK_URL.
  * If you change this code later, use Deploy > Manage deployments > Edit > New version, so the URL stays the same.
+ *
+ * Upgrading from the version without phases: paste this over the old code and deploy a new version. The first save
+ * rewrites both tabs into the new columns (each row is rebuilt from its own saved JSON), so nothing needs moving by hand.
  */
 const SECRET = 'REPLACE-WITH-A-LONG-RANDOM-STRING';
 const CHUNK = 45000; // a cell holds at most 50,000 characters
 
+const PHASE_NAMES = {intake: 'Intake & Review', participation: 'Program participation', post: 'Post-participation', tracking: 'Tracking'};
+
 const LOG_NAME = 'Responses';
-const LOG_HEADERS = ['Received at', 'Kind', 'Program ID', 'Program', 'Confirmed by', 'Role', 'Summary',
-  'Changed from draft', 'Still open', 'Answers', 'Draft version', 'Payload (JSON, may continue in next columns)'];
-const LOG_PAYLOAD_COL = LOG_HEADERS.length; // 1-based column where the JSON starts
+const LOG_HEADERS = ['Received at', 'Answer', 'Program ID', 'Program', 'Phase', 'Answered by', 'Role', 'Comment', 'Summary',
+  'Changed from draft', 'Still open', 'BiT said no or commented', 'Open question answers', 'Draft version', 'Payload (JSON, may continue in next columns)'];
 
 const WORK_NAME = 'Working copy';
-const WORK_HEADERS = ['Program ID', 'Program', 'Status', 'Last saved', 'Confirmed by', 'Role', 'Summary',
-  'Changed from draft', 'Still open', 'Payload (JSON, may continue in next columns)'];
-const WORK_PAYLOAD_COL = WORK_HEADERS.length;
+const WORK_HEADERS = ['Key', 'Program ID', 'Program', 'Phase', 'Status', 'Last saved', 'Answered by', 'Role', 'Summary',
+  'Changed from draft', 'Still open', 'BiT said no or commented', 'Payload (JSON, may continue in next columns)'];
 const TRIAGE_ID = '_triage';
 
 function doPost(e) {
@@ -34,17 +40,13 @@ function doPost(e) {
     if (!body || body.secret !== SECRET) return json_({ok: false, error: 'forbidden'});
     const p = body.payload || {};
     lock.waitLock(20000);
-    if (p.kind === 'confirmed') {
+    if (p.kind === 'confirmed' || p.kind === 'declined') {
       appendLog_(p);
-      upsertWork_(p.programId, workRow_(p, 'Confirmed'), p);
+      upsertWork_(key_(p), workRow_(p), p);
     } else if (p.kind === 'triage') {
-      const answered = [].concat(p.signups || [], p.dormant || []).filter(x => x && x.answer);
-      const total = (p.signups || []).length + (p.dormant || []).length;
-      upsertWork_(TRIAGE_ID, [TRIAGE_ID, 'Other forms and programs', 'Quick checks', new Date(), '', '',
-        safe_(clip_(answered.map(x => x.name + ': ' + x.answer).join('\n'))), '', safe_((total - answered.length) + ' not answered')], p);
+      upsertWork_(TRIAGE_ID, triageRow_(p), p);
     } else if (p.kind === 'autosave' || p.kind === 'progress') {
-      const m = p.meta || {};
-      upsertWork_(p.programId, workRow_(p, m.wasConfirmed ? 'Changed since confirmed' : 'In progress'), p);
+      upsertWork_(key_(p), workRow_(p), p);
     } else {
       return json_({ok: false, error: 'bad_kind'});
     }
@@ -56,7 +58,7 @@ function doPost(e) {
   }
 }
 
-/** Returns the current state of each program (Working copy first, then the newest confirmation) and the quick checks. */
+/** Returns the current state of each program and phase (Working copy first, then the newest answer) and the quick checks. */
 function doGet(e) {
   if (!e || !e.parameter || e.parameter.secret !== SECRET) return json_({ok: false, error: 'forbidden'});
   const latest = {};
@@ -65,33 +67,57 @@ function doGet(e) {
     if (!p) return;
     if (p.kind === 'triage') { if (!triage || String(p.at) > String(triage.at)) triage = p; return; }
     if (!p.programId) return;
-    const prev = latest[p.programId];
+    const key = key_(p), prev = latest[key];
     if (!prev || String(p.at) > String(prev.at)) {
-      latest[p.programId] = {kind: p.kind, at: p.at, confirmedBy: p.confirmedBy || '', role: p.role || '', profile: p.profile, meta: p.meta || null};
+      latest[key] = {kind: p.kind, phase: phase_(p), at: p.at, confirmedBy: p.confirmedBy || '', role: p.role || '', profile: p.profile, meta: p.meta || null};
     }
   };
-  readPayloads_(sheet_(WORK_NAME, WORK_HEADERS), WORK_PAYLOAD_COL).forEach(take);
-  readPayloads_(sheet_(LOG_NAME, LOG_HEADERS), LOG_PAYLOAD_COL).forEach(take);
+  readPayloads_(sheet_(WORK_NAME, WORK_HEADERS, rebuildWork_)).forEach(take);
+  readPayloads_(sheet_(LOG_NAME, LOG_HEADERS, rebuildLog_)).forEach(take);
   return json_({ok: true, latest: latest, triage: triage});
 }
 
-function workRow_(p, status) {
-  return [safe_(p.programId), safe_(p.programName), status, new Date(), safe_(p.confirmedBy || (p.meta && p.meta.confirmedBy) || ''),
-    safe_(p.role || (p.meta && p.meta.role) || ''), safe_(clip_(p.summary)), safe_(clip_((p.changes || []).join('\n'))),
-    safe_(clip_((p.open || []).join('\n')))];
+/** One row per program and phase: the program's own ID for Intake & Review, "id:phase" for the other three. */
+function phase_(p) { return p.phase && PHASE_NAMES[p.phase] ? p.phase : 'intake'; }
+function key_(p) { return phase_(p) === 'intake' ? String(p.programId) : p.programId + ':' + phase_(p); }
+
+function statusOf_(p) {
+  const m = p.meta || {};
+  if (p.kind === 'confirmed') return 'Confirmed';
+  if (p.kind === 'declined') return 'Not yet (BiT said no)';
+  if (m.wasConfirmed) return 'Changed since confirmed';
+  if (m.wasDeclined) return 'Changed since BiT said no';
+  return 'In progress';
+}
+
+function workRow_(p, savedAt) {
+  const m = p.meta || {};
+  return [safe_(key_(p)), safe_(p.programId), safe_(p.programName), PHASE_NAMES[phase_(p)], statusOf_(p), savedAt || new Date(),
+    safe_(p.confirmedBy || m.confirmedBy || ''), safe_(p.role || m.role || ''), safe_(clip_(p.summary)),
+    safe_(clip_((p.changes || []).join('\n'))), safe_(clip_((p.open || []).join('\n'))), safe_(clip_((p.comments || []).join('\n')))];
+}
+
+function triageRow_(p, savedAt) {
+  const answered = [].concat(p.signups || [], p.dormant || []).filter(x => x && x.answer);
+  const total = (p.signups || []).length + (p.dormant || []).length;
+  return [TRIAGE_ID, '', 'Other forms and programs', '', 'Quick checks', savedAt || new Date(), '', '',
+    safe_(clip_(answered.map(x => x.name + ': ' + x.answer).join('\n'))), '', safe_((total - answered.length) + ' not answered'), ''];
+}
+
+function logRow_(p, receivedAt) {
+  return [receivedAt || new Date(), p.kind === 'declined' ? 'Not yet (BiT said no)' : p.kind === 'confirmed' ? 'Confirmed' : safe_(p.kind),
+    safe_(p.programId), safe_(p.programName), PHASE_NAMES[phase_(p)], safe_(p.confirmedBy), safe_(p.role), safe_(clip_(p.note || '')),
+    safe_(clip_(p.summary)), safe_(clip_((p.changes || []).join('\n'))), safe_(clip_((p.open || []).join('\n'))),
+    safe_(clip_((p.comments || []).join('\n'))), safe_(clip_((p.answers || []).join('\n'))), safe_(p.draftVersion)];
 }
 
 function appendLog_(p) {
-  const sh = sheet_(LOG_NAME, LOG_HEADERS);
-  const row = [new Date(), safe_(p.kind), safe_(p.programId), safe_(p.programName), safe_(p.confirmedBy), safe_(p.role),
-    safe_(clip_(p.summary)), safe_(clip_((p.changes || []).join('\n'))), safe_(clip_((p.open || []).join('\n'))),
-    safe_(clip_((p.answers || []).join('\n'))), safe_(p.draftVersion)].concat(chunks_(p));
-  sh.appendRow(row);
+  sheet_(LOG_NAME, LOG_HEADERS, rebuildLog_).appendRow(logRow_(p).concat(chunks_(p)));
 }
 
 /** Writes the row for `key`, replacing the old one, or adds it at the bottom. */
 function upsertWork_(key, cells, p) {
-  const sh = sheet_(WORK_NAME, WORK_HEADERS);
+  const sh = sheet_(WORK_NAME, WORK_HEADERS, rebuildWork_);
   const row = cells.concat(chunks_(p));
   const last = sh.getLastRow();
   let at = 0;
@@ -112,17 +138,28 @@ function chunks_(p) {
   return out;
 }
 
-function readPayloads_(sh, col) {
+/** The JSON starts at the first cell beginning with "~" and runs to the end of the row. */
+function payloadOf_(row) {
+  const cells = row.map(String);
+  const at = cells.findIndex(s => s.charAt(0) === '~');
+  if (at < 0) return null;
+  const raw = cells.slice(at).filter(Boolean).map(s => s.charAt(0) === '~' ? s.slice(1) : s).join('');
+  try { return JSON.parse(raw); } catch (x) { return null; }
+}
+
+function readPayloads_(sh) {
   const values = sh.getDataRange().getValues(), out = [];
-  for (let r = 1; r < values.length; r++) {
-    const raw = values[r].slice(col - 1).map(String).filter(Boolean).map(s => s.charAt(0) === '~' ? s.slice(1) : s).join('');
-    if (!raw) continue;
-    try { out.push(JSON.parse(raw)); } catch (x) {}
-  }
+  for (let r = 1; r < values.length; r++) { const p = payloadOf_(values[r]); if (p) out.push(p); }
   return out;
 }
 
-function sheet_(name, headers) {
+/** Rebuilders for the one-time move to the new columns. `old` maps an old header to its value in that row. */
+function rebuildWork_(p, old) {
+  return p.kind === 'triage' ? triageRow_(p, old['Last saved']) : workRow_(p, old['Last saved']);
+}
+function rebuildLog_(p, old) { return logRow_(p, old['Received at']); }
+
+function sheet_(name, headers, rebuild) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(name);
   if (!sh) {
@@ -130,9 +167,33 @@ function sheet_(name, headers) {
     sh.appendRow(headers);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+    return sh;
   }
+  ensureColumns_(sh, headers, rebuild);
   return sh;
 }
+
+/** If the header row is from an older version, rewrite every row into the new columns from its own JSON. */
+function ensureColumns_(sh, headers, rebuild) {
+  const w = Math.max(sh.getLastColumn(), headers.length), last = sh.getLastRow();
+  if (!last) { sh.appendRow(headers); return; }
+  const top = sh.getRange(1, 1, 1, w).getValues()[0].map(String);
+  if (headers.every((h, i) => top[i] === h)) return;
+  const rows = last > 1 ? sh.getRange(2, 1, last - 1, w).getValues() : [];
+  const rebuilt = rows.map(r => {
+    const p = payloadOf_(r);
+    if (!p) return r;
+    const old = {};
+    top.forEach((h, i) => { if (h) old[h] = r[i]; });
+    return rebuild(p, old).concat(chunks_(p));
+  });
+  const width = Math.max(w, headers.length, ...rebuilt.map(r => r.length));
+  const pad = r => { r = r.slice(); while (r.length < width) r.push(''); return r; };
+  sh.getRange(1, 1, 1, width).setValues([pad(headers)]);
+  sh.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  if (rebuilt.length) sh.getRange(2, 1, rebuilt.length, width).setValues(rebuilt.map(pad));
+}
+
 // Text that starts with = + - or @ would run as a formula; a leading apostrophe keeps it as plain text.
 function safe_(s) { s = String(s == null ? '' : s); return /^[=+\-@]/.test(s) ? "'" + s : s; }
 function clip_(s) { s = String(s || ''); return s.length > 45000 ? s.slice(0, 45000) + ' …' : s; }
