@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BiT Program Setup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<style>
+/* Layout: the data-model version of the check-in. One nested form in setup order on the left (Program > Cohort > Program Workflow >
+   Workflow > Workflow Stage > Rubric > Rubric Criterion), with the flowchart and the sheet tabs of the same data on the right.
+   Same tokens as the check-in page at /, so the two can be compared side by side. */
+:root{
+  --sh-paper:#eef1f4; --sh-sheet:#ffffff; --sh-sheet-2:#f5f7f9; --sh-sheet-3:#e7ebf0;
+  --sh-rule:#d7dde4; --sh-rule-2:#c1cad4; --sh-rule-3:#e3e7ec;
+  --sh-ink:#141d27; --sh-ink-2:#44515e; --sh-ink-3:#5c6875;
+  --sh-accent:#2f58c9; --sh-accent-ink:#2347a6; --sh-accent-soft:#e3e9fa; --sh-accent-line:#9db0e6;
+  --sh-ok:#1f7a46; --sh-ok-soft:#dcf1e4; --sh-ok-bg:#f3faf6; --sh-ok-line:#9fd2b3;
+  --sh-ns:#b83427; --sh-ns-soft:#fbe3e0; --sh-ns-bg:#fdf3f1; --sh-ns-line:#e2a59c;
+  --sh-wd:#7d4900; --sh-wd-soft:#fbecd5;
+  --sh-tbd:#7a4c00; --sh-tbd-soft:#fff3d6; --sh-tbd-line:#e0b866; --sh-tbd-edge:#c9952f;
+  --sh-prop:#5b2fa3; --sh-prop-soft:#efe8fb;
+  --sh-head:rgba(255,255,255,.92);
+  --sh-f-display:"Archivo","DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --sh-f-body:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --sh-f-mono:"DM Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --sh-paper:#0e1317; --sh-sheet:#161c21; --sh-sheet-2:#1b2228; --sh-sheet-3:#242c33;
+    --sh-rule:#2a333b; --sh-rule-2:#3a454f; --sh-rule-3:#232b32;
+    --sh-ink:#e6ebef; --sh-ink-2:#b3bec7; --sh-ink-3:#93a0ab;
+    --sh-accent:#8aa8ff; --sh-accent-ink:#a9c0ff; --sh-accent-soft:#1f2a45; --sh-accent-line:#3a4f86;
+    --sh-ok:#6fd39a; --sh-ok-soft:#163024; --sh-ok-bg:#13261d; --sh-ok-line:#2f6a49;
+    --sh-ns:#ff8a7a; --sh-ns-soft:#3a1f1c; --sh-ns-bg:#2c1a18; --sh-ns-line:#7a3b33;
+    --sh-wd:#f2b55a; --sh-wd-soft:#3a2b14;
+    --sh-tbd:#f2c066; --sh-tbd-soft:#33291a; --sh-tbd-line:#7a5d22; --sh-tbd-edge:#a87d2c;
+    --sh-prop:#c9b0f5; --sh-prop-soft:#2c2340;
+    --sh-head:rgba(22,28,33,.92);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --sh-paper:#0e1317; --sh-sheet:#161c21; --sh-sheet-2:#1b2228; --sh-sheet-3:#242c33;
+  --sh-rule:#2a333b; --sh-rule-2:#3a454f; --sh-rule-3:#232b32;
+  --sh-ink:#e6ebef; --sh-ink-2:#b3bec7; --sh-ink-3:#93a0ab;
+  --sh-accent:#8aa8ff; --sh-accent-ink:#a9c0ff; --sh-accent-soft:#1f2a45; --sh-accent-line:#3a4f86;
+  --sh-ok:#6fd39a; --sh-ok-soft:#163024; --sh-ok-bg:#13261d; --sh-ok-line:#2f6a49;
+  --sh-ns:#ff8a7a; --sh-ns-soft:#3a1f1c; --sh-ns-bg:#2c1a18; --sh-ns-line:#7a3b33;
+  --sh-wd:#f2b55a; --sh-wd-soft:#3a2b14;
+  --sh-tbd:#f2c066; --sh-tbd-soft:#33291a; --sh-tbd-line:#7a5d22; --sh-tbd-edge:#a87d2c;
+  --sh-prop:#c9b0f5; --sh-prop-soft:#2c2340;
+  --sh-head:rgba(22,28,33,.92);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--sh-paper);color:var(--sh-ink);font:14px/1.45 var(--sh-f-body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--sh-paper)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sh-accent);outline-offset:2px}
+h1,h2,h3{margin:0;font-family:var(--sh-f-display);font-stretch:86%;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+a{color:var(--sh-accent-ink)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--sh-head);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--sh-rule)}
+.bar .in1{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-block:10px;max-width:1720px;margin:0 auto}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand b{font-family:var(--sh-f-display);font-weight:780;font-stretch:86%;font-size:17px}
+.brand span{font-size:11px;color:var(--sh-ink-3);letter-spacing:.05em;text-transform:uppercase}
+.phase{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sh-accent-ink);background:var(--sh-accent-soft);border-radius:999px;padding:3px 10px}
+.picker{position:relative}
+.pick{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--sh-rule-2);background:var(--sh-sheet);border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer;min-height:40px}
+.pick small{font-weight:500;color:var(--sh-ink-3)}
+.panel{position:absolute;left:0;top:calc(100% + 6px);width:min(400px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--sh-sheet);border:1px solid var(--sh-rule-2);border-radius:12px;box-shadow:0 12px 30px rgba(10,20,30,.16);padding:6px;z-index:70}
+.panel .ph{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--sh-ink-3);padding:8px 8px 4px}
+.opt{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:8px;cursor:pointer}
+.opt:hover,.opt[aria-selected="true"]{background:var(--sh-accent-soft)}
+.opt b{display:block;font-size:13.5px}
+.opt small{display:block;font-size:11.5px;color:var(--sh-ink-3)}
+.opt em{font-style:normal;font-size:11.5px;color:var(--sh-ink-3);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--sh-rule-2);display:inline-block}
+.dot.progress{background:var(--sh-tbd-edge)} .dot.confirmed{background:var(--sh-ok)} .dot.declined{background:var(--sh-ns)}
+.save{font-size:12.5px;color:var(--sh-ink-3);display:inline-flex;align-items:center;gap:6px}
+.save i{width:8px;height:8px;border-radius:50%;background:var(--sh-ink-3)}
+.save.saved i{background:var(--sh-ok)} .save.busy i,.save.pending i{background:var(--sh-tbd-edge)} .save.error{color:var(--sh-ns)} .save.error i{background:var(--sh-ns)}
+.tools{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+.tg{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--sh-rule-2);background:var(--sh-sheet);font-size:12.5px;font-weight:600;color:var(--sh-ink-2);text-decoration:none;cursor:pointer;min-height:34px}
+.notice{max-width:1720px;margin:0 auto;padding-bottom:10px;font-size:12.5px;color:var(--sh-tbd)}
+.levels{display:flex;flex-wrap:wrap;gap:6px;max-width:1720px;margin:0 auto;padding-top:14px}
+.lvl{display:flex;align-items:center;gap:8px;border:1px solid var(--sh-rule);background:var(--sh-sheet);border-radius:10px;padding:6px 12px 6px 6px;cursor:pointer;text-align:left;min-height:44px}
+.lvl:hover{border-color:var(--sh-ink-3)}
+.lvl .n{width:24px;height:24px;border-radius:50%;background:var(--sh-sheet-3);color:var(--sh-ink-2);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:11.5px;flex:none}
+.lvl .t{display:flex;flex-direction:column}
+.lvl b{font-size:12.5px}
+.lvl small{font-size:11px;color:var(--sh-ink-3)}
+.lvl.done .n{background:var(--sh-ok);color:var(--sh-sheet)}
+.lvl.hasno .n{background:var(--sh-ns);color:var(--sh-sheet)}
+
+/* two panes */
+.split{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;max-width:1720px;margin:0 auto;padding-block:14px 64px}
+.form{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.views{flex:1 1 520px;min-width:0;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:14px;padding:16px}
+@media (max-width:1180px){.views{position:static;max-height:none}}
+.formhead{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.formhead .k{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-accent-ink)}
+.formhead h1{font-weight:780;font-size:clamp(24px,2.6vw,30px);line-height:1.08}
+.formhead p{color:var(--sh-ink-2);font-size:13.5px;max-width:74ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px}
+.banner{border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600}
+.banner.ok{background:var(--sh-ok-soft);color:var(--sh-ok)} .banner.no{background:var(--sh-ns-soft);color:var(--sh-ns)} .banner.draft{background:var(--sh-tbd-soft);color:var(--sh-tbd)}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-ink-3);padding:10px 0 2px}
+
+/* records and fields */
+.rec{background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:11px;padding:6px 10px;display:flex;flex-direction:column;gap:6px;scroll-margin-top:130px}
+.rec.ok{background:var(--sh-ok-bg);border-color:var(--sh-ok-line)}
+.rec.no{background:var(--sh-ns-bg);border-color:var(--sh-ns-line)}
+.rec.sel{border-color:var(--sh-accent);box-shadow:0 0 0 3px var(--sh-accent-soft)}
+.rec.over{outline:2px dashed var(--sh-accent);outline-offset:2px}
+.rh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.exp{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:4px 2px;cursor:pointer;text-align:left;min-height:36px;min-width:0}
+.car{width:12px;color:var(--sh-ink-3);font-size:12px;flex:none}
+.et{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--sh-accent-ink);background:var(--sh-accent-soft);border-radius:5px;padding:2px 6px;white-space:nowrap}
+.exp b{font-size:15px;overflow-wrap:anywhere}
+.badge{font-size:11px;color:var(--sh-prop);background:var(--sh-prop-soft);border-radius:999px;padding:2px 9px}
+.rs{font-size:12.5px;color:var(--sh-ink-3);flex:1 1 180px;min-width:0}
+.ctl{display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.grip{cursor:grab;color:var(--sh-ink-3);font-weight:700;user-select:none;padding:0 2px;letter-spacing:-1px}
+.mini{border:1px solid var(--sh-rule-2);background:var(--sh-sheet);border-radius:7px;min-width:32px;height:32px;font-size:12.5px;cursor:pointer;color:var(--sh-ink-2);padding:0 8px}
+.mini:disabled{opacity:.4;cursor:default}
+.mini.warn{color:var(--sh-ns)}
+.yn{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule)}
+.yn button{border:0;background:none;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:650;color:var(--sh-ink-2);cursor:pointer;min-height:30px}
+.yn .y.on{background:var(--sh-ok-soft);color:var(--sh-ok)}
+.yn .n.on{background:var(--sh-ns-soft);color:var(--sh-ns)}
+.yn .c{font-weight:500}
+.yn .c.on{background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
+.cmt{display:flex;flex-direction:column;gap:4px}
+.cl{font-size:11.5px;font-weight:650;color:var(--sh-ink-2)}
+.ta{width:100%;min-height:54px;border:1px solid var(--sh-rule-2);border-radius:8px;padding:7px 9px;font-size:13px;resize:vertical;background:var(--sh-sheet)}
+.fld{background:var(--sh-sheet);border:1px solid var(--sh-rule-3);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.fld.ok{border-color:var(--sh-ok-line);background:var(--sh-ok-bg)}
+.fld.no{border-color:var(--sh-ns-line);background:var(--sh-ns-bg)}
+.fl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.lb{font-weight:650;font-size:13px}
+.hp{font-size:12px;color:var(--sh-ink-3)}
+.fv{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.in{flex:1 1 220px;min-width:0;border:1px solid var(--sh-rule-2);border-radius:8px;padding:7px 9px;font-size:13.5px;background:var(--sh-sheet)}
+.cval{flex:1 1 220px;font-size:13.5px;color:var(--sh-ink-2)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;flex:1 1 220px}
+.chip{border:1px solid var(--sh-rule-2);background:var(--sh-sheet);border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--sh-ink-2);cursor:pointer;min-height:32px}
+.chip.on{background:var(--sh-accent);border-color:var(--sh-accent);color:var(--sh-sheet)}
+.chip.new{border-style:dashed;color:var(--sh-accent-ink)}
+.fnote{font-size:12px;color:var(--sh-tbd)}
+.tag{font-size:10.5px;font-weight:650;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tag.doc{background:var(--sh-sheet-3);color:var(--sh-ink-2)}
+.tag.draft{background:var(--sh-tbd-soft);color:var(--sh-tbd);box-shadow:inset 0 0 0 1px var(--sh-tbd-line);border:0}
+.tag.new{background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
+.tag.tbc{background:var(--sh-tbd-soft);color:var(--sh-tbd)}
+.tag.pend{background:var(--sh-tbd-soft);color:var(--sh-tbd);box-shadow:inset 0 0 0 1px var(--sh-tbd-line)}
+.tag.prop{background:var(--sh-prop-soft);color:var(--sh-prop)}
+.tag.calc{background:var(--sh-sheet-2);color:var(--sh-ink-3);box-shadow:inset 0 0 0 1px var(--sh-rule)}
+.tag.yes{background:var(--sh-ok-soft);color:var(--sh-ok)}
+.tag.no{background:var(--sh-ns-soft);color:var(--sh-ns)}
+.nrow{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--sh-ink-2);background:var(--sh-sheet-2);border:1px dashed var(--sh-rule-2);border-radius:9px;padding:7px 10px}
+.nrow.warn{border-color:var(--sh-tbd-line);background:var(--sh-tbd-soft);color:var(--sh-tbd)}
+.ni{flex:none;width:18px;height:18px;border-radius:50%;background:var(--sh-accent-soft);color:var(--sh-accent-ink);font-weight:700;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+.nrow .lbtn{margin-left:auto}
+.lrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:var(--sh-ink-2);border:1px dashed var(--sh-accent-line);border-radius:9px;padding:7px 10px;background:var(--sh-sheet)}
+.lbtn,.abtn{border:1px solid var(--sh-accent);color:var(--sh-accent-ink);background:var(--sh-sheet);border-radius:8px;padding:5px 12px;font-size:12.5px;font-weight:650;cursor:pointer;min-height:32px}
+.arow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.crit{background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;overflow-x:auto}
+.ch,.cr{display:grid;grid-template-columns:34px minmax(170px,1.4fr) minmax(150px,1.1fr) 62px auto;gap:6px;align-items:center;min-width:660px}
+.ch{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sh-ink-3);padding:3px 0}
+.cr{padding:5px 0;border-top:1px solid var(--sh-rule-3);scroll-margin-top:130px}
+.cr.ok{background:var(--sh-ok-bg)} .cr.no{background:var(--sh-ns-bg)} .cr.sel{box-shadow:inset 0 0 0 2px var(--sh-accent)}
+.co{font-family:var(--sh-f-mono);font-size:12px;color:var(--sh-ink-3);text-align:center}
+.cr .in{padding:5px 7px;font-size:12.5px;width:100%}
+.cr .cnote,.cr .cmt{grid-column:1/-1}
+.cnote{font-size:11.5px;color:var(--sh-tbd);padding-left:40px}
+.cr .cmt{padding:0 4px 4px 40px}
+
+/* the final answer */
+.final{background:var(--sh-sheet);border:1.5px solid var(--sh-accent);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:14px;scroll-margin-top:130px}
+.final h2{font-size:21px;font-weight:770}
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px}
+.box{border:1px solid var(--sh-rule);border-radius:9px;padding:9px 11px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--sh-ink-2);min-width:0}
+.box b{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--sh-ink-3)}
+.box ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:2px}
+.box .x{color:var(--sh-ns);font-weight:700}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:560px){.g2{grid-template-columns:minmax(0,1fr)}}
+.f{display:flex;flex-direction:column;gap:4px}
+.f span{font-size:12px;font-weight:650;color:var(--sh-ink-2)}
+.btn{border:1px solid var(--sh-rule-2);background:var(--sh-sheet);border-radius:9px;padding:8px 14px;font-size:13.5px;font-weight:650;cursor:pointer;min-height:40px}
+.btn.pri{background:var(--sh-accent);border-color:var(--sh-accent);color:var(--sh-sheet)}
+.btn.nob{color:var(--sh-ns);border-color:var(--sh-ns)}
+.cfrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{font-size:12.5px;color:var(--sh-ink-3)} .status.err{color:var(--sh-ns)}
+
+/* views */
+.vh{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+.vh b{font-family:var(--sh-f-display);font-weight:760;font-stretch:90%;font-size:17px}
+.vh span{font-size:12.5px;color:var(--sh-ink-2)}
+.vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.vtabs{display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule)}
+.vt{border:0;background:none;border-radius:8px;padding:6px 16px;font-weight:650;font-size:13px;color:var(--sh-ink-2);cursor:pointer;min-height:34px}
+.vt[aria-pressed="true"]{background:var(--sh-accent);color:var(--sh-sheet)}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cp{display:flex;flex-direction:column;align-items:flex-start;border:1px solid var(--sh-rule-2);background:var(--sh-sheet);border-radius:9px;padding:5px 10px;cursor:pointer;text-align:left;min-height:44px}
+.cp small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--sh-ink-3)}
+.cp b{font-size:12.5px}
+.cp.ok{border-color:var(--sh-ok);background:var(--sh-ok-bg)} .cp.no{border-color:var(--sh-ns);background:var(--sh-ns-bg)} .cp.sel{box-shadow:0 0 0 3px var(--sh-accent-soft);border-color:var(--sh-accent)}
+.carr{color:var(--sh-ink-3)}
+.resolve{font-size:12.5px;color:var(--sh-ink-2);margin:8px 0 12px;padding:7px 10px;background:var(--sh-sheet-2);border-radius:8px}
+.fx{display:flex;flex-direction:column;align-items:stretch}
+.ov{align-self:flex-start;border-radius:999px;border:1px solid var(--sh-rule-2);background:var(--sh-sheet-2);padding:6px 14px;font-weight:700;font-size:13px}
+.ov small{font-weight:500;color:var(--sh-ink-3);margin-left:6px}
+.ov.end{background:var(--sh-ok-soft);border-color:var(--sh-ok-line);color:var(--sh-ok)}
+.conn{height:32px;margin-left:24px;border-left:2px solid var(--sh-rule-2);display:flex;align-items:center;padding-left:10px;font-size:11px;color:var(--sh-ink-3)}
+.fr{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.node{flex:1 1 240px;display:flex;flex-direction:column;gap:3px;text-align:left;border:1.5px solid var(--sh-accent);background:var(--sh-sheet);border-radius:11px;padding:9px 12px;cursor:pointer;min-width:0}
+.node.tbc{border-style:dashed;border-color:var(--sh-tbd-edge)} .node.ok{border-color:var(--sh-ok);background:var(--sh-ok-bg)} .node.no{border-color:var(--sh-ns);background:var(--sh-ns-bg)} .node.off{opacity:.6} .node.sel{box-shadow:0 0 0 3px var(--sh-accent-soft)}
+.nk{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sh-ink-3)}
+.node b{font-size:14px}
+.nm{font-size:12px;color:var(--sh-ink-2)}
+.ns{font-size:11.5px;color:var(--sh-accent-ink)}
+.exits{display:flex;flex-direction:column;gap:4px;flex:0 1 200px;padding-top:4px}
+.ex{font-size:11.5px;border-radius:999px;padding:3px 10px;background:var(--sh-ns-soft);color:var(--sh-ns);align-self:flex-start}
+.ex.hold{background:var(--sh-tbd-soft);color:var(--sh-tbd)} .ex.wl{background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
+.wd{margin-top:12px;font-size:12px;color:var(--sh-wd);background:var(--sh-wd-soft);border-radius:8px;padding:6px 10px}
+.fnote2{margin-top:8px;font-size:11.5px;color:var(--sh-ink-3)}
+.stabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.stab{border:1px solid var(--sh-rule);background:var(--sh-sheet-2);border-radius:7px;padding:5px 9px;font-size:12px;cursor:pointer;color:var(--sh-ink-2);min-height:32px}
+.stab.lk{border-style:dashed}
+.stab[aria-pressed="true"]{background:var(--sh-sheet);border-color:var(--sh-accent);border-style:solid;color:var(--sh-accent-ink);font-weight:650}
+.stab small{color:var(--sh-ink-3);margin-left:4px}
+.snote{font-size:12px;color:var(--sh-ink-2);margin:0 0 8px}
+.sw{overflow-x:auto;border:1px solid var(--sh-rule);border-radius:8px}
+.sr{display:grid;border-top:1px solid var(--sh-rule-3)}
+.sr.hd{border-top:0;background:var(--sh-sheet-3)}
+.sr.mine{background:var(--sh-accent-soft)}
+.sc{padding:6px 8px;font-size:12px;border-left:1px solid var(--sh-rule-3);font-family:var(--sh-f-mono);overflow-wrap:anywhere;min-width:0}
+.sc:first-child{border-left:0}
+.sr.hd .sc{font-family:var(--sh-f-body);font-weight:650;color:var(--sh-ink-2)}
+.sc.empty{color:var(--sh-ink-3)} .sc.yes{color:var(--sh-ok)} .sc.no{color:var(--sh-ns)}
+.sempty{font-size:12.5px;color:var(--sh-ink-3);padding:12px}
+
+/* gate, toast */
+.gate{max-width:420px;margin:12vh auto 0;display:flex;flex-direction:column;gap:14px;background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:16px;padding:22px}
+.gate h1{font-size:28px;font-weight:780;font-stretch:84%}
+.gate input{border:1px solid var(--sh-rule-2);border-radius:9px;padding:9px 11px;background:var(--sh-sheet);font-size:15px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sh-ink);color:var(--sh-paper);padding:9px 14px;border-radius:10px;font-size:13px;z-index:90}
+.loading{max-width:1720px;margin:20vh auto;text-align:center;color:var(--sh-ink-3)}
+.foot{max-width:1720px;margin:0 auto;padding-bottom:28px;font-size:12px;color:var(--sh-ink-3)}
+@media (max-width:560px){.bar{position:static}.tools{margin-left:0}.views{top:0}html{scroll-padding-top:16px}.rec,.cr,.final{scroll-margin-top:16px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar wrap" id="bar" hidden></header>
+<nav class="levels wrap" id="levels" aria-label="Setup levels, in order" hidden></nav>
+<main class="wrap" id="app"><p class="loading">Loading…</p></main>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+(() => {
+'use strict';
+/* ============================================================ basics */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const safeId = k => String(k).replace(/[^A-Za-z0-9]/g, '-');
+const clone = x => JSON.parse(JSON.stringify(x));
+const uniq = a => a.filter((x, i) => a.indexOf(x) === i);
+const now = () => new Date().toISOString();
+let seq = 0;
+const uid = p => p + '-' + Date.now().toString(36) + (++seq).toString(36);
+const store = kind => ({
+  get(k) { try { return JSON.parse(window[kind].getItem(k) || 'null'); } catch (e) { return null; } },
+  set(k, v) { try { window[kind].setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { window[kind].removeItem(k); } catch (e) {} }
+});
+const LS = store('localStorage'), SS = store('sessionStorage');
+const CODE_KEY = 'bitir:v2:code';          // shared with the check-in page, so one passcode opens both
+const BUF_KEY = 'bitsetup:v1:buffer';
+const UI_KEY = 'bitsetup:v1:ui';
+let toastTimer = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2400); }
+const fmtDate = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'}); };
+
+/* ============================================================ the model, from the schema */
+let SEED = null, E = null;                 // seed and its schema's entities
+let CFG = null;                            // {programs, cohorts, pws, workflows, stages, rubrics, crit}
+let LOOK = {};                             // shared lists: {name: {headers, rows}}
+let ANS = {};                              // key -> {v: 'yes'|'no'|'', c, at, program}
+const S = {code: '', sheet: '', state: 'idle', error: '', savedAt: '', log: {}, deleted: {}};
+let ui = Object.assign({pid: '', view: 'flow', tab: 'Workflow Stage', sheetAll: false}, LS.get(UI_KEY) || {});
+ui.sel = null; ui.open = {}; ui.cmt = null; ui.arm = null; ui.menu = false; ui.cf = {name: '', role: '', note: ''}; ui.dragId = null;
+const saveUi = () => LS.set(UI_KEY, {view: ui.view, tab: ui.tab, sheetAll: ui.sheetAll, pid: ui.pid});
+
+const TAG = {doc: 'From the handbook', draft: 'From the check-in draft', new: 'Added here', tbc: 'To confirm', pend: 'Pending Chandra',
+  prop: 'Proposed field', calc: 'Calculated', yes: 'BiT said yes', no: 'BiT said no'};
+const ANS_HEADERS = ['Answer ID', 'Program', 'Record Type', 'Record Key', 'Record', 'Field', 'BiT Said', 'Comment', 'Answered At'];
+const listOf = t => CFG[E[t].list];
+const split = key => { const i = key.indexOf(':'); return {t: key.slice(0, i), id: key.slice(i + 1)}; };
+const byId = (t, id) => listOf(t).find(x => x.id === id);
+const objOf = key => { const k = split(key); return E[k.t] ? byId(k.t, k.id) : null; };
+const srcOf = key => (SEED.source[key] === 'handbook' ? 'doc' : SEED.source[key] === 'draft' ? 'draft' : 'new');
+const stagesOf = wf => CFG.stages.filter(x => x.workflow === wf);
+const critOf = rid => CFG.crit.filter(x => x.rubric === rid);
+const seqOf = x => stagesOf(x.workflow).indexOf(x) + 1;
+const programOf = id => CFG.programs.find(p => p.id === id);
+const nameOf = (t, id) => { const o = byId(t, id); return o ? (o.name || '(no name yet)') : ''; };
+const pwTitle = pw => pw.cohort ? (nameOf('cohort', pw.cohort) || 'A cohort') + ' override' : 'Program default';
+const recTitle = key => { const k = split(key), o = objOf(key); if (!o) return key; if (k.t === 'pw') return pwTitle(o); if (k.t === 'crit') return '#' + (critOf(o.rubric).indexOf(o) + 1) + ' ' + (o.name || '(no name yet)'); return o.name || '(no name yet)'; };
+const stageTypeRow = v => ((LOOK['Stage Type'] || {rows: []}).rows.find(r => r[0] === v) || []);
+const rollupOf = type => stageTypeRow(type)[1] || '—';
+const lookupValues = name => ((LOOK[name] || {rows: []}).rows).map(r => String(r[0])).filter(Boolean);
+
+function calcVal(t, o, key) {
+  if (t === 'pw' && key === 'applies') return o.cohort ? 'Cohort override' : 'Program default';
+  if (t === 'workflow' && key === 'count') return String(stagesOf(o.id).length);
+  if (t === 'stage' && key === 'seq') return String(seqOf(o));
+  if (t === 'stage' && key === 'rollup') return rollupOf(o.type);
+  if (t === 'rubric' && key === 'count') return String(critOf(o.id).length);
+  if (t === 'crit' && key === 'order') return String(critOf(o.rubric).indexOf(o) + 1);
+  return '';
+}
+
+/* what one program's setup reaches: the rows a save writes, and the answers that go with them */
+function scopeOf(pid) {
+  const cohorts = CFG.cohorts.filter(x => x.program === pid), pws = CFG.pws.filter(x => x.program === pid);
+  const wfIds = uniq(pws.map(x => x.workflow).filter(Boolean));
+  const stages = CFG.stages.filter(x => wfIds.includes(x.workflow));
+  const rubIds = uniq(stages.map(x => x.rubric).filter(Boolean));
+  const out = {programs: CFG.programs.filter(x => x.id === pid), cohorts, pws, workflows: CFG.workflows.filter(x => wfIds.includes(x.id)), stages,
+    rubrics: CFG.rubrics.filter(x => rubIds.includes(x.id)), crit: CFG.crit.filter(x => rubIds.includes(x.rubric)), wfIds, rubIds};
+  out.keys = [].concat(...SEED.schema.order.map(t => out[E[t].list].map(o => t + ':' + o.id)));
+  return out;
+}
+function tabOf(t, rows) {
+  const e = E[t], cols = e.fields.filter(f => f.col);
+  return {name: e.tab, headers: [e.idCol].concat(e.parent ? [e.parent.col] : [], cols.map(f => f.col)),
+    rows: rows.map(o => [o.id].concat(e.parent ? [o[e.parent.key] || ''] : [], cols.map(f => f.type === 'calc' ? calcVal(t, o, f.key) : (o[f.key] == null ? '' : String(o[f.key])))))};
+}
+const lab = key => {
+  const i = key.indexOf('|'), rk = i < 0 ? key : key.slice(0, i), f = i < 0 ? '' : key.slice(i + 1), k = split(rk), e = E[k.t];
+  const fd = f && e ? e.fields.find(x => x.key === f) : null;
+  return {type: e ? e.label : k.t, rk, rec: recTitle(rk), field: fd ? fd.label : '(whole record)'};
+};
+function answerRows(keys) {
+  return Object.keys(ANS).filter(k => keys.includes(k.split('|')[0]) && (ANS[k].v || ANS[k].c)).map(k => {
+    const l = lab(k), a = ANS[k];
+    return [k, a.program || ui.pid, l.type, l.rk, l.rec, l.field, a.v === 'yes' ? 'Yes' : a.v === 'no' ? 'No' : '', a.c || '', a.at || ''];
+  });
+}
+function lookupTabs() { return Object.keys(LOOK).map(n => ({name: n, headers: LOOK[n].headers, rows: LOOK[n].rows, onlyIfEmpty: true})); }
+function payloadFor(pid, kind) {
+  const sc = scopeOf(pid), p = programOf(pid) || {name: pid}, gone = Object.keys(S.deleted[pid] || {});
+  const tabs = [tabOf('program', sc.programs),
+    Object.assign(tabOf('cohort', sc.cohorts), {scope: {column: 'Program', values: [pid]}}),
+    Object.assign(tabOf('pw', sc.pws), {scope: {column: 'Program', values: [pid]}}),
+    tabOf('workflow', sc.workflows),
+    Object.assign(tabOf('stage', sc.stages), {scope: {column: 'Workflow', values: sc.wfIds}}),
+    tabOf('rubric', sc.rubrics),
+    Object.assign(tabOf('crit', sc.crit), {scope: {column: 'Rubric', values: sc.rubIds}}),
+    {name: 'BiT Answers', headers: ANS_HEADERS, rows: answerRows(sc.keys), scope: {column: 'Record Key', values: sc.keys.concat(gone)}}
+  ].concat(lookupTabs());
+  return {kind, at: now(), programId: pid, programName: p.name, seedVersion: SEED.version, tabs};
+}
+function seedPayload() {
+  const tabs = SEED.schema.order.map(t => tabOf(t, listOf(t))).concat(lookupTabs());
+  return {kind: 'setup-seed', at: now(), seedVersion: SEED.version, tabs};
+}
+
+/* the sheet's tabs back into records */
+function fromTabs(tabs) {
+  const cfg = {};
+  SEED.schema.order.forEach(t => {
+    const e = E[t], tab = tabs[e.tab]; cfg[e.list] = [];
+    if (!tab) return;
+    const at = h => tab.headers.indexOf(h), val = (r, h) => at(h) < 0 ? '' : String(r[at(h)] == null ? '' : r[at(h)]);
+    tab.rows.forEach(r => {
+      const o = {id: val(r, e.idCol)};
+      if (!o.id) return;
+      if (e.parent) o[e.parent.key] = val(r, e.parent.col);
+      e.fields.forEach(f => { if (f.type !== 'calc') o[f.key] = f.col ? val(r, f.col) : ''; else if (f.col) o['_' + f.key] = Number(val(r, f.col)) || 0; });
+      cfg[e.list].push(o);
+    });
+  });
+  cfg.stages.sort((a, b) => (a._seq || 0) - (b._seq || 0));
+  cfg.crit.sort((a, b) => (a._order || 0) - (b._order || 0));
+  [cfg.stages, cfg.crit].forEach(l => l.forEach(o => { delete o._seq; delete o._order; }));
+  return cfg;
+}
+function answersFrom(tab) {
+  const out = {};
+  if (!tab) return out;
+  const at = h => tab.headers.indexOf(h);
+  tab.rows.forEach(r => {
+    const k = String(r[at('Answer ID')] || ''); if (!k) return;
+    const said = String(r[at('BiT Said')] || '');
+    out[k] = {v: said === 'Yes' ? 'yes' : said === 'No' ? 'no' : '', c: String(r[at('Comment')] || ''), at: String(r[at('Answered At')] || ''), program: String(r[at('Program')] || '')};
+  });
+  return out;
+}
+
+/* ============================================================ saving */
+const dirty = new Set();
+let saveTimer = null, busy = false;
+function buffer(synced) { LS.set(BUF_KEY, {cfg: CFG, ans: ANS, deleted: S.deleted, dirty: [...dirty], synced: !!synced, at: now(), seed: SEED.version}); }
+function touch(pid) {
+  dirty.add(pid || ui.pid); buffer(false);
+  setSave(S.sheet === 'ok' ? 'pending' : 'local');
+  clearTimeout(saveTimer); saveTimer = setTimeout(flush, 900);
+}
+async function post(body) {
+  try {
+    const r = await fetch('/api/setup', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-access-code': S.code}, body: JSON.stringify(body)});
+    if (r.status === 401) { gate('That passcode no longer works. Enter the current one.'); return {ok: false, error: 'passcode'}; }
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? {ok: true} : {ok: false, error: j.error || 'http_' + r.status};
+  } catch (e) { return {ok: false, error: 'offline'}; }
+}
+async function flush() {
+  clearTimeout(saveTimer);
+  if (S.sheet !== 'ok') { setSave('local'); return; }
+  if (busy) { saveTimer = setTimeout(flush, 600); return; }
+  const pids = [...dirty]; if (!pids.length) return;
+  dirty.clear(); busy = true; setSave('busy');
+  let err = '';
+  for (const pid of pids) {
+    const r = await post(payloadFor(pid, 'setup-save'));
+    if (r.ok) delete S.deleted[pid]; else { err = r.error; dirty.add(pid); }
+  }
+  busy = false;
+  if (!err) { S.savedAt = now(); setSave('saved'); buffer(!dirty.size); }
+  else { setSave('error', err); buffer(false); saveTimer = setTimeout(flush, 10000); }
+}
+function setSave(state, err) { S.state = state; S.error = err || ''; renderSave(); }
+const SHEET_WHY = {
+  not_configured: 'The team sheet isn’t connected yet (SHEET_WEBHOOK_URL and SHEET_SECRET in Vercel). Changes are kept in this browser.',
+  forbidden: 'The team sheet refused the secret: SHEET_SECRET in Vercel must match SECRET in the Apps Script. Changes are kept in this browser.',
+  bad_response: 'The team sheet answered with something other than data. Check the Apps Script deployment. Changes are kept in this browser.',
+  timeout: 'The team sheet didn’t answer in time. Changes are kept in this browser; reload to try again.',
+  unreachable: 'The team sheet couldn’t be reached. Changes are kept in this browser; reload to try again.'
+};
+function renderSave() {
+  const el = $('#save'); if (!el) return;
+  const t = {saved: 'Saved to team sheet' + (S.savedAt ? ' · ' + new Date(S.savedAt).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : ''),
+    busy: 'Saving…', pending: 'Saving…', error: 'Not saved yet. Retrying…', local: 'Saved in this browser (sheet not connected)', idle: S.sheet === 'ok' ? 'Up to date' : 'Saved in this browser (sheet not connected)'}[S.state] || '';
+  el.className = 'save ' + S.state; el.innerHTML = `<i aria-hidden="true"></i>${esc(t)}`;
+}
+
+/* ============================================================ answers */
+function setAns(key, v) {
+  const a = ANS[key] || {v: '', c: ''};
+  const nv = a.v === v ? '' : v;
+  ANS[key] = Object.assign({}, a, {v: nv, at: now(), program: ui.pid});
+  if (nv === 'no') ui.cmt = key;
+  touch();
+}
+function editYes(key) { ANS[key] = Object.assign({c: ''}, ANS[key] || {}, {v: 'yes', at: now(), program: ui.pid}); }
+function dropAnswers(recKey) {
+  Object.keys(ANS).forEach(k => { if (k === recKey || k.indexOf(recKey + '|') === 0) delete ANS[k]; });
+  (S.deleted[ui.pid] = S.deleted[ui.pid] || {})[recKey] = true;
+}
+
+/* ============================================================ rendering: bar, levels */
+function statusOf(pid) {
+  const l = S.log[pid];
+  if (l) return /^Not yet/.test(l.answer) ? 'declined' : 'confirmed';
+  const keys = scopeOf(pid).keys;
+  return Object.keys(ANS).some(k => keys.includes(k.split('|')[0]) && (ANS[k].v || ANS[k].c)) ? 'progress' : 'draft';
+}
+const STATUS_WORD = {confirmed: 'Confirmed', declined: 'Not yet', progress: 'In progress', draft: 'Not started'};
+function renderBar() {
+  const p = programOf(ui.pid) || {name: ''}, show = SEED.showcase;
+  const opt = q => `<button type="button" class="opt" role="option" data-act="pick-program" data-id="${esc(q.id)}" aria-selected="${q.id === ui.pid}"><span class="dot ${statusOf(q.id)}"></span><span><b>${esc(q.name)}</b><small>${esc(q.type || '')}</small></span><em>${STATUS_WORD[statusOf(q.id)]}</em></button>`;
+  const others = CFG.programs.filter(q => q.id !== show);
+  $('#bar').hidden = false;
+  $('#bar').innerHTML = `<div class="in1">
+    <div class="brand"><b>Program setup</b><span>Build in Tulsa</span></div>
+    <span class="phase">${esc(SEED.phase)}</span>
+    <div class="picker">
+      <button type="button" class="pick" data-act="menu" aria-haspopup="listbox" aria-expanded="${ui.menu}"><span class="dot ${statusOf(ui.pid)}"></span>${esc(p.name)}<small>▾</small></button>
+      <div class="panel" role="listbox" aria-label="Programs" ${ui.menu ? '' : 'hidden'}>
+        <div class="ph">Reviewed against the handbook</div>${programOf(show) ? opt(programOf(show)) : ''}
+        <div class="ph">Drafts from the check-in · not reviewed yet</div>${others.map(opt).join('')}
+      </div>
+    </div>
+    <span class="save" id="save" role="status"></span>
+    <div class="tools">
+      <a class="tg" href="/#${esc(ui.pid)}" target="_blank" rel="noopener">Compare: check-in form ↗</a>
+      <button type="button" class="tg" data-act="copy-json">Copy this setup as JSON</button>
+    </div>
+  </div>${S.sheet !== 'ok' ? `<div class="notice">${esc(SHEET_WHY[S.sheet] || SHEET_WHY.unreachable)}</div>` : ''}`;
+  renderSave();
+}
+function levelKeys(pid) {
+  const sc = scopeOf(pid);
+  return [['Program', sc.programs.map(o => 'program:' + o.id)], ['Cohort', sc.cohorts.map(o => 'cohort:' + o.id)], ['Program Workflow', sc.pws.map(o => 'pw:' + o.id)],
+    ['Workflow', sc.workflows.map(o => 'workflow:' + o.id)], ['Workflow Stage', sc.stages.map(o => 'stage:' + o.id)], ['Rubric', sc.rubrics.map(o => 'rubric:' + o.id)],
+    ['Rubric Criterion', sc.crit.map(o => 'crit:' + o.id)]];
+}
+function renderLevels() {
+  const el = $('#levels'); el.hidden = false;
+  el.innerHTML = levelKeys(ui.pid).map(([name, keys], i) => {
+    const yes = keys.filter(k => (ANS[k] || {}).v === 'yes').length, no = keys.filter(k => (ANS[k] || {}).v === 'no').length;
+    const cls = no ? 'hasno' : keys.length && yes === keys.length ? 'done' : '';
+    return `<button type="button" class="lvl ${cls}" data-act="jump" data-k="${esc(keys[0] || '')}"${keys.length ? '' : ' disabled'}><span class="n">${i + 1}</span><span class="t"><b>${esc(name)}</b><small>${keys.length ? `${yes} of ${keys.length} said yes${no ? ' · ' + no + ' no' : ''}` : 'none yet'}</small></span></button>`;
+  }).join('');
+}
+
+/* ============================================================ rendering: the nested form */
+const ind = d => `margin-left:${d * 22}px`;
+const vcls = v => v === 'yes' ? 'ok' : v === 'no' ? 'no' : '';
+function ynHTML(key, label) {
+  const a = ANS[key] || {}, v = a.v || '', open = ui.cmt === key || v === 'no' || !!a.c;
+  return `<span class="yn" role="group" aria-label="${esc(label)}: is this right?">
+    <button type="button" class="y ${v === 'yes' ? 'on' : ''}" aria-pressed="${v === 'yes'}" data-act="yn" data-k="${esc(key)}" data-v="yes">${v === 'yes' ? '✓ Yes' : 'Yes'}</button>
+    <button type="button" class="n ${v === 'no' ? 'on' : ''}" aria-pressed="${v === 'no'}" data-act="yn" data-k="${esc(key)}" data-v="no">${v === 'no' ? '✕ No' : 'No'}</button>
+    <button type="button" class="c ${open ? 'on' : ''}" aria-pressed="${open}" data-act="cmt" data-k="${esc(key)}">Comment</button></span>`;
+}
+function cmtHTML(key) {
+  const a = ANS[key] || {}, v = a.v || '';
+  if (!(ui.cmt === key || v === 'no' || a.c)) return '';
+  return `<div class="cmt"><label class="cl" for="cm-${safeId(key)}">${v === 'no' ? 'What isn’t right?' : 'Comment'}</label>
+    <textarea id="cm-${safeId(key)}" class="ta" data-bind="c|${esc(key)}" placeholder="${v === 'no' ? 'What BiT does instead (asked for, not required)' : 'Anything to note'}">${esc(a.c || '')}</textarea></div>`;
+}
+function tagHTML(tag) { return `<span class="tag ${tag}">${esc(TAG[tag] || tag)}</span>`; }
+function optionsFor(t, o, f) {
+  if (f.options) return f.options.map(v => ({t: v, v}));
+  if (f.lookup) return lookupValues(f.lookup).map(v => ({t: v, v}));
+  if (f.ref === 'cohort') return [{t: 'Blank: program default', v: ''}].concat(CFG.cohorts.filter(c => c.program === o.program).map(c => ({t: c.name || '(no name yet)', v: c.id})));
+  if (f.ref === 'workflow') return CFG.workflows.map(w => ({t: w.name + (w.status && w.status !== 'Active' ? ` (${w.status.toLowerCase()})` : ''), v: w.id})).concat([{t: '+ New workflow', v: '__new', isNew: true}]);
+  if (f.ref === 'rubric') return [{t: 'None', v: ''}].concat(CFG.rubrics.map(r => ({t: r.name || '(no name yet)', v: r.id})), [{t: '+ New rubric', v: '__new', isNew: true}]);
+  return [];
+}
+function fieldHTML(t, rk, o, f, d) {
+  const k = rk + '|' + f.key, a = ANS[k] || {}, v = a.v || '', note = SEED.notes[k], isCalc = f.type === 'calc';
+  const tag = v === 'yes' ? 'yes' : v === 'no' ? 'no' : note ? note[0] : isCalc ? 'calc' : f.tag || srcOf(rk);
+  const val = isCalc ? calcVal(t, o, f.key) : (o[f.key] == null ? '' : String(o[f.key]));
+  const id = 'f-' + safeId(k);
+  let ctrl;
+  if (isCalc) ctrl = `<span class="cval" id="${id}">${esc(val || '—')}</span>`;
+  else if (f.type === 'text') ctrl = `<input class="in" type="text" id="${id}" data-bind="f|${esc(rk)}|${esc(f.key)}" value="${esc(val)}" autocomplete="off">`;
+  else ctrl = `<span class="chips" role="group" aria-labelledby="${id}-l">${optionsFor(t, o, f).map(op => `<button type="button" class="chip ${op.isNew ? 'new' : ''} ${!op.isNew && String(op.v) === val ? 'on' : ''}" aria-pressed="${!op.isNew && String(op.v) === val}" data-act="pick" data-k="${esc(rk)}" data-f="${esc(f.key)}" data-v="${esc(op.v)}">${esc(op.t)}</button>`).join('')}</span>`;
+  return `<div class="fld ${vcls(v)}" style="${ind(d)}" data-row="${esc(k)}">
+    <div class="fl"><${isCalc || f.type !== 'text' ? 'span' : 'label'} class="lb" id="${id}-l"${f.type === 'text' && !isCalc ? ` for="${id}"` : ''}>${esc(f.label)}</${isCalc || f.type !== 'text' ? 'span' : 'label'}>${tagHTML(tag)}</div>
+    ${f.help ? `<span class="hp">${esc(f.help)}</span>` : ''}
+    <div class="fv">${ctrl}${isCalc ? '' : ynHTML(k, f.label)}</div>
+    ${note && note[1] ? `<span class="fnote">${esc(note[1])}</span>` : ''}
+    ${cmtHTML(k)}</div>`;
+}
+function recHTML(key, d, sub, opts) {
+  opts = opts || {};
+  const k = split(key), e = E[k.t], a = ANS[key] || {}, open = !!ui.open[key];
+  return `<div class="rec ${vcls(a.v)} ${ui.sel === key ? 'sel' : ''}" id="rec-${safeId(key)}" style="${ind(d)}"${opts.drag ? ` draggable="true" data-drag="${esc(k.id)}"` : ''}>
+    <div class="rh">${opts.drag ? '<span class="grip" aria-hidden="true" title="Drag to reorder">⋮⋮</span>' : ''}
+      <button type="button" class="exp" data-act="toggle" data-k="${esc(key)}" aria-expanded="${open}"><span class="car" aria-hidden="true">${open ? '▾' : '▸'}</span><span class="et">${esc(e.label)}</span><b>${esc(opts.title || recTitle(key))}</b></button>
+      ${opts.badge ? `<span class="badge">${esc(opts.badge)}</span>` : ''}<span class="rs">${esc(sub || '')}</span>
+      <span class="ctl">${ynHTML(key, e.label + ' ' + recTitle(key))}${opts.ctl || ''}</span></div>
+    ${cmtHTML(key)}</div>`;
+}
+const note = (d, text, cls, btn) => `<div class="nrow ${cls || ''}" style="${ind(d)}"><span class="ni" aria-hidden="true">i</span><span>${esc(text)}</span>${btn || ''}</div>`;
+const sec = (d, text) => `<div class="sec" style="${ind(d)}">${esc(text)}</div>`;
+const addBtn = (d, text, act, attrs) => `<div class="arow" style="${ind(d)}"><button type="button" class="abtn" data-act="${act}" ${attrs || ''}>${esc(text)}</button></div>`;
+const fields = (t, rk, o, d) => E[t].fields.filter(f => !(f.notFirst && t === 'stage' && stagesOf(o.workflow)[0] === o)).map(f => fieldHTML(t, rk, o, f, d)).join('');
+const usersOf = wfId => CFG.pws.filter(p => p.workflow === wfId).map(p => ({p, prog: programOf(p.program)}));
+
+function formHTML() {
+  const pid = ui.pid, P = programOf(pid);
+  if (!P) return '<p class="sempty">This program isn’t in the setup yet.</p>';
+  const out = [], pk = 'program:' + pid;
+  const myPws = CFG.pws.filter(x => x.program === pid), myCohorts = CFG.cohorts.filter(x => x.program === pid);
+  const firstMine = wfId => myPws.find(x => x.workflow === wfId);
+  const firstStageMine = rid => CFG.stages.find(x => x.rubric === rid && firstMine(x.workflow));
+  const log = S.log[pid];
+  out.push(`<div class="formhead"><span class="k">${esc(SEED.phase)} · ${SEED.source[pk] === 'handbook' ? 'from the handbook' : 'drafted from the check-in'}</span>
+    <h1>${esc(P.name)} setup</h1>
+    <p>Each level opens inside the one above it, in setup order: program, cohort, which workflow it uses, the workflow’s stages, and what each stage scores. Stop at any level; every change saves on its own. Every record and every field has Yes, No and Comment.</p>
+    <div class="legend">${['doc', 'draft', 'tbc', 'pend', 'prop', 'calc', 'yes', 'no'].map(tagHTML).join('')}</div></div>`);
+  if (log) out.push(`<div class="banner ${/^Not yet/.test(log.answer) ? 'no' : 'ok'}">${/^Not yet/.test(log.answer) ? '✕ Not yet' : '✓ Confirmed'}: ${esc(log.by)}${log.role ? ', ' + esc(log.role) : ''}, ${esc(fmtDate(log.at))}${log.note ? ` · “${esc(log.note)}”` : ''}</div>`);
+  else if (SEED.source[pk] !== 'handbook') out.push(`<div class="banner draft">This program’s setup was converted from the check-in draft and hasn’t been reviewed against the data model yet.</div>`);
+
+  out.push(recHTML(pk, 0, [P.type, P.cadence, P.status].filter(Boolean).join(' · ')));
+  if (ui.open[pk]) {
+    out.push(fields('program', pk, P, 1));
+    out.push(sec(1, 'Cohorts'));
+    if (!myCohorts.length) out.push(note(1, 'No cohorts yet.'));
+    myCohorts.forEach(c => {
+      const k = 'cohort:' + c.id, arm = ui.arm === 'del:' + k;
+      out.push(recHTML(k, 1, [c.deadline && 'Deadline ' + c.deadline, c.capacity && 'Capacity ' + c.capacity].filter(Boolean).join(' · ') || 'No dates yet',
+        {ctl: `<button type="button" class="mini warn" data-act="del" data-k="${esc(k)}" aria-label="Remove this cohort">${arm ? 'Remove?' : '✕'}</button>`}));
+      if (ui.open[k]) out.push(fields('cohort', k, c, 2));
+    });
+    out.push(addBtn(1, '+ Add cohort', 'add-cohort'));
+    out.push(sec(1, 'Program Workflow · which workflow each cohort uses'));
+    out.push(note(1, resolveText(pid)));
+    myPws.forEach(pw => {
+      const k = 'pw:' + pw.id, wf = byId('workflow', pw.workflow), arm = ui.arm === 'del:' + k;
+      out.push(recHTML(k, 1, '→ ' + (wf ? wf.name + ' (v' + (wf.version || '?') + ')' : 'no workflow') + (pw.active === 'No' ? ' · inactive' : ''),
+        {ctl: pw.cohort ? `<button type="button" class="mini warn" data-act="del" data-k="${esc(k)}" aria-label="Remove this override">${arm ? 'Remove?' : '✕'}</button>` : ''}));
+      if (!ui.open[k]) return;
+      out.push(fields('pw', k, pw, 2));
+      if (!wf) return;
+      if (firstMine(wf.id) !== pw) { out.push(`<div class="lrow" style="${ind(2)}"><span>Uses the same workflow as the ${esc(pwTitle(firstMine(wf.id)).toLowerCase())} row: ${esc(wf.name)}.</span><button type="button" class="lbtn" data-act="jump" data-k="workflow:${esc(wf.id)}">Go to it</button></div>`); return; }
+      out.push(workflowHTML(wf, 2, pid, firstStageMine));
+    });
+    const free = myCohorts.find(c => !myPws.some(p => p.cohort === c.id));
+    out.push(addBtn(1, '+ Add cohort override', 'add-pw', free ? '' : 'disabled title="Every cohort already has its own row"') .replace('</div>', `<span class="status">Only for a cohort that runs differently.</span></div>`));
+  }
+  out.push(finalHTML(pid));
+  return out.join('');
+}
+function resolveText(pid) {
+  const cohorts = CFG.cohorts.filter(x => x.program === pid), pws = CFG.pws.filter(x => x.program === pid && x.active !== 'No');
+  const def = pws.find(x => !x.cohort), wfn = id => { const w = byId('workflow', id); return w ? `${w.name} (v${w.version || '?'})` : 'a workflow that no longer exists'; };
+  if (!cohorts.length) return def ? `No cohorts yet. Every cohort will use the program default: ${wfn(def.workflow)}.` : 'No cohorts and no active program default yet.';
+  const c = cohorts[0], own = pws.find(x => x.cohort === c.id);
+  if (own) return `${c.name} has its own row, so it uses ${wfn(own.workflow)}.`;
+  return def ? `${c.name} has no row of its own, so it uses the program default: ${wfn(def.workflow)}.` : `${c.name} has no row of its own and there is no active program default, so it has no workflow.`;
+}
+function workflowHTML(wf, d, pid, firstStageMine) {
+  const k = 'workflow:' + wf.id, st = stagesOf(wf.id), users = usersOf(wf.id);
+  const others = uniq(users.filter(u => u.p.program !== pid).map(u => u.prog ? u.prog.name : u.p.program));
+  const out = [recHTML(k, d, ['v' + (wf.version || '?'), wf.status, st.length + (st.length === 1 ? ' stage' : ' stages')].filter(Boolean).join(' · '),
+    {badge: 'Library · used by ' + uniq(users.map(u => (u.prog ? u.prog.name : u.p.program) + (u.p.cohort ? ' ' + nameOf('cohort', u.p.cohort) : ''))).join(', ')})];
+  if (!ui.open[k]) return out.join('');
+  if (others.length) out.push(note(d + 1, `Shared with ${others.join(', ')}. Changes here change it for them too. To change it only for ${programOf(pid).name}, make a copy.`, 'warn',
+    `<button type="button" class="lbtn" data-act="copy-wf" data-k="${esc(wf.id)}">Make a copy for ${esc(programOf(pid).name)}</button>`));
+  out.push(fields('workflow', k, wf, d + 1));
+  out.push(sec(d + 1, 'Workflow Stages · drag to reorder'));
+  if (!st.length) out.push(note(d + 1, wf.status === 'Retired' ? 'No stages are recorded for this retired workflow.' : 'No stages yet.'));
+  st.forEach((x, i) => {
+    const sk = 'stage:' + x.id, arm = ui.arm === 'del:' + sk;
+    const sub = [x.type || 'no type', x.rubric ? nameOf('rubric', x.rubric) : 'no rubric', x.reviewers ? x.reviewers + ' reviewers' : '', x.active === 'No' ? 'inactive' : ''].filter(Boolean).join(' · ');
+    out.push(recHTML(sk, d + 1, sub, {drag: true, title: (i + 1) + '. ' + (x.name || '(no name yet)'), ctl:
+      `<button type="button" class="mini" data-act="move" data-k="${esc(x.id)}" data-v="-1" aria-label="Move this stage earlier"${i === 0 ? ' disabled' : ''}>↑</button>` +
+      `<button type="button" class="mini" data-act="move" data-k="${esc(x.id)}" data-v="1" aria-label="Move this stage later"${i === st.length - 1 ? ' disabled' : ''}>↓</button>` +
+      `<button type="button" class="mini warn" data-act="del" data-k="${esc(sk)}" aria-label="Remove this stage">${arm ? 'Remove?' : '✕'}</button>`}));
+    if (!ui.open[sk]) return;
+    out.push(fields('stage', sk, x, d + 2));
+    const r = byId('rubric', x.rubric);
+    if (!r) out.push(note(d + 2, 'No rubric on this stage.'));
+    else if (firstStageMine(r.id) === x) out.push(rubricHTML(r, d + 2));
+    else { const fs = firstStageMine(r.id); out.push(`<div class="lrow" style="${ind(d + 2)}"><span>Same rubric as stage ${seqOf(fs)}, ${esc(fs.name)}: ${esc(r.name)}. One rubric, not a copy.</span><button type="button" class="lbtn" data-act="jump" data-k="rubric:${esc(r.id)}">Go to it</button></div>`); }
+  });
+  out.push(addBtn(d + 1, '+ Add workflow stage', 'add-stage', `data-k="${esc(wf.id)}"`));
+  if (SEED.recNotes[k]) out.push(note(d + 1, SEED.recNotes[k]));
+  return out.join('');
+}
+function rubricHTML(r, d) {
+  const k = 'rubric:' + r.id, cr = critOf(r.id);
+  const users = CFG.stages.filter(x => x.rubric === r.id);
+  const out = [recHTML(k, d, cr.length + ' criteria · scored 1 to ' + (r.max || '?'), {badge: users.length > 1 ? 'Shared · used by ' + users.length + ' stages' : ''})];
+  if (!ui.open[k]) return out.join('');
+  out.push(fields('rubric', k, r, d + 1));
+  out.push(sec(d + 1, 'Rubric Criteria'));
+  out.push(`<div class="crit" style="${ind(d + 1)}"><div class="ch"><span>Order</span><span>Criterion Name</span><span>What Each Score Means</span><span>Weight</span><span>BiT said</span></div>` +
+    cr.map((y, j) => {
+      const ck = 'crit:' + y.id, a = ANS[ck] || {}, nt = SEED.notes[ck + '|name'], arm = ui.arm === 'del:' + ck;
+      return `<div class="cr ${vcls(a.v)} ${ui.sel === ck ? 'sel' : ''}" id="rec-${safeId(ck)}"><span class="co">${j + 1}</span>
+        <input class="in" type="text" aria-label="Criterion Name, number ${j + 1}" data-bind="f|${esc(ck)}|name" value="${esc(y.name)}" autocomplete="off">
+        <input class="in" type="text" aria-label="What each score means, number ${j + 1}" data-bind="f|${esc(ck)}|means" value="${esc(y.means)}" placeholder="[What 1 to ${esc(r.max || '4')} mean]" autocomplete="off">
+        <input class="in" type="text" aria-label="Weight, number ${j + 1}" data-bind="f|${esc(ck)}|weight" value="${esc(y.weight)}" autocomplete="off">
+        <span class="ctl">${ynHTML(ck, 'Criterion ' + (j + 1))}<button type="button" class="mini warn" data-act="del" data-k="${esc(ck)}" aria-label="Remove criterion ${j + 1}">${arm ? 'Remove?' : '✕'}</button></span>
+        ${nt ? `<span class="cnote">${esc(nt[1])}</span>` : ''}${cmtHTML(ck)}</div>`;
+    }).join('') + (cr.length ? '' : '<p class="sempty">No criteria yet.</p>') + '</div>');
+  out.push(addBtn(d + 1, '+ Add criterion', 'add-crit', `data-k="${esc(r.id)}"`));
+  return out.join('');
+}
+
+/* the final answer for this program's setup */
+function stillOpen(pid) {
+  const sc = scopeOf(pid), list = [];
+  sc.keys.forEach(rk => {
+    const k = split(rk), e = E[k.t];
+    e.fields.forEach(f => {
+      const fk = rk + '|' + f.key, n = SEED.notes[fk], tag = n ? n[0] : f.tag;
+      if ((tag === 'tbc' || tag === 'pend') && !(ANS[fk] || {}).v) list.push(`${recTitle(rk)} · ${f.label}${tag === 'pend' ? ' (Chandra)' : ''}`);
+    });
+  });
+  return list;
+}
+function remarks(pid) {
+  const keys = scopeOf(pid).keys;
+  return Object.keys(ANS).filter(k => keys.includes(k.split('|')[0]) && (ANS[k].v === 'no' || ANS[k].c)).map(k => {
+    const l = lab(k), a = ANS[k];
+    return {no: a.v === 'no', text: `${l.type} · ${l.rec}${l.field !== '(whole record)' ? ' · ' + l.field : ''}${a.c ? ': “' + a.c + '”' : ''}`};
+  });
+}
+function finalHTML(pid) {
+  const P = programOf(pid), op = stillOpen(pid), rm = remarks(pid), lv = levelKeys(pid);
+  const all = [].concat(...lv.map(l => l[1])), yes = all.filter(k => (ANS[k] || {}).v === 'yes').length, no = all.filter(k => (ANS[k] || {}).v === 'no').length;
+  const box = (title, items, empty, fmt) => `<div class="box"><b>${esc(title)} · ${items.length}</b>${items.length ? `<ul>${items.slice(0, 8).map(fmt).join('')}${items.length > 8 ? `<li>and ${items.length - 8} more</li>` : ''}</ul>` : `<span>${esc(empty)}</span>`}</div>`;
+  return `<section class="final" id="final" aria-label="The final answer">
+    <h2>Is ${esc(P.name)}’s setup right?</h2>
+    <p class="status">${yes} of ${all.length} records said yes${no ? ` · ${no} said no` : ''}. You can answer with items still open; they stay open.</p>
+    <div class="boxes">${box('BiT said no, or commented', rm, 'Nothing yet.', r => `<li>${r.no ? '<span class="x">No</span> ' : ''}${esc(r.text)}</li>`)}${box('Still to confirm', op, 'Nothing flagged.', x => `<li>${esc(x)}</li>`)}</div>
+    <div class="g2"><label class="f" for="cf-name"><span>Name</span><input class="in" type="text" id="cf-name" data-bind="cf|name" value="${esc(ui.cf.name)}" placeholder="Who is answering" autocomplete="name"></label>
+      <label class="f" for="cf-role"><span>Their role</span><input class="in" type="text" id="cf-role" data-bind="cf|role" value="${esc(ui.cf.role)}" placeholder="Program director"></label></div>
+    <label class="f" for="cf-note"><span>Comment for the record (asked for when the answer is No)</span><textarea class="ta" id="cf-note" data-bind="cf|note" placeholder="Anything to note about this setup">${esc(ui.cf.note)}</textarea></label>
+    <div class="cfrow"><button type="button" class="btn pri" data-act="confirm" data-v="yes">Yes, this setup is right</button><button type="button" class="btn nob" data-act="confirm" data-v="no">${ui.arm === 'decline' ? 'No: record it without a comment' : 'No, not yet'}</button><span class="status" id="cf-status" role="status"></span></div>
+  </section>`;
+}
+
+/* ============================================================ rendering: flowchart, sheet */
+function resolvedWorkflow(pid) {
+  const cohorts = CFG.cohorts.filter(x => x.program === pid), pws = CFG.pws.filter(x => x.program === pid && x.active !== 'No');
+  const c = cohorts[0], own = c && pws.find(x => x.cohort === c.id), pw = own || pws.find(x => !x.cohort);
+  return {cohort: c, pw, wf: pw ? byId('workflow', pw.workflow) : null};
+}
+function unsettled(sk) { return ['reviewers', 'rubric', 'type'].some(f => { const n = SEED.notes[sk + '|' + f], fd = E.stage.fields.find(x => x.key === f), t = n ? n[0] : fd.tag; return (t === 'pend' || t === 'tbc') && !(ANS[sk + '|' + f] || {}).v; }); }
+function flowModel(pid) {
+  const r = resolvedWorkflow(pid), st = r.wf ? stagesOf(r.wf.id) : [];
+  return {r, nodes: st.map((x, i) => {
+    const k = 'stage:' + x.id, v = (ANS[k] || {}).v, fieldNo = Object.keys(ANS).some(a => a.indexOf(k + '|') === 0 && ANS[a].v === 'no');
+    const exits = [{d: 'Decline', t: 'Not Selected', cls: ''}].concat(x.type === 'Committee' ? [{d: 'Waitlist', t: 'Waitlisted', cls: 'wl'}] : [{d: 'Hold', t: 'On Hold', cls: 'hold'}]);
+    return {k, x, i, exits, cls: [v === 'no' || fieldNo ? 'no' : v === 'yes' ? 'ok' : unsettled(k) ? 'tbc' : '', x.active === 'No' ? 'off' : '', ui.sel === k ? 'sel' : ''].join(' '),
+      inLabel: i === 0 ? 'enters review' : x.starts === 'Alongside the previous stage' ? 'alongside the previous stage' : 'Advance'};
+  })};
+}
+function flowHTML(pid) {
+  const m = flowModel(pid), r = m.r, P = programOf(pid);
+  const cls = k => [(ANS[k] || {}).v === 'yes' ? 'ok' : (ANS[k] || {}).v === 'no' ? 'no' : '', ui.sel === k ? 'sel' : ''].join(' ');
+  const chain = [['Program', P.name, 'program:' + pid], ['Cohort', r.cohort ? r.cohort.name : 'none yet', r.cohort ? 'cohort:' + r.cohort.id : ''],
+    ['Program Workflow', r.pw ? pwTitle(r.pw) : 'none', r.pw ? 'pw:' + r.pw.id : ''], ['Workflow', r.wf ? `${r.wf.name} (v${r.wf.version || '?'})` : 'none', r.wf ? 'workflow:' + r.wf.id : '']];
+  return `<div class="chain">${chain.map((c, i) => `<button type="button" class="cp ${c[2] ? cls(c[2]) : ''}" data-act="jump" data-k="${esc(c[2])}"${c[2] ? '' : ' disabled'}><small>${esc(c[0])}</small><b>${esc(c[1])}</b></button>${i < chain.length - 1 ? '<span class="carr" aria-hidden="true">→</span>' : ''}`).join('')}</div>
+    <div class="resolve">${esc(resolveText(pid))}</div>
+    ${m.nodes.length ? `<div class="fx"><div class="ov">Submitted<small>Incomplete before that</small></div>
+      ${m.nodes.map(n => `<div class="conn">${esc(n.inLabel)}</div><div class="fr">
+        <button type="button" class="node ${n.cls}" data-act="jump" data-k="${esc(n.k)}"><span class="nk">Stage ${n.i + 1} · ${esc(n.x.type || 'no type')}${n.x.active === 'No' ? ' · inactive' : ''}</span><b>${esc(n.x.name || '(no name yet)')}</b>
+          <span class="nm">${esc([n.x.rubric ? 'Rubric: ' + nameOf('rubric', n.x.rubric) : 'No rubric', n.x.reviewers ? n.x.reviewers + ' reviewers per application' : 'Reviewers not set'].join(' · '))}</span>
+          <span class="ns">Application Status: ${esc(rollupOf(n.x.type))}</span></button>
+        <div class="exits">${n.exits.map(x => `<span class="ex ${x.cls}"><b>${x.d}</b> → ${x.t}</span>`).join('')}</div></div>`).join('')}
+      <div class="conn">Advance</div><div class="ov end">Selected<small>then Confirmed</small></div>
+      <div class="wd">Withdrawn can happen from any open status.</div>
+      <div class="fnote2">Decision and status values are still to confirm: see the Stage Decision and Application Status tabs under Sheet.</div></div>`
+    : '<p class="sempty">This workflow has no stages yet. Add one in the form.</p>'}`;
+}
+function mermaidOf(pid) {
+  const m = flowModel(pid), q = s => String(s || '').replace(/"/g, '#quot;');
+  const L = ['flowchart TD', '  S(["Submitted"])'];
+  let prev = 'S';
+  m.nodes.forEach(n => {
+    const id = 'N' + (n.i + 1);
+    L.push(`  ${id}["${q(`Stage ${n.i + 1} · ${n.x.type || 'no type'}`)}<br/>${q(n.x.name)}<br/><small>${q(n.x.rubric ? 'Rubric: ' + nameOf('rubric', n.x.rubric) : 'No rubric')}</small>"]`);
+    L.push(`  ${prev} -->|"${q(n.inLabel)}"| ${id}`);
+    n.exits.forEach((x, j) => { const xid = `X${n.i + 1}_${j}`; L.push(`  ${xid}(["${q(x.t)}"])`, `  ${id} -.->|"${q(x.d)}"| ${xid}`); });
+    prev = id;
+  });
+  L.push('  SEL(["Selected"])', `  ${prev} -->|"Advance"| SEL`, '  CON(["Confirmed"])', '  SEL --> CON');
+  L.push('  classDef ok fill:#dcf1e4,stroke:#1f7a46,color:#1f7a46;', '  classDef no fill:#fbe3e0,stroke:#b83427,color:#7a1f16;', '  classDef tbc fill:#fff3d6,stroke:#c9952f,stroke-dasharray:4 3;', '  classDef exit fill:#fbe3e0,stroke:#b83427,color:#7a1f16;');
+  ['ok', 'no', 'tbc'].forEach(c => { const ids = m.nodes.filter(n => n.cls.split(' ').includes(c)).map(n => 'N' + (n.i + 1)); if (ids.length) L.push(`  class ${ids.join(',')} ${c};`); });
+  const xs = [].concat(...m.nodes.map(n => n.exits.map((x, j) => `X${n.i + 1}_${j}`))); if (xs.length) L.push(`  class ${xs.join(',')} exit;`);
+  L.push('  class SEL,CON ok;');
+  return L.join('\n');
+}
+function sheetTabs(pid) {
+  const sc = ui.sheetAll ? null : scopeOf(pid), T = {};
+  SEED.schema.order.forEach(t => { const e = E[t], rows = sc ? sc[e.list] : listOf(t); T[e.tab] = Object.assign(tabOf(t, rows), {note: e.note}); });
+  Object.keys(LOOK).forEach(n => { T[n] = {name: n, headers: LOOK[n].headers, rows: LOOK[n].rows, lk: true, note: 'A shared list. Add a row in the team sheet to add an option.'}; });
+  T['BiT Answers'] = {name: 'BiT Answers', headers: ANS_HEADERS, rows: sc ? answerRows(sc.keys) : answerRows(Object.keys(ANS).map(k => k.split('|')[0])), note: 'Every Yes, No and comment. Not part of the data model: the review log beside it.'};
+  return T;
+}
+function sheetHTML(pid) {
+  const T = sheetTabs(pid), cur = T[ui.tab] || T['Workflow Stage'], n = cur.headers.length;
+  const grid = `grid-template-columns:repeat(${n},minmax(140px,1fr))`, minW = n * 140;
+  return `<div class="vbar"><div class="vtabs" role="group" aria-label="Rows to show">
+      <button type="button" class="vt" aria-pressed="${!ui.sheetAll}" data-act="sheet-all" data-v="0">This program</button>
+      <button type="button" class="vt" aria-pressed="${ui.sheetAll}" data-act="sheet-all" data-v="1">All programs</button></div></div>
+    <div class="stabs">${Object.keys(T).map(name => `<button type="button" class="stab ${T[name].lk ? 'lk' : ''}" aria-pressed="${cur === T[name]}" data-act="tab" data-v="${esc(name)}">${esc(name)}<small>${T[name].rows.length}</small></button>`).join('')}</div>
+    <div class="snote">${esc(cur.note || '')}</div>
+    <div class="sw"><div style="min-width:${minW}px">
+      <div class="sr hd" style="${grid}">${cur.headers.map(h => `<span class="sc">${esc(h)}</span>`).join('')}</div>
+      ${cur.rows.map(r => `<div class="sr" style="${grid}">${r.map((v, i) => { const blank = v === '' || v == null; let c = blank ? 'empty' : ''; if (cur.name === 'BiT Answers' && i === 6) c = v === 'Yes' ? 'yes' : v === 'No' ? 'no' : c; return `<span class="sc ${c}">${blank ? '—' : esc(v)}</span>`; }).join('')}</div>`).join('')}
+      ${cur.rows.length ? '' : '<div class="sempty">Nothing here yet.</div>'}
+    </div></div>`;
+}
+function renderViews() {
+  const el = $('#views'); if (!el) return;
+  el.innerHTML = `<div class="vh"><b>Same setup, other views</b><span>Change anything in the form and these follow. Click a box to open it in the form.</span></div>
+    <div class="vbar"><div class="vtabs" role="group" aria-label="View"><button type="button" class="vt" aria-pressed="${ui.view === 'flow'}" data-act="view" data-v="flow">Flowchart</button><button type="button" class="vt" aria-pressed="${ui.view === 'sheet'}" data-act="view" data-v="sheet">Sheet</button></div>
+    ${ui.view === 'flow' ? '<button type="button" class="tg" data-act="copy-mmd">Copy as Mermaid</button>' : ''}</div>
+    ${ui.view === 'flow' ? flowHTML(ui.pid) : sheetHTML(ui.pid)}`;
+}
+function renderForm() {
+  const form = $('#form'); if (!form) return;
+  const ae = document.activeElement, bind = ae && ae.dataset ? ae.dataset.bind : null, selS = ae && 'selectionStart' in ae ? ae.selectionStart : null, selE = ae && 'selectionEnd' in ae ? ae.selectionEnd : null;
+  form.innerHTML = formHTML();
+  if (bind) { const el = form.querySelector(`[data-bind="${CSS.escape(bind)}"]`); if (el) { el.focus({preventScroll: true}); try { if (selS != null) el.setSelectionRange(selS, selE); } catch (e) {} } }
+}
+function render() {
+  renderBar(); renderLevels();
+  $('#app').innerHTML = `<div class="split"><section class="form" id="form" aria-label="Setup form"></section><aside class="views" id="views" aria-label="Other views of the same setup"></aside></div>
+    <p class="foot">Field names follow the Intake &amp; Review Workflow Model (Nov 18) and the Nov 19 session. Drafts as of ${esc(SEED.version)}. The check-in form at <a href="/">/</a> keeps working as before.</p>`;
+  renderForm(); renderViews();
+}
+function renderAllButBar() { renderLevels(); renderForm(); renderViews(); const pk = $('#bar .pick .dot'); if (pk) pk.className = 'dot ' + statusOf(ui.pid); }
+
+/* ============================================================ actions */
+function openPath(key) {
+  const k = split(key), pid = ui.pid, mine = CFG.pws.filter(p => p.program === pid);
+  const wfOpen = wf => { const p = mine.find(x => x.workflow === wf); if (p) ui.open['pw:' + p.id] = true; ui.open['workflow:' + wf] = true; };
+  ui.open['program:' + pid] = true;
+  if (k.t === 'workflow') wfOpen(k.id);
+  if (k.t === 'stage') { const x = byId('stage', k.id); if (x) wfOpen(x.workflow); }
+  if (k.t === 'rubric' || k.t === 'crit') {
+    const rid = k.t === 'rubric' ? k.id : (byId('crit', k.id) || {}).rubric;
+    const x = CFG.stages.find(y => y.rubric === rid && mine.some(p => p.workflow === y.workflow));
+    if (x) { wfOpen(x.workflow); ui.open['stage:' + x.id] = true; }
+    ui.open['rubric:' + rid] = true;
+  }
+  if (k.t !== 'crit') ui.open[key] = true;
+}
+function jump(key) {
+  if (!key) return;
+  ui.sel = key; openPath(key); renderAllButBar();
+  const el = document.getElementById('rec-' + safeId(key));
+  if (el) el.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
+function setField(rk, f, val) {
+  const o = objOf(rk); if (!o) return;
+  o[f] = val;
+  editYes(split(rk).t === 'crit' ? rk : rk + '|' + f);
+}
+function pick(rk, f, v) {
+  const o = objOf(rk), k = split(rk); if (!o) return;
+  if (v === '__new' && f === 'workflow') {
+    const w = {id: uid('wf'), name: 'New workflow', desc: '', status: 'Draft', version: '1', prev: ''};
+    CFG.workflows.push(w); v = w.id; ui.open['workflow:' + w.id] = true;
+  } else if (v === '__new' && f === 'rubric') {
+    const r = {id: uid('rub'), name: 'New rubric', max: '4', status: 'Draft', version: '1', prev: ''};
+    CFG.rubrics.push(r); v = r.id; ui.open['rubric:' + r.id] = true;
+  }
+  setField(rk, f, v);
+  if (k.t === 'pw' && f === 'workflow') ui.open['workflow:' + v] = true;
+}
+function moveStage(id, d) {
+  const a = CFG.stages, i = a.findIndex(x => x.id === id); if (i < 0) return;
+  let j = i + d; while (j >= 0 && j < a.length && a[j].workflow !== a[i].workflow) j += d;
+  if (j < 0 || j >= a.length) return;
+  [a[i], a[j]] = [a[j], a[i]];
+}
+function moveStageTo(from, to) {
+  if (!from || from === to) return;
+  const a = CFG.stages, i = a.findIndex(x => x.id === from), t = a.find(x => x.id === to);
+  if (i < 0 || !t || a[i].workflow !== t.workflow) return;
+  const item = a.splice(i, 1)[0], j = a.indexOf(t);
+  a.splice(i <= j ? j + 1 : j, 0, item);
+}
+function del(key) {
+  if (ui.arm !== 'del:' + key) { ui.arm = 'del:' + key; renderForm(); return; }
+  ui.arm = null;
+  const k = split(key), e = E[k.t];
+  CFG[e.list] = listOf(k.t).filter(x => x.id !== k.id);
+  if (k.t === 'cohort') CFG.pws = CFG.pws.filter(p => { if (p.cohort === k.id) { dropAnswers('pw:' + p.id); return false; } return true; });
+  dropAnswers(key);
+  touch(); renderAllButBar();
+}
+function copyWorkflow(wfId) {
+  const w = byId('workflow', wfId), pid = ui.pid; if (!w) return;
+  const nw = Object.assign(clone(w), {id: uid('wf'), name: w.name + ' (copy for ' + programOf(pid).name + ')', status: 'Draft', version: '1', prev: '', desc: 'Copied from ' + w.name + '.'});
+  CFG.workflows.push(nw);
+  stagesOf(wfId).forEach(s => CFG.stages.push(Object.assign(clone(s), {id: uid('ws'), workflow: nw.id})));
+  CFG.pws.filter(p => p.program === pid && p.workflow === wfId).forEach(p => { p.workflow = nw.id; editYes('pw:' + p.id + '|workflow'); });
+  ui.open['workflow:' + nw.id] = true; ui.sel = 'workflow:' + nw.id;
+  touch(); renderAllButBar(); toast('Copied. Only ' + programOf(pid).name + ' uses the copy.');
+}
+async function copyText(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(msg); } catch (x) { toast('Copy didn’t work here.'); } ta.remove(); }
+}
+function exportOf(pid) {
+  const sc = scopeOf(pid), out = {program: pid, phase: SEED.phase, seedVersion: SEED.version, exportedAt: now()};
+  SEED.schema.order.forEach(t => { const tb = tabOf(t, sc[E[t].list]); out[E[t].tab] = tb.rows.map(r => Object.fromEntries(tb.headers.map((h, i) => [h, r[i]]))); });
+  out['BiT Answers'] = answerRows(sc.keys).map(r => Object.fromEntries(ANS_HEADERS.map((h, i) => [h, r[i]])));
+  out.flowchartMermaid = mermaidOf(pid);
+  return out;
+}
+async function confirm(v) {
+  const pid = ui.pid, st = $('#cf-status'), name = ui.cf.name.trim(), note = ui.cf.note.trim();
+  if (!name) { st.textContent = 'Add the name of the person answering.'; st.className = 'status err'; $('#cf-name').focus(); return; }
+  if (v === 'no' && !note && ui.arm !== 'decline') {
+    ui.arm = 'decline'; renderForm();
+    const s2 = $('#cf-status'); s2.textContent = 'What isn’t right? Add a short comment, or press No again to record it without one.'; s2.className = 'status err'; $('#cf-note').focus(); return;
+  }
+  ui.arm = null;
+  if (v === 'yes') scopeOf(pid).keys.forEach(k => { if (!(ANS[k] || {}).v) ANS[k] = Object.assign({c: ''}, ANS[k] || {}, {v: 'yes', at: now(), program: pid}); });
+  const p = Object.assign(payloadFor(pid, 'setup-confirm'), {answer: v, confirmedBy: name, role: ui.cf.role.trim(), note,
+    summary: `${programOf(pid).name}: ${resolveText(pid)} ${flowModel(pid).nodes.map(n => `${n.i + 1}. ${n.x.name} (${n.x.type})`).join('; ')}`,
+    open: stillOpen(pid), comments: remarks(pid).map(r => (r.no ? 'No: ' : '') + r.text), export: exportOf(pid)});
+  st.textContent = 'Saving…'; st.className = 'status';
+  buffer(false);
+  if (S.sheet !== 'ok') { S.log[pid] = {at: now(), answer: v === 'yes' ? 'Confirmed' : 'Not yet', by: name, role: ui.cf.role, note}; renderAllButBar(); $('#cf-status').textContent = 'Saved in this browser only: the team sheet isn’t connected.'; return; }
+  dirty.delete(pid);
+  const r = await post(p);
+  if (r.ok) {
+    S.log[pid] = {at: now(), answer: v === 'yes' ? 'Confirmed' : 'Not yet (BiT said no)', by: name, role: ui.cf.role.trim(), note};
+    delete S.deleted[pid]; ui.cf.note = ''; S.savedAt = now(); setSave('saved'); buffer(!dirty.size);
+    renderBar(); renderAllButBar(); toast(v === 'yes' ? `${programOf(pid).name} setup confirmed` : 'Recorded: not yet');
+    const s3 = $('#cf-status'); if (s3) s3.textContent = v === 'yes' ? 'Confirmed and saved.' : 'Recorded as not yet, and saved.';
+  } else { dirty.add(pid); setSave('error', r.error); const s3 = $('#cf-status'); if (s3) { s3.textContent = 'Not saved yet. Try again in a moment.'; s3.className = 'status err'; } }
+}
+function pickProgram(id) {
+  if (!programOf(id)) return;
+  ui.pid = id; ui.menu = false; ui.sel = null; ui.open = {['program:' + id]: true}; ui.cmt = null; ui.arm = null; saveUi();
+  const r = resolvedWorkflow(id);
+  if (r.pw) ui.open['pw:' + r.pw.id] = true;
+  if (r.wf) { ui.open['workflow:' + r.wf.id] = true; const s1 = stagesOf(r.wf.id)[0]; if (s1) ui.open['stage:' + s1.id] = true; }
+  if (r.cohort) ui.open['cohort:' + r.cohort.id] = true;
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+const ACT = {
+  menu() { ui.menu = !ui.menu; renderBar(); },
+  'pick-program'(t) { pickProgram(t.dataset.id); },
+  toggle(t) { const k = t.dataset.k; ui.open[k] = !ui.open[k]; ui.sel = k; renderAllButBar(); },
+  jump(t) { jump(t.dataset.k); },
+  yn(t) { setAns(t.dataset.k, t.dataset.v); renderAllButBar(); if ((ANS[t.dataset.k] || {}).v === 'no') { const el = document.getElementById('cm-' + safeId(t.dataset.k)); if (el) el.focus(); } },
+  cmt(t) { const k = t.dataset.k; ui.cmt = ui.cmt === k ? null : k; renderForm(); const el = document.getElementById('cm-' + safeId(k)); if (el && ui.cmt === k) el.focus(); },
+  pick(t) { pick(t.dataset.k, t.dataset.f, t.dataset.v); touch(); renderAllButBar(); },
+  move(t) { moveStage(t.dataset.k, Number(t.dataset.v)); touch(); renderAllButBar(); },
+  del(t) { del(t.dataset.k); },
+  'add-cohort'() { const c = {id: uid(ui.pid), program: ui.pid, name: 'New cohort', number: '', year: '', status: '', open: '', deadline: '', start: '', capacity: '', form: ''}; CFG.cohorts.unshift(c); ui.open['cohort:' + c.id] = true; ui.sel = 'cohort:' + c.id; editYes('cohort:' + c.id); touch(); renderAllButBar(); },
+  'add-pw'() { const mine = CFG.pws.filter(p => p.program === ui.pid), c = CFG.cohorts.find(x => x.program === ui.pid && !mine.some(p => p.cohort === x.id)); if (!c) return; const def = mine.find(p => !p.cohort); const pw = {id: uid('pw'), program: ui.pid, cohort: c.id, workflow: def ? def.workflow : '', active: 'Yes', from: '', notes: ''}; CFG.pws.push(pw); ui.open['pw:' + pw.id] = true; ui.sel = 'pw:' + pw.id; editYes('pw:' + pw.id); touch(); renderAllButBar(); },
+  'add-stage'(t) { const s = {id: uid('ws'), workflow: t.dataset.k, name: 'New stage', type: 'Interview', rubric: '', reviewers: '', active: 'Yes', starts: 'After the previous stage'}; CFG.stages.push(s); ui.open['stage:' + s.id] = true; ui.sel = 'stage:' + s.id; editYes('stage:' + s.id); touch(); renderAllButBar(); const el = document.getElementById('f-' + safeId('stage:' + s.id + '|name')); if (el) { el.focus(); el.select(); } },
+  'add-crit'(t) { const c = {id: uid('rc'), rubric: t.dataset.k, name: '', means: '', weight: '1.00'}; CFG.crit.push(c); ui.sel = 'crit:' + c.id; editYes('crit:' + c.id); touch(); renderAllButBar(); const el = document.querySelector(`[data-bind="${CSS.escape('f|crit:' + c.id + '|name')}"]`); if (el) el.focus(); },
+  'copy-wf'(t) { copyWorkflow(t.dataset.k); },
+  view(t) { ui.view = t.dataset.v; saveUi(); renderViews(); },
+  tab(t) { ui.tab = t.dataset.v; saveUi(); renderViews(); },
+  'sheet-all'(t) { ui.sheetAll = t.dataset.v === '1'; saveUi(); renderViews(); },
+  'copy-mmd'() { copyText(mermaidOf(ui.pid), 'Mermaid copied'); },
+  'copy-json'() { copyText(JSON.stringify(exportOf(ui.pid), null, 2), 'JSON copied'); },
+  confirm(t) { confirm(t.dataset.v); }
+};
+function bindInput(t, live) {
+  const b = t.dataset.bind, i = b.indexOf('|'), type = b.slice(0, i), rest = b.slice(i + 1);
+  if (type === 'cf') { ui.cf[rest] = t.value; if (rest === 'note' && ui.arm === 'decline') ui.arm = null; return; }
+  if (type === 'c') { if (!live) return; const a = ANS[rest] || {v: ''}; ANS[rest] = Object.assign({}, a, {c: t.value, at: now(), program: ui.pid}); touch(); renderViews(); return; }
+  if (type === 'f') {
+    const j = rest.lastIndexOf('|'), rk = rest.slice(0, j), f = rest.slice(j + 1);
+    if (live) {
+      setField(rk, f, t.value); touch();
+      const row = t.closest('.fld, .cr');
+      if (row) { row.classList.remove('no'); row.classList.add('ok'); const tg = row.querySelector('.tag'); if (tg && row.classList.contains('fld')) { tg.className = 'tag yes'; tg.textContent = TAG.yes; } const y = row.querySelector('.yn .y'); if (y) { y.classList.add('on'); y.setAttribute('aria-pressed', 'true'); y.textContent = '✓ Yes'; } const n = row.querySelector('.yn .n'); if (n) { n.classList.remove('on'); n.setAttribute('aria-pressed', 'false'); n.textContent = 'No'; } }
+      if (f === 'name') { const h = document.querySelector(`#rec-${safeId(rk)} .exp b`); if (h) h.textContent = (split(rk).t === 'stage' ? (seqOf(objOf(rk))) + '. ' : '') + (t.value || '(no name yet)'); }
+      renderViews(); renderLevels();
+    }
+    // No redraw when a field loses focus: it would swallow the click that moved the focus. The next click redraws.
+  }
+}
+
+/* ============================================================ events */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (ui.menu && !e.target.closest('.picker')) { ui.menu = false; renderBar(); }
+  if (!t || t.disabled) return;
+  const f = ACT[t.dataset.act]; if (f) { e.preventDefault(); f(t, e); }
+});
+document.addEventListener('input', e => { const t = e.target.closest('[data-bind]'); if (t) bindInput(t, true); });
+document.addEventListener('change', e => { const t = e.target.closest('[data-bind]'); if (t) bindInput(t, false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.menu) { ui.menu = false; renderBar(); const p = $('#bar .pick'); if (p) p.focus(); } });
+document.addEventListener('dragstart', e => { const r = e.target.closest && e.target.closest('[data-drag]'); if (!r) return; ui.dragId = r.dataset.drag; try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ui.dragId); } catch (x) {} });
+document.addEventListener('dragover', e => { const r = e.target.closest && e.target.closest('[data-drag]'); if (!r || !ui.dragId) return; e.preventDefault(); document.querySelectorAll('.rec.over').forEach(x => x !== r && x.classList.remove('over')); r.classList.add('over'); });
+document.addEventListener('dragleave', e => { const r = e.target.closest && e.target.closest('[data-drag]'); if (r && !r.contains(e.relatedTarget)) r.classList.remove('over'); });
+document.addEventListener('drop', e => { const r = e.target.closest && e.target.closest('[data-drag]'); if (!r || !ui.dragId) return; e.preventDefault(); moveStageTo(ui.dragId, r.dataset.drag); ui.dragId = null; touch(); renderAllButBar(); });
+document.addEventListener('dragend', () => { ui.dragId = null; document.querySelectorAll('.rec.over').forEach(x => x.classList.remove('over')); });
+window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (CFG && id && id !== ui.pid && programOf(id)) pickProgram(id); });
+window.addEventListener('beforeunload', e => { if (dirty.size && S.sheet === 'ok') { flush(); e.preventDefault(); e.returnValue = ''; } });
+
+/* ============================================================ boot */
+function gate(msg) {
+  $('#bar').hidden = true; $('#levels').hidden = true;
+  $('#app').innerHTML = `<form class="gate" id="gate"><p style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--sh-accent-ink);font-weight:650">Build in Tulsa · Program setup</p><h1>Enter the passcode</h1>
+    <p style="font-size:13px;color:var(--sh-ink-3)">The same passcode as the check-in form. Ask Chris or Gabe for it.</p>
+    <label class="f" for="passcode"><span>Passcode</span><input type="password" id="passcode" autocomplete="current-password" required></label>
+    <button type="submit" class="btn pri">Open</button><p class="status ${msg ? 'err' : ''}">${esc(msg || '')}</p></form>`;
+  $('#gate').addEventListener('submit', e => { e.preventDefault(); boot($('#passcode').value.trim()); });
+  $('#passcode').focus();
+}
+async function boot(code) {
+  if (!code) { gate(''); return; }
+  let r, j;
+  try { r = await fetch('/api/setup', {headers: {'x-access-code': code}, cache: 'no-store'}); j = await r.json(); } catch (e) { r = null; }
+  if (!r || r.status === 401 || !r.ok || !j || !j.seed) { SS.del(CODE_KEY); gate(!r ? 'The page could not load. Check your connection.' : r.status === 401 ? 'That passcode did not work.' : 'The page could not load its data. Try again in a minute.'); return; }
+  S.code = code; SS.set(CODE_KEY, code);
+  SEED = j.seed; E = SEED.schema.entities; S.sheet = j.sheet || ''; S.log = j.log || {};
+  const tabs = j.tabs || {}, haveSheet = S.sheet === 'ok' && tabs.Program && tabs.Program.rows.length;
+  LOOK = {};
+  Object.keys(SEED.lookups).forEach(n => { LOOK[n] = tabs[n] && tabs[n].rows.length ? {headers: tabs[n].headers, rows: tabs[n].rows} : clone(SEED.lookups[n]); });
+  CFG = haveSheet ? fromTabs(tabs) : clone(SEED.records);
+  ANS = haveSheet ? answersFrom(tabs['BiT Answers']) : {};
+  const buf = LS.get(BUF_KEY);
+  if (buf && buf.cfg && !buf.synced) {          // edits this browser made that never reached the sheet win
+    CFG = buf.cfg; ANS = buf.ans || {}; S.deleted = buf.deleted || {}; (buf.dirty || []).forEach(p => dirty.add(p));
+  } else if (buf && buf.cfg && S.sheet !== 'ok') { CFG = buf.cfg; ANS = buf.ans || {}; }
+  const want = decodeURIComponent(location.hash.slice(1));
+  pickProgram(programOf(want) ? want : programOf(ui.pid) ? ui.pid : SEED.showcase);
+  if (S.sheet === 'ok' && !haveSheet) {           // first visit: write every program's drafts into the empty tabs once
+    setSave('busy');
+    const s = await post(seedPayload());
+    if (s.ok) { S.savedAt = now(); setSave('saved'); toast('The setup tabs were added to the team sheet'); } else setSave('error', s.error);
+  }
+  if (dirty.size) { setSave('pending'); saveTimer = setTimeout(flush, 600); } else if (S.state === 'idle') renderSave();
+}
+boot(SS.get(CODE_KEY) || '');
+})();
+</script>
+</body>
+</html>

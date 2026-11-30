@@ -1,0 +1,1639 @@
+{
+ "version": "2026-11-30",
+ "showcase": "we-build",
+ "phase": "Intake & Review",
+ "schema": {
+  "order": [
+   "program",
+   "cohort",
+   "pw",
+   "workflow",
+   "stage",
+   "rubric",
+   "crit"
+  ],
+  "entities": {
+   "program": {
+    "label": "Program",
+    "tab": "Program",
+    "list": "programs",
+    "idCol": "Program ID",
+    "note": "A standard Salesforce object. Its fields here come from the handbook’s worked example.",
+    "fields": [
+     {
+      "key": "name",
+      "label": "Program Name",
+      "type": "text",
+      "help": "",
+      "col": "Program Name"
+     },
+     {
+      "key": "type",
+      "label": "Program Type",
+      "type": "text",
+      "help": "",
+      "col": "Program Type"
+     },
+     {
+      "key": "cadence",
+      "label": "Cadence",
+      "type": "text",
+      "help": "How often a new cohort starts.",
+      "col": "Cadence"
+     },
+     {
+      "key": "status",
+      "label": "Status",
+      "type": "text",
+      "help": "",
+      "col": "Status"
+     }
+    ]
+   },
+   "cohort": {
+    "label": "Cohort",
+    "tab": "Cohort",
+    "list": "cohorts",
+    "idCol": "Cohort ID",
+    "parent": {
+     "key": "program",
+     "col": "Program"
+    },
+    "note": "ProgramCohort in Salesforce. One row per cohort.",
+    "fields": [
+     {
+      "key": "name",
+      "label": "Cohort Name",
+      "type": "text",
+      "help": "One run of the program.",
+      "col": "Cohort Name"
+     },
+     {
+      "key": "number",
+      "label": "Cohort Number",
+      "type": "text",
+      "help": "",
+      "col": "Cohort Number"
+     },
+     {
+      "key": "year",
+      "label": "Year",
+      "type": "text",
+      "help": "",
+      "col": "Year"
+     },
+     {
+      "key": "status",
+      "label": "Status",
+      "type": "text",
+      "help": "",
+      "col": "Status"
+     },
+     {
+      "key": "open",
+      "label": "Application Open Date",
+      "type": "text",
+      "help": "",
+      "col": "Application Open Date"
+     },
+     {
+      "key": "deadline",
+      "label": "Application Deadline",
+      "type": "text",
+      "help": "",
+      "col": "Application Deadline"
+     },
+     {
+      "key": "start",
+      "label": "Program Start Date",
+      "type": "text",
+      "help": "",
+      "col": "Program Start Date"
+     },
+     {
+      "key": "capacity",
+      "label": "Capacity",
+      "type": "text",
+      "help": "How many people the cohort takes.",
+      "col": "Capacity"
+     },
+     {
+      "key": "form",
+      "label": "Application Form",
+      "type": "text",
+      "help": "The form this cohort’s applications come from.",
+      "col": "Application Form"
+     }
+    ]
+   },
+   "pw": {
+    "label": "Program Workflow",
+    "tab": "Program Workflow",
+    "list": "pws",
+    "idCol": "Program Workflow ID",
+    "parent": {
+     "key": "program",
+     "col": "Program"
+    },
+    "note": "Which workflow a program, or one cohort, uses. Cohort blank is the program default.",
+    "fields": [
+     {
+      "key": "cohort",
+      "label": "Cohort",
+      "type": "ref",
+      "help": "Blank means the program default, used by every cohort without its own row.",
+      "col": "Cohort",
+      "ref": "cohort"
+     },
+     {
+      "key": "workflow",
+      "label": "Workflow",
+      "type": "ref",
+      "help": "The process this program or cohort follows.",
+      "col": "Workflow",
+      "ref": "workflow"
+     },
+     {
+      "key": "applies",
+      "label": "Applies To",
+      "type": "calc",
+      "help": "Worked out from Cohort.",
+      "col": "Applies To"
+     },
+     {
+      "key": "active",
+      "label": "Active",
+      "type": "pick",
+      "help": "At most one active default per program, and one active row per cohort.",
+      "col": "Active",
+      "options": [
+       "Yes",
+       "No"
+      ]
+     },
+     {
+      "key": "from",
+      "label": "Effective From",
+      "type": "text",
+      "help": "",
+      "col": "Effective From"
+     },
+     {
+      "key": "notes",
+      "label": "Notes",
+      "type": "text",
+      "help": "",
+      "col": "Notes"
+     }
+    ]
+   },
+   "workflow": {
+    "label": "Workflow",
+    "tab": "Workflow",
+    "list": "workflows",
+    "idCol": "Workflow ID",
+    "note": "The library. One workflow can serve several programs.",
+    "fields": [
+     {
+      "key": "name",
+      "label": "Workflow Name",
+      "type": "text",
+      "help": "Named by its pattern, not by a program, so other programs can reuse it.",
+      "col": "Workflow Name"
+     },
+     {
+      "key": "desc",
+      "label": "Description",
+      "type": "text",
+      "help": "",
+      "col": "Description"
+     },
+     {
+      "key": "status",
+      "label": "Status",
+      "type": "pick",
+      "help": "Setup only.",
+      "col": "Status",
+      "lookup": "Workflow Status"
+     },
+     {
+      "key": "version",
+      "label": "Version",
+      "type": "text",
+      "help": "Adding, removing or reordering stages makes a new version.",
+      "col": "Version"
+     },
+     {
+      "key": "prev",
+      "label": "Previous Version",
+      "type": "text",
+      "help": "",
+      "col": "Previous Version"
+     },
+     {
+      "key": "count",
+      "label": "Stage Count",
+      "type": "calc",
+      "help": "Counted from its stages.",
+      "col": "Stage Count"
+     }
+    ]
+   },
+   "stage": {
+    "label": "Workflow Stage",
+    "tab": "Workflow Stage",
+    "list": "stages",
+    "idCol": "Workflow Stage ID",
+    "parent": {
+     "key": "workflow",
+     "col": "Workflow"
+    },
+    "note": "Sequence comes from the order the stages are dragged into.",
+    "fields": [
+     {
+      "key": "name",
+      "label": "Stage Name",
+      "type": "text",
+      "help": "BiT’s own name for the stage.",
+      "col": "Stage Name"
+     },
+     {
+      "key": "seq",
+      "label": "Sequence",
+      "type": "calc",
+      "help": "Drag the stage, or use its arrows, to change it.",
+      "col": "Sequence"
+     },
+     {
+      "key": "type",
+      "label": "Stage Type",
+      "type": "pick",
+      "help": "The kind of stage. It sets the application status.",
+      "col": "Stage Type",
+      "lookup": "Stage Type"
+     },
+     {
+      "key": "rollup",
+      "label": "Application Status while here",
+      "type": "calc",
+      "help": "Not set by hand: it rolls up from Stage Type.",
+      "col": null
+     },
+     {
+      "key": "rubric",
+      "label": "Rubric",
+      "type": "ref",
+      "help": "What reviewers score. Stages can share one.",
+      "col": "Rubric",
+      "ref": "rubric"
+     },
+     {
+      "key": "reviewers",
+      "label": "Reviewers per Application",
+      "type": "text",
+      "help": "A target, not a cap.",
+      "tag": "pend",
+      "col": "Reviewers per Application"
+     },
+     {
+      "key": "active",
+      "label": "Active",
+      "type": "pick",
+      "help": "",
+      "col": "Active",
+      "options": [
+       "Yes",
+       "No"
+      ]
+     },
+     {
+      "key": "starts",
+      "label": "Starts",
+      "type": "pick",
+      "help": "Proposed in the Nov 30 review. Not in the data model yet.",
+      "tag": "prop",
+      "col": "Starts (proposed field)",
+      "options": [
+       "After the previous stage",
+       "Alongside the previous stage"
+      ],
+      "notFirst": true
+     }
+    ]
+   },
+   "rubric": {
+    "label": "Rubric",
+    "tab": "Rubric",
+    "list": "rubrics",
+    "idCol": "Rubric ID",
+    "note": "A stage points at a rubric. Two stages can share one.",
+    "fields": [
+     {
+      "key": "name",
+      "label": "Rubric Name",
+      "type": "text",
+      "help": "",
+      "col": "Rubric Name"
+     },
+     {
+      "key": "max",
+      "label": "Score Scale Maximum",
+      "type": "text",
+      "help": "Each criterion is scored from 1 to this.",
+      "col": "Score Scale Maximum"
+     },
+     {
+      "key": "status",
+      "label": "Status",
+      "type": "text",
+      "help": "",
+      "col": "Status"
+     },
+     {
+      "key": "version",
+      "label": "Version",
+      "type": "text",
+      "help": "",
+      "col": "Version"
+     },
+     {
+      "key": "prev",
+      "label": "Previous Version",
+      "type": "text",
+      "help": "",
+      "col": "Previous Version"
+     },
+     {
+      "key": "count",
+      "label": "Criteria Count",
+      "type": "calc",
+      "help": "Counted from its criteria.",
+      "col": "Criteria Count"
+     }
+    ]
+   },
+   "crit": {
+    "label": "Rubric Criterion",
+    "tab": "Rubric Criterion",
+    "list": "crit",
+    "idCol": "Criterion ID",
+    "parent": {
+     "key": "rubric",
+     "col": "Rubric"
+    },
+    "note": "One row per criterion, in order.",
+    "fields": [
+     {
+      "key": "name",
+      "label": "Criterion Name",
+      "type": "text",
+      "help": "",
+      "col": "Criterion Name"
+     },
+     {
+      "key": "means",
+      "label": "What Each Score Means",
+      "type": "text",
+      "help": "",
+      "col": "What Each Score Means"
+     },
+     {
+      "key": "order",
+      "label": "Order",
+      "type": "calc",
+      "help": "",
+      "col": "Order"
+     },
+     {
+      "key": "weight",
+      "label": "Weight",
+      "type": "text",
+      "help": "",
+      "col": "Weight"
+     }
+    ]
+   }
+  }
+ },
+ "lookups": {
+  "Stage Type": {
+   "headers": [
+    "Value",
+    "Application Status while here",
+    "In use",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Screening",
+     "Screening",
+     "Yes",
+     ""
+    ],
+    [
+     "Interview",
+     "Interview",
+     "Yes",
+     "Every interview round rolls up to Interview"
+    ],
+    [
+     "Committee",
+     "Committee Review",
+     "Yes",
+     ""
+    ],
+    [
+     "Knock-out",
+     "Submitted",
+     "Drafts only",
+     "To confirm: since Nov 19 a failed knock-out creates a review, not a stage"
+    ],
+    [
+     "Judging",
+     "Judging",
+     "Proposed",
+     "Pitch nights"
+    ],
+    [
+     "Check",
+     "Selected, for now",
+     "Later",
+     "Reference and background checks"
+    ]
+   ]
+  },
+  "Workflow Status": {
+   "headers": [
+    "Value",
+    "Meaning"
+   ],
+   "rows": [
+    [
+     "Draft",
+     "Being set up"
+    ],
+    [
+     "Active",
+     "In use"
+    ],
+    [
+     "Retired",
+     "Kept for history"
+    ]
+   ]
+  },
+  "Application Status": {
+   "headers": [
+    "Value",
+    "Set by",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Incomplete",
+     "Automation",
+     ""
+    ],
+    [
+     "Submitted",
+     "Automation",
+     ""
+    ],
+    [
+     "Screening",
+     "Rolls up from Stage Type",
+     "The published list says Under Review"
+    ],
+    [
+     "Interview",
+     "Rolls up from Stage Type",
+     ""
+    ],
+    [
+     "Committee Review",
+     "Rolls up from Stage Type",
+     "Not in the published eight"
+    ],
+    [
+     "Selected",
+     "Automation",
+     ""
+    ],
+    [
+     "Confirmed",
+     "Automation",
+     ""
+    ],
+    [
+     "Waitlisted",
+     "Stage Decision",
+     ""
+    ],
+    [
+     "Not Selected",
+     "Stage Decision",
+     "Records the status it ended from"
+    ],
+    [
+     "Withdrawn",
+     "Applicant, or automation",
+     ""
+    ]
+   ]
+  },
+  "Stage Decision": {
+   "headers": [
+    "Value",
+    "What it does",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Advance",
+     "Opens the next stage. After the last one, Selected.",
+     ""
+    ],
+    [
+     "Hold",
+     "Turns on On Hold. Today’s screening “Maybe”.",
+     "The data model page reads Hold as “keep for a future cohort”"
+    ],
+    [
+     "Waitlist",
+     "Committee Review only. Waitlisted.",
+     ""
+    ],
+    [
+     "Decline",
+     "Not Selected, with the status it ended from.",
+     "The data model page calls it Do Not Advance"
+    ]
+   ]
+  }
+ },
+ "records": {
+  "programs": [
+   {
+    "id": "we-build",
+    "name": "W.E. Build",
+    "type": "Accelerator",
+    "cadence": "Annual",
+    "status": "Active"
+   },
+   {
+    "id": "build-up",
+    "name": "BUILD UP",
+    "type": "Pre-accelerator",
+    "cadence": "once a year",
+    "status": ""
+   },
+   {
+    "id": "ffpn",
+    "name": "Female Founders Pitch Night",
+    "type": "Pitch program",
+    "cadence": "once a year (it has run up to three times a year before)",
+    "status": ""
+   },
+   {
+    "id": "ppn",
+    "name": "Product Pitch Night",
+    "type": "Pitch program",
+    "cadence": "once a year",
+    "status": ""
+   },
+   {
+    "id": "award-1921",
+    "name": "1921 Award",
+    "type": "Award",
+    "cadence": "once a year",
+    "status": ""
+   },
+   {
+    "id": "first-friday",
+    "name": "First Friday Founders Market",
+    "type": "Market",
+    "cadence": "monthly, on a rolling basis (five dates are published for 2026)",
+    "status": ""
+   },
+   {
+    "id": "future-ceo",
+    "name": "Future CEO Camp",
+    "type": "Youth camp",
+    "cadence": "once a year, in July",
+    "status": ""
+   },
+   {
+    "id": "post-accelerator",
+    "name": "Post-Accelerator Support",
+    "type": "Post-accelerator",
+    "cadence": "",
+    "status": ""
+   },
+   {
+    "id": "arch",
+    "name": "ARCH Accelerator",
+    "type": "Accelerator",
+    "cadence": "",
+    "status": ""
+   },
+   {
+    "id": "afrotech",
+    "name": "AfroTech Scholarship",
+    "type": "Scholarship",
+    "cadence": "once a year",
+    "status": ""
+   },
+   {
+    "id": "business-coaching",
+    "name": "Business Coaching",
+    "type": "Service",
+    "cadence": "any time (rolling)",
+    "status": ""
+   },
+   {
+    "id": "bookkeeping",
+    "name": "Bookkeeping Services",
+    "type": "Service",
+    "cadence": "",
+    "status": ""
+   }
+  ],
+  "cohorts": [
+   {
+    "id": "we-build-c5",
+    "program": "we-build",
+    "name": "W.E. Build C5 (2027)",
+    "number": "5",
+    "year": "2027",
+    "status": "Applications open from Jan 12",
+    "open": "Jan 12, 2027",
+    "deadline": "Mar 26, 2027",
+    "start": "August 2027",
+    "capacity": "10",
+    "form": "‹C5 form ID›"
+   },
+   {
+    "id": "we-build-c3",
+    "program": "we-build",
+    "name": "W.E. Build C3 (2025)",
+    "number": "3",
+    "year": "2025",
+    "status": "",
+    "open": "",
+    "deadline": "",
+    "start": "",
+    "capacity": "",
+    "form": ""
+   },
+   {
+    "id": "we-build-c2",
+    "program": "we-build",
+    "name": "W.E. Build C2 (2024)",
+    "number": "2",
+    "year": "2024",
+    "status": "",
+    "open": "",
+    "deadline": "",
+    "start": "",
+    "capacity": "",
+    "form": ""
+   }
+  ],
+  "pws": [
+   {
+    "id": "pw-we-build",
+    "program": "we-build",
+    "cohort": "",
+    "workflow": "wf-accelerator-4-stage",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-we-build-c3",
+    "program": "we-build",
+    "cohort": "we-build-c3",
+    "workflow": "wf-we-build-c3-rounds",
+    "active": "Yes",
+    "from": "",
+    "notes": "Kept for history"
+   },
+   {
+    "id": "pw-we-build-c2",
+    "program": "we-build",
+    "cohort": "we-build-c2",
+    "workflow": "wf-we-build-c2-rounds",
+    "active": "Yes",
+    "from": "",
+    "notes": "Kept for history"
+   },
+   {
+    "id": "pw-build-up",
+    "program": "build-up",
+    "cohort": "",
+    "workflow": "wf-knock-out-interview-committee-build-up",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-ffpn",
+    "program": "ffpn",
+    "cohort": "",
+    "workflow": "wf-knock-out-screening-interview-committee",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-ppn",
+    "program": "ppn",
+    "cohort": "",
+    "workflow": "wf-knock-out-interview-committee-product-pi",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-award-1921",
+    "program": "award-1921",
+    "cohort": "",
+    "workflow": "wf-knock-out-committee",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-first-friday",
+    "program": "first-friday",
+    "cohort": "",
+    "workflow": "wf-screening",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-afrotech",
+    "program": "afrotech",
+    "cohort": "",
+    "workflow": "wf-screening",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-business-coaching",
+    "program": "business-coaching",
+    "cohort": "",
+    "workflow": "wf-screening",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-bookkeeping",
+    "program": "bookkeeping",
+    "cohort": "",
+    "workflow": "wf-screening",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-future-ceo",
+    "program": "future-ceo",
+    "cohort": "",
+    "workflow": "wf-knock-out-screening",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-post-accelerator",
+    "program": "post-accelerator",
+    "cohort": "",
+    "workflow": "wf-knock-out-screening",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-arch",
+    "program": "arch",
+    "cohort": "",
+    "workflow": "wf-accelerator-4-stage",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   }
+  ],
+  "workflows": [
+   {
+    "id": "wf-accelerator-4-stage",
+    "name": "Accelerator · 4-stage",
+    "status": "Active",
+    "version": "1",
+    "prev": "",
+    "desc": "Application screening, two interview rounds and a committee review."
+   },
+   {
+    "id": "wf-we-build-c3-rounds",
+    "name": "W.E. Build C3 rounds",
+    "status": "Retired",
+    "version": "1",
+    "prev": "",
+    "desc": "Kept for history."
+   },
+   {
+    "id": "wf-we-build-c2-rounds",
+    "name": "W.E. Build C2 rounds",
+    "status": "Retired",
+    "version": "1",
+    "prev": "",
+    "desc": "Kept for history."
+   },
+   {
+    "id": "wf-knock-out-interview-committee-build-up",
+    "name": "Knock-out · Interview · Committee (BUILD UP)",
+    "status": "Draft",
+    "version": "1",
+    "prev": "",
+    "desc": "Drafted from the check-in for BUILD UP. Not reviewed yet."
+   },
+   {
+    "id": "wf-knock-out-screening-interview-committee",
+    "name": "Knock-out · Screening · Interview · Committee",
+    "status": "Draft",
+    "version": "1",
+    "prev": "",
+    "desc": "Drafted from the check-in for Female Founders Pitch Night. Not reviewed yet."
+   },
+   {
+    "id": "wf-knock-out-interview-committee-product-pi",
+    "name": "Knock-out · Interview · Committee (Product Pitch Night)",
+    "status": "Draft",
+    "version": "1",
+    "prev": "",
+    "desc": "Drafted from the check-in for Product Pitch Night. Not reviewed yet."
+   },
+   {
+    "id": "wf-knock-out-committee",
+    "name": "Knock-out · Committee",
+    "status": "Draft",
+    "version": "1",
+    "prev": "",
+    "desc": "Drafted from the check-in for 1921 Award. Not reviewed yet."
+   },
+   {
+    "id": "wf-screening",
+    "name": "Screening",
+    "status": "Draft",
+    "version": "1",
+    "prev": "",
+    "desc": "Drafted from the check-in for First Friday Founders Market, AfroTech Scholarship, Business Coaching, Bookkeeping Services. Not reviewed yet."
+   },
+   {
+    "id": "wf-knock-out-screening",
+    "name": "Knock-out · Screening",
+    "status": "Draft",
+    "version": "1",
+    "prev": "",
+    "desc": "Drafted from the check-in for Future CEO Camp, Post-Accelerator Support. Not reviewed yet."
+   }
+  ],
+  "stages": [
+   {
+    "id": "ws-acc4-1",
+    "workflow": "wf-accelerator-4-stage",
+    "name": "Application Screening",
+    "type": "Screening",
+    "rubric": "rub-we-build-screening",
+    "reviewers": "3",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-acc4-2",
+    "workflow": "wf-accelerator-4-stage",
+    "name": "First Round Interview",
+    "type": "Interview",
+    "rubric": "rub-accelerator-interview",
+    "reviewers": "3",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-acc4-3",
+    "workflow": "wf-accelerator-4-stage",
+    "name": "Second Round Interview",
+    "type": "Interview",
+    "rubric": "rub-accelerator-interview",
+    "reviewers": "4",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-acc4-4",
+    "workflow": "wf-accelerator-4-stage",
+    "name": "Committee Review",
+    "type": "Committee",
+    "rubric": "",
+    "reviewers": "3",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-interview-committee-build-up-1",
+    "workflow": "wf-knock-out-interview-committee-build-up",
+    "name": "Eligibility check",
+    "type": "Knock-out",
+    "rubric": "",
+    "reviewers": "1",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-interview-committee-build-up-2",
+    "workflow": "wf-knock-out-interview-committee-build-up",
+    "name": "Interview",
+    "type": "Interview",
+    "rubric": "rub-build-up-intake-summary",
+    "reviewers": "1",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-interview-committee-build-up-3",
+    "workflow": "wf-knock-out-interview-committee-build-up",
+    "name": "Weekly decision meeting",
+    "type": "Committee",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-screening-interview-committee-1",
+    "workflow": "wf-knock-out-screening-interview-committee",
+    "name": "Eligibility check",
+    "type": "Knock-out",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-screening-interview-committee-2",
+    "workflow": "wf-knock-out-screening-interview-committee",
+    "name": "Application scoring",
+    "type": "Screening",
+    "rubric": "rub-ffpn-screening",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-screening-interview-committee-3",
+    "workflow": "wf-knock-out-screening-interview-committee",
+    "name": "Interview",
+    "type": "Interview",
+    "rubric": "rub-ffpn-screening",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-screening-interview-committee-4",
+    "workflow": "wf-knock-out-screening-interview-committee",
+    "name": "Final selection",
+    "type": "Committee",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-interview-committee-product-pi-1",
+    "workflow": "wf-knock-out-interview-committee-product-pi",
+    "name": "Eligibility check",
+    "type": "Knock-out",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-interview-committee-product-pi-2",
+    "workflow": "wf-knock-out-interview-committee-product-pi",
+    "name": "Screening committee interview",
+    "type": "Interview",
+    "rubric": "rub-ppn-screening",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-interview-committee-product-pi-3",
+    "workflow": "wf-knock-out-interview-committee-product-pi",
+    "name": "Final selection",
+    "type": "Committee",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-committee-1",
+    "workflow": "wf-knock-out-committee",
+    "name": "Eligibility check",
+    "type": "Knock-out",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-committee-2",
+    "workflow": "wf-knock-out-committee",
+    "name": "Selection committee",
+    "type": "Committee",
+    "rubric": "rub-1921-award",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-screening-1",
+    "workflow": "wf-screening",
+    "name": "Vendor selection",
+    "type": "Screening",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-screening-1",
+    "workflow": "wf-knock-out-screening",
+    "name": "Eligibility check",
+    "type": "Knock-out",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-knock-out-screening-2",
+    "workflow": "wf-knock-out-screening",
+    "name": "Application review",
+    "type": "Screening",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   }
+  ],
+  "rubrics": [
+   {
+    "id": "rub-we-build-screening",
+    "name": "W.E. Build Screening",
+    "max": "4",
+    "status": "Active",
+    "version": "1",
+    "prev": ""
+   },
+   {
+    "id": "rub-accelerator-interview",
+    "name": "Accelerator Interview",
+    "max": "4",
+    "status": "Active",
+    "version": "1",
+    "prev": ""
+   },
+   {
+    "id": "rub-build-up-intake-summary",
+    "name": "BUILD UP Intake Summary",
+    "max": "",
+    "status": "Draft",
+    "version": "1",
+    "prev": ""
+   },
+   {
+    "id": "rub-ffpn-screening",
+    "name": "FFPN Screening",
+    "max": "4",
+    "status": "Draft",
+    "version": "1",
+    "prev": ""
+   },
+   {
+    "id": "rub-ppn-screening",
+    "name": "PPN Screening",
+    "max": "",
+    "status": "Draft",
+    "version": "1",
+    "prev": ""
+   },
+   {
+    "id": "rub-1921-award",
+    "name": "1921 Award",
+    "max": "",
+    "status": "Draft",
+    "version": "1",
+    "prev": ""
+   }
+  ],
+  "crit": [
+   {
+    "id": "rc-webs-01",
+    "rubric": "rub-we-build-screening",
+    "name": "Tulsa Location / Relocation Readiness",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-webs-02",
+    "rubric": "rub-we-build-screening",
+    "name": "Company Age (founded < 5 years from 2026)",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-webs-03",
+    "rubric": "rub-we-build-screening",
+    "name": "Incorporated Status",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-webs-04",
+    "rubric": "rub-we-build-screening",
+    "name": "# of Paying Clients / Users / Contracts",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-webs-05",
+    "rubric": "rub-we-build-screening",
+    "name": "KPI Tracking Readiness",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-webs-06",
+    "rubric": "rub-we-build-screening",
+    "name": "Accelerator Saturation (≤ 1 prior accelerator)",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-webs-07",
+    "rubric": "rub-we-build-screening",
+    "name": "Revenue Generated (recent)",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-webs-08",
+    "rubric": "rub-we-build-screening",
+    "name": "Stage & PMF (in-market, Emerging / Strong PMF)",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-webs-09",
+    "rubric": "rub-we-build-screening",
+    "name": "Recurring Revenue / Early Revenue Quality",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-webs-10",
+    "rubric": "rub-we-build-screening",
+    "name": "Customer Acquisition Strategy Clarity",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-webs-11",
+    "rubric": "rub-we-build-screening",
+    "name": "Commitment to 25% Growth",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-webs-12",
+    "rubric": "rub-we-build-screening",
+    "name": "Revenue",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-acci-01",
+    "rubric": "rub-accelerator-interview",
+    "name": "Founder / Solution Fit",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-acci-02",
+    "rubric": "rub-accelerator-interview",
+    "name": "Market & GTM Strategy",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-acci-03",
+    "rubric": "rub-accelerator-interview",
+    "name": "Tulsa Commitment",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-acci-04",
+    "rubric": "rub-accelerator-interview",
+    "name": "ICP Clarity",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-acci-05",
+    "rubric": "rub-accelerator-interview",
+    "name": "Traction Proof",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-acci-06",
+    "rubric": "rub-accelerator-interview",
+    "name": "Sales Process & Pipeline",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-acci-07",
+    "rubric": "rub-accelerator-interview",
+    "name": "Business Acumen",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-acci-08",
+    "rubric": "rub-accelerator-interview",
+    "name": "25% Growth Potential",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-build-up-intake-summary-01",
+    "rubric": "rub-build-up-intake-summary",
+    "name": "Tech track: Problem clarity and relevance",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-build-up-intake-summary-02",
+    "rubric": "rub-build-up-intake-summary",
+    "name": "Tech track: Customer understanding and discovery readiness",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-build-up-intake-summary-03",
+    "rubric": "rub-build-up-intake-summary",
+    "name": "Tech track: Product approach and validation fit",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-build-up-intake-summary-04",
+    "rubric": "rub-build-up-intake-summary",
+    "name": "Tech track: Coachability and learning orientation",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-build-up-intake-summary-05",
+    "rubric": "rub-build-up-intake-summary",
+    "name": "Tech track: Commitment and program fit",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-build-up-intake-summary-06",
+    "rubric": "rub-build-up-intake-summary",
+    "name": "CPG track: Buyer / consumer problem clarity",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-build-up-intake-summary-07",
+    "rubric": "rub-build-up-intake-summary",
+    "name": "CPG track: Customer discovery and demand signals",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-build-up-intake-summary-08",
+    "rubric": "rub-build-up-intake-summary",
+    "name": "CPG track: Product concept readiness",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-build-up-intake-summary-09",
+    "rubric": "rub-build-up-intake-summary",
+    "name": "CPG track: Coachability and learning orientation",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-build-up-intake-summary-10",
+    "rubric": "rub-build-up-intake-summary",
+    "name": "CPG track: Commitment and program fit",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ffpn-screening-01",
+    "rubric": "rub-ffpn-screening",
+    "name": "Founder",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ffpn-screening-02",
+    "rubric": "rub-ffpn-screening",
+    "name": "Product (problem and solution)",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ffpn-screening-03",
+    "rubric": "rub-ffpn-screening",
+    "name": "Business model",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ffpn-screening-04",
+    "rubric": "rub-ffpn-screening",
+    "name": "Traction",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ffpn-screening-05",
+    "rubric": "rub-ffpn-screening",
+    "name": "Market",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ffpn-screening-06",
+    "rubric": "rub-ffpn-screening",
+    "name": "Team",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ffpn-screening-07",
+    "rubric": "rub-ffpn-screening",
+    "name": "Need for the Female Founders Pitch Night workshops",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ppn-screening-01",
+    "rubric": "rub-ppn-screening",
+    "name": "Problem-solution fit and value proposition",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ppn-screening-02",
+    "rubric": "rub-ppn-screening",
+    "name": "Target customer / market opportunity",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ppn-screening-03",
+    "rubric": "rub-ppn-screening",
+    "name": "Team - product/service fit",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ppn-screening-04",
+    "rubric": "rub-ppn-screening",
+    "name": "Traction",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ppn-screening-05",
+    "rubric": "rub-ppn-screening",
+    "name": "Pitch deck / pitch",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-ppn-screening-06",
+    "rubric": "rub-ppn-screening",
+    "name": "Need for the Product Pitch Night workshops",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-1921-award-01",
+    "rubric": "rub-1921-award",
+    "name": "Business success and impact",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-1921-award-02",
+    "rubric": "rub-1921-award",
+    "name": "Commitment to the Tulsa community",
+    "means": "",
+    "weight": "1.00"
+   },
+   {
+    "id": "rc-1921-award-03",
+    "rubric": "rub-1921-award",
+    "name": "Embodies the resilient, innovative spirit of Black Wall Street",
+    "means": "",
+    "weight": "1.00"
+   }
+  ]
+ },
+ "source": {
+  "program:we-build": "handbook",
+  "cohort:we-build-c5": "handbook",
+  "cohort:we-build-c3": "handbook",
+  "cohort:we-build-c2": "handbook",
+  "workflow:wf-accelerator-4-stage": "handbook",
+  "workflow:wf-we-build-c3-rounds": "handbook",
+  "workflow:wf-we-build-c2-rounds": "handbook",
+  "pw:pw-we-build": "handbook",
+  "pw:pw-we-build-c3": "handbook",
+  "pw:pw-we-build-c2": "handbook",
+  "rubric:rub-we-build-screening": "handbook",
+  "rubric:rub-accelerator-interview": "handbook",
+  "crit:rc-webs-01": "handbook",
+  "crit:rc-webs-02": "handbook",
+  "crit:rc-webs-03": "handbook",
+  "crit:rc-webs-04": "handbook",
+  "crit:rc-webs-05": "handbook",
+  "crit:rc-webs-06": "handbook",
+  "crit:rc-webs-07": "handbook",
+  "crit:rc-webs-08": "handbook",
+  "crit:rc-webs-09": "handbook",
+  "crit:rc-webs-10": "handbook",
+  "crit:rc-webs-11": "handbook",
+  "crit:rc-webs-12": "handbook",
+  "crit:rc-acci-01": "handbook",
+  "crit:rc-acci-02": "handbook",
+  "crit:rc-acci-03": "handbook",
+  "crit:rc-acci-04": "handbook",
+  "crit:rc-acci-05": "handbook",
+  "crit:rc-acci-06": "handbook",
+  "crit:rc-acci-07": "handbook",
+  "crit:rc-acci-08": "handbook",
+  "stage:ws-acc4-1": "handbook",
+  "stage:ws-acc4-2": "handbook",
+  "stage:ws-acc4-3": "handbook",
+  "stage:ws-acc4-4": "handbook",
+  "program:build-up": "draft",
+  "rubric:rub-build-up-intake-summary": "draft",
+  "crit:rc-build-up-intake-summary-01": "draft",
+  "crit:rc-build-up-intake-summary-02": "draft",
+  "crit:rc-build-up-intake-summary-03": "draft",
+  "crit:rc-build-up-intake-summary-04": "draft",
+  "crit:rc-build-up-intake-summary-05": "draft",
+  "crit:rc-build-up-intake-summary-06": "draft",
+  "crit:rc-build-up-intake-summary-07": "draft",
+  "crit:rc-build-up-intake-summary-08": "draft",
+  "crit:rc-build-up-intake-summary-09": "draft",
+  "crit:rc-build-up-intake-summary-10": "draft",
+  "program:ffpn": "draft",
+  "rubric:rub-ffpn-screening": "draft",
+  "crit:rc-ffpn-screening-01": "draft",
+  "crit:rc-ffpn-screening-02": "draft",
+  "crit:rc-ffpn-screening-03": "draft",
+  "crit:rc-ffpn-screening-04": "draft",
+  "crit:rc-ffpn-screening-05": "draft",
+  "crit:rc-ffpn-screening-06": "draft",
+  "crit:rc-ffpn-screening-07": "draft",
+  "program:ppn": "draft",
+  "rubric:rub-ppn-screening": "draft",
+  "crit:rc-ppn-screening-01": "draft",
+  "crit:rc-ppn-screening-02": "draft",
+  "crit:rc-ppn-screening-03": "draft",
+  "crit:rc-ppn-screening-04": "draft",
+  "crit:rc-ppn-screening-05": "draft",
+  "crit:rc-ppn-screening-06": "draft",
+  "program:award-1921": "draft",
+  "rubric:rub-1921-award": "draft",
+  "crit:rc-1921-award-01": "draft",
+  "crit:rc-1921-award-02": "draft",
+  "crit:rc-1921-award-03": "draft",
+  "program:first-friday": "draft",
+  "program:future-ceo": "draft",
+  "program:post-accelerator": "draft",
+  "program:arch": "draft",
+  "program:afrotech": "draft",
+  "program:business-coaching": "draft",
+  "program:bookkeeping": "draft",
+  "workflow:wf-knock-out-interview-committee-build-up": "draft",
+  "stage:ws-knock-out-interview-committee-build-up-1": "draft",
+  "stage:ws-knock-out-interview-committee-build-up-2": "draft",
+  "stage:ws-knock-out-interview-committee-build-up-3": "draft",
+  "pw:pw-build-up": "draft",
+  "workflow:wf-knock-out-screening-interview-committee": "draft",
+  "stage:ws-knock-out-screening-interview-committee-1": "draft",
+  "stage:ws-knock-out-screening-interview-committee-2": "draft",
+  "stage:ws-knock-out-screening-interview-committee-3": "draft",
+  "stage:ws-knock-out-screening-interview-committee-4": "draft",
+  "pw:pw-ffpn": "draft",
+  "workflow:wf-knock-out-interview-committee-product-pi": "draft",
+  "stage:ws-knock-out-interview-committee-product-pi-1": "draft",
+  "stage:ws-knock-out-interview-committee-product-pi-2": "draft",
+  "stage:ws-knock-out-interview-committee-product-pi-3": "draft",
+  "pw:pw-ppn": "draft",
+  "workflow:wf-knock-out-committee": "draft",
+  "stage:ws-knock-out-committee-1": "draft",
+  "stage:ws-knock-out-committee-2": "draft",
+  "pw:pw-award-1921": "draft",
+  "workflow:wf-screening": "draft",
+  "stage:ws-screening-1": "draft",
+  "pw:pw-first-friday": "draft",
+  "pw:pw-afrotech": "draft",
+  "pw:pw-business-coaching": "draft",
+  "pw:pw-bookkeeping": "draft",
+  "workflow:wf-knock-out-screening": "draft",
+  "stage:ws-knock-out-screening-1": "draft",
+  "stage:ws-knock-out-screening-2": "draft",
+  "pw:pw-future-ceo": "draft",
+  "pw:pw-post-accelerator": "draft",
+  "pw:pw-arch": "draft"
+ },
+ "notes": {
+  "cohort:we-build-c5|start": [
+   "tbc",
+   "The day isn’t set yet."
+  ],
+  "cohort:we-build-c5|form": [
+   "tbc",
+   "A placeholder until the C5 form exists."
+  ],
+  "stage:ws-acc4-3|reviewers": [
+   "pend",
+   "The journey pages show a committee of 4 internal and 3–5 community reviewers here."
+  ],
+  "stage:ws-acc4-4|rubric": [
+   "tbc",
+   "The worked example scores this stage on Accelerator Interview. The data model page says no rubric yet."
+  ],
+  "stage:ws-acc4-4|reviewers": [
+   "pend",
+   "Three community committee members in the worked example."
+  ],
+  "crit:rc-webs-02|name": [
+   "tbc",
+   "Kept word for word. Rewording it for C5 is open (#36)."
+  ],
+  "crit:rc-webs-07|name": [
+   "tbc",
+   "Not scored in C4. Whether to score it is open (#35)."
+  ],
+  "crit:rc-webs-09|name": [
+   "tbc",
+   "Not scored in C4. Whether to score it is open (#35)."
+  ],
+  "stage:ws-knock-out-interview-committee-build-up-1|type": [
+   "tbc",
+   "Since Nov 19 a failed knock-out creates a review on the application. This may not stay a stage."
+  ],
+  "stage:ws-knock-out-screening-interview-committee-1|type": [
+   "tbc",
+   "Since Nov 19 a failed knock-out creates a review on the application. This may not stay a stage."
+  ],
+  "stage:ws-knock-out-interview-committee-product-pi-1|type": [
+   "tbc",
+   "Since Nov 19 a failed knock-out creates a review on the application. This may not stay a stage."
+  ],
+  "stage:ws-knock-out-committee-1|type": [
+   "tbc",
+   "Since Nov 19 a failed knock-out creates a review on the application. This may not stay a stage."
+  ],
+  "stage:ws-knock-out-screening-1|type": [
+   "tbc",
+   "Since Nov 19 a failed knock-out creates a review on the application. This may not stay a stage."
+  ]
+ },
+ "recNotes": {
+  "workflow:wf-accelerator-4-stage": "Knock-out questions aren’t a stage: when the answers are checked, the system creates a knock-out review (decided Nov 19). Three stages or four is still open (#32)."
+ }
+}

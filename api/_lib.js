@@ -1,4 +1,4 @@
-// Shared helpers for the two API routes. Files starting with "_" are not deployed as routes.
+// Shared helpers for the API routes. Files starting with "_" are not deployed as routes.
 const crypto = require('crypto');
 
 // The passcode lives only in the ACCESS_CODE environment variable on Vercel.
@@ -13,7 +13,7 @@ function codeOk(req) {
 
 // Talks to the Google Apps Script web app that writes to the team sheet.
 // SHEET_WEBHOOK_URL and SHEET_SECRET stay on the server; the browser never sees them.
-async function sheet(method, payload) {
+async function sheet(method, payload, params) {
   const url = process.env.SHEET_WEBHOOK_URL;
   const secret = process.env.SHEET_SECRET;
   if (!url || !secret) return {ok: false, error: 'not_configured'};
@@ -22,7 +22,8 @@ async function sheet(method, payload) {
   try {
     let r;
     if (method === 'GET') {
-      r = await fetch(url + (url.includes('?') ? '&' : '?') + 'secret=' + encodeURIComponent(secret), {redirect: 'follow', signal: ctrl.signal});
+      const extra = Object.entries(params || {}).map(([k, v]) => '&' + encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('');
+      r = await fetch(url + (url.includes('?') ? '&' : '?') + 'secret=' + encodeURIComponent(secret) + extra, {redirect: 'follow', signal: ctrl.signal});
     } else {
       // Apps Script answers a POST with a redirect; fetch follows it with a GET, which returns the JSON result.
       r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({secret, payload}), redirect: 'follow', signal: ctrl.signal});

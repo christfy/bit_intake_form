@@ -18,6 +18,13 @@
  *
  * Upgrading from the version without phases: paste this over the old code and deploy a new version. The first save
  * rewrites both tabs into the new columns (each row is rebuilt from its own saved JSON), so nothing needs moving by hand.
+ *
+ * The /setup page (the data-model version) writes its own tabs in the same spreadsheet, one per model object:
+ *   Program, Cohort, Program Workflow, Workflow, Workflow Stage, Rubric, Rubric Criterion
+ *   Stage Type, Workflow Status, Application Status, Stage Decision   (shared lists; edit them here to add options)
+ *   BiT Answers : every Yes, No and comment on a record or a field
+ *   Setup Log   : one row per final Yes or No on a program's setup, never overwritten
+ * The page sends each tab's columns with its rows, so the column names are kept in one place: the page's schema.
  */
 const SECRET = 'REPLACE-WITH-A-LONG-RANDOM-STRING';
 const CHUNK = 45000; // a cell holds at most 50,000 characters
@@ -47,6 +54,8 @@ function doPost(e) {
       upsertWork_(TRIAGE_ID, triageRow_(p), p);
     } else if (p.kind === 'autosave' || p.kind === 'progress') {
       upsertWork_(key_(p), workRow_(p), p);
+    } else if (p.kind === 'setup-save' || p.kind === 'setup-seed' || p.kind === 'setup-confirm') {
+      setupSave_(p);
     } else {
       return json_({ok: false, error: 'bad_kind'});
     }
@@ -61,6 +70,7 @@ function doPost(e) {
 /** Returns the current state of each program and phase (Working copy first, then the newest answer) and the quick checks. */
 function doGet(e) {
   if (!e || !e.parameter || e.parameter.secret !== SECRET) return json_({ok: false, error: 'forbidden'});
+  if (e.parameter.scope === 'setup') return setupGet_(e);
   const latest = {};
   let triage = null;
   const take = function (p) {
@@ -198,3 +208,102 @@ function ensureColumns_(sh, headers, rebuild) {
 function safe_(s) { s = String(s == null ? '' : s); return /^[=+\-@]/.test(s) ? "'" + s : s; }
 function clip_(s) { s = String(s || ''); return s.length > 45000 ? s.slice(0, 45000) + ' …' : s; }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ============================================================== /setup: one tab per model object */
+const SETUP_LOG = 'Setup Log';
+const SETUP_LOG_HEADERS = ['Received at', 'Program ID', 'Program', 'Answer', 'Answered by', 'Role', 'Comment', 'Summary',
+  'Still open', 'BiT said no or commented', 'Payload (JSON, may continue in next columns)'];
+
+/** Writes every tab the page sent, then logs a final Yes or No. */
+function setupSave_(p) {
+  (p.tabs || []).forEach(setupTab_);
+  if (p.kind === 'setup-confirm') {
+    setupSheet_(SETUP_LOG, SETUP_LOG_HEADERS).appendRow([new Date(), safe_(p.programId), safe_(p.programName),
+      p.answer === 'no' ? 'Not yet (BiT said no)' : 'Confirmed', safe_(p.confirmedBy), safe_(p.role), safe_(clip_(p.note || '')),
+      safe_(clip_(p.summary || '')), safe_(clip_((p.open || []).join('\n'))), safe_(clip_((p.comments || []).join('\n')))].concat(chunks_(p)));
+  }
+}
+
+/**
+ * One tab: rows are matched on the first column (the record's ID) and replaced; new ones go at the bottom.
+ * scope {column, values}: rows whose column holds one of these values and that the page no longer sent were removed
+ * on the page, so they are removed here too (a deleted stage, criterion, cohort or answer). Rows outside the scope,
+ * such as another program's, are never touched. onlyIfEmpty: write only into an empty tab (the shared lists, so edits
+ * made in the sheet stay). Columns the page doesn't know about are kept, after its own.
+ */
+function setupTab_(t) {
+  if (!t || !t.name || !t.headers || !t.headers.length) return;
+  const sh = setupSheet_(t.name, t.headers);
+  const last = sh.getLastRow(), width = Math.max(sh.getLastColumn(), t.headers.length);
+  const all = last ? sh.getRange(1, 1, last, width).getValues() : [];
+  const head = (all[0] || t.headers).map(String);
+  const body = all.slice(1).filter(function (r) { return r.some(function (v) { return v !== '' && v !== null; }); });
+  if (t.onlyIfEmpty && body.length) return;
+  const key = t.headers[0], keyAt = head.indexOf(key);
+  const incoming = {}, order = [];
+  (t.rows || []).forEach(function (r) {
+    const o = {};
+    t.headers.forEach(function (h, i) { o[h] = setupCell_(r[i]); });
+    const id = String(o[key]);
+    if (!incoming[id]) order.push(id);
+    incoming[id] = o;
+  });
+  const scope = t.scope && t.scope.column ? t.scope : null;
+  const scopeVals = scope ? (scope.values || []).map(String) : [];
+  const out = [], seen = {};
+  body.forEach(function (r) {
+    const o = {};
+    head.forEach(function (h, i) { if (h) o[h] = setupCell_(r[i]); });
+    const id = String(keyAt >= 0 ? r[keyAt] : '');
+    if (id && incoming[id]) { if (!seen[id]) { out.push(incoming[id]); seen[id] = true; } return; }
+    if (scope && scopeVals.indexOf(String(o[scope.column])) >= 0) return;
+    out.push(o);
+  });
+  order.forEach(function (id) { if (!seen[id]) { out.push(incoming[id]); seen[id] = true; } });
+  const headers = t.headers.concat(head.filter(function (h) { return h && t.headers.indexOf(h) < 0; }));
+  const values = [headers].concat(out.map(function (o) { return headers.map(function (h) { return o[h] == null ? '' : o[h]; }); }));
+  if (last) sh.getRange(1, 1, last, width).clearContent();
+  // Plain text, so Sheets keeps "Jan 12, 2027", "1.00" and IDs exactly as typed instead of turning them into dates and numbers.
+  sh.getRange(1, 1, values.length, headers.length).setNumberFormat('@').setValues(values);
+  sh.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+}
+
+function setupCell_(v) {
+  if (v == null) return '';
+  if (v instanceof Date) return v.toISOString();
+  return typeof v === 'string' ? safe_(v) : String(v);
+}
+
+function setupSheet_(name, headers) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.appendRow(headers);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  }
+  return sh;
+}
+
+/** Every setup tab the page asked for, as headers and rows, plus the newest final answer per program. */
+function setupGet_(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tabs = {}, log = {};
+  String(e.parameter.tabs || '').split(',').filter(String).forEach(function (n) {
+    const sh = ss.getSheetByName(n);
+    if (!sh || !sh.getLastRow()) return;
+    const v = sh.getDataRange().getValues();
+    tabs[n] = {headers: v[0].map(String), rows: v.slice(1)
+      .filter(function (r) { return r.some(function (x) { return x !== '' && x !== null; }); })
+      .map(function (r) { return r.map(function (x) { return x instanceof Date ? x.toISOString() : String(x == null ? '' : x); }); })};
+  });
+  const lg = ss.getSheetByName(SETUP_LOG);
+  if (lg && lg.getLastRow() > 1) {
+    lg.getDataRange().getValues().slice(1).forEach(function (r) {
+      const pid = String(r[1] || '');
+      if (pid) log[pid] = {at: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), answer: String(r[3] || ''), by: String(r[4] || ''), role: String(r[5] || ''), note: String(r[6] || '')};
+    });
+  }
+  return json_({ok: true, tabs: tabs, log: log});
+}

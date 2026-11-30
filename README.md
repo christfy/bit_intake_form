@@ -28,6 +28,43 @@ It follows Gabe's Workflow Intake Form: the form on the left, the picture BiT se
 | `guide/bit-checkin-guide.html` | The visual guide (how the check-in works, for Richard and the team). Edit this one, then run `build-preview.js`. |
 | `public/guide.html` | The same guide as a full page, served by Vercel at `/guide.html`. Built, don't edit. It's a static page, so anyone with the link can read it without the passcode; it holds no answers or drafts. |
 | `dist/` | Built files. Not deployed. |
+| `public/setup/index.html` | The data-model version at `/setup` (see below). One file, like the check-in page. |
+| `api/setup.js` | `GET /api/setup`: the setup schema, shared lists and drafts plus the setup tabs from the sheet. `POST /api/setup`: saves one program's setup, writes the drafts into empty tabs, or logs a final Yes or No. Same passcode. |
+| `data/setup-seed.json` | Built by `tools/build_setup_seed.py`: the schema (every model object, its tab and fields), the shared lists, W.E. Build from the handbook and the other 11 programs converted from the check-in drafts. Not public. |
+| `tools/build_setup_seed.py` | Source of the setup seed. Edit it, then run `python3 tools/build_setup_seed.py`. |
+
+## `/setup`: the data-model version
+
+A second page at `/setup`, next to the check-in at `/`, so the two can be compared. It follows Gabe's Nov 30 feedback: the form uses the data model's own names and nesting, in setup order, and saves one tab per model object.
+
+- **One nested form, in setup order:** Program › Cohort › Program Workflow (which workflow each cohort uses, with a line saying which one the newest cohort ends up on) › Workflow › Workflow Stage › Rubric › Rubric Criterion. Labels are the model's field names (Stage Name, Sequence, Stage Type, Reviewers per Application, Score Scale Maximum, What Each Score Means…), with one line of plain help under each. Stop at any level: every change autosaves.
+- **Yes, No and Comment on every record, every field and every criterion.** No turns it red and asks what isn't right. Editing a value counts as a Yes. The strip under the bar counts Yes answers per level.
+- **Shared, not copied.** Workflows and rubrics are a library. W.E. Build and ARCH use the same "Accelerator · 4-stage" workflow, and its two interview stages share one rubric. Editing a shared workflow warns who else uses it and offers **Make a copy for this program**. Pick an existing workflow or rubric, or make a new one.
+- **Stages:** drag to reorder (or use the arrows); Sequence, the flowchart and the sheet follow. Add or remove stages and criteria.
+- **Same data, three views:** the form, a **Flowchart** (click a box to open it in the form; **Copy as Mermaid**), and **Sheet**, which shows each tab exactly as it is written, for this program or all programs.
+- **The final answer:** at the bottom, a Yes or No on the whole setup with a name, role and comment. Yes turns everything nobody answered into a Yes; Nos stay. It's logged in **Setup Log**.
+- **All programs in one sheet, W.E. Build first.** W.E. Build opens by default and is filled in from the Intake & Review Handbook (Nov 19). The other 11 programs are listed under "Drafts from the check-in", converted from the check-in drafts; programs with the same stages and rubrics share one workflow (12 programs, 6 workflows in use). The first visit writes them all into the sheet.
+- Scope for now: Intake & Review only. Participation, Post-participation and Tracking stay on the check-in page until their models exist.
+- The form is built from the schema in `data/setup-seed.json`, so it can move to SurveyJS later without changing the data. SurveyJS wasn't used yet: it couldn't be downloaded and tested where this was built.
+
+**Its tabs in the same spreadsheet** (the page sends the column names, so they always match the schema):
+
+| Tab | Columns |
+| --- | --- |
+| Program | Program ID, Program Name, Program Type, Cadence, Status |
+| Cohort | Cohort ID, Program, Cohort Name, Cohort Number, Year, Status, Application Open Date, Application Deadline, Program Start Date, Capacity, Application Form |
+| Program Workflow | Program Workflow ID, Program, Cohort, Workflow, Applies To, Active, Effective From, Notes |
+| Workflow | Workflow ID, Workflow Name, Description, Status, Version, Previous Version, Stage Count |
+| Workflow Stage | Workflow Stage ID, Workflow, Stage Name, Sequence, Stage Type, Rubric, Reviewers per Application, Active, Starts (proposed field) |
+| Rubric | Rubric ID, Rubric Name, Score Scale Maximum, Status, Version, Previous Version, Criteria Count |
+| Rubric Criterion | Criterion ID, Rubric, Criterion Name, What Each Score Means, Order, Weight |
+| Stage Type, Workflow Status, Application Status, Stage Decision | The shared lists. Add a row here to add an option on the page. Written once, then left to the team. |
+| BiT Answers | Answer ID, Program, Record Type, Record Key, Record, Field, BiT Said, Comment, Answered At |
+| Setup Log | One row per final Yes or No, never overwritten, with the full JSON |
+
+Lookups (Program, Workflow, Rubric…) hold the other record's ID. A save writes only the rows that program's setup reaches; rows it removed are removed, and other programs' rows are never touched. Cells are plain text, so dates and IDs stay exactly as typed.
+
+To turn it on: deploy the new `Code.gs` as a new version (the same one the check-in uses). No new Vercel settings.
 
 ## Deploy (about 15 minutes)
 
@@ -60,7 +97,7 @@ If the bar says **Saved on this device (sheet not connected)**, one of the two s
 ## Running it locally
 
 ```
-node tools/dev-server.js          # http://localhost:3100, passcode: test-code, fake sheet
+node tools/dev-server.js          # http://localhost:3100 (check-in) and http://localhost:3100/setup, passcode: test-code, fake sheet
 NO_SHEET=1 node tools/dev-server.js 3101   # same, with the sheet switched off
 ```
 

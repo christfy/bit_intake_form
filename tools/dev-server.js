@@ -1,4 +1,4 @@
-// Local test server: serves public/, runs the two API routes, and runs the real Apps Script code
+// Local test server: serves public/ (the check-in at / and the data-model version at /setup), runs the API routes, and runs the real Apps Script code
 // (google-apps-script/Code.gs) against an in-memory sheet so the whole path can be tested without Google.
 // Usage: node tools/dev-server.js [port]   (NO_SHEET=1 to test the "sheet not connected" path)
 const http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm'), url = require('url');
@@ -32,6 +32,8 @@ function makeSheet(name) {
     getRange(r, c, nr = 1, nc = 1) {
       return {
         setFontWeight() { return this; },
+        setNumberFormat() { return this; },
+        clearContent() { for (let i = 0; i < nr; i++) { const row = rows[r - 1 + i]; if (row) for (let j = 0; j < nc; j++) if (c - 1 + j < row.length) row[c - 1 + j] = ''; } return this; },
         getValues() { const out = []; for (let i = 0; i < nr; i++) { const row = rows[r - 1 + i] || []; const o = []; for (let j = 0; j < nc; j++) o.push(row[c - 1 + j] ?? ''); out.push(o); } return out; },
         setValues(vals) {
           if (vals.length !== nr || vals.some(v => v.length !== nc)) throw new Error('The number of columns in the data does not match the number of columns in the range.');
@@ -84,7 +86,8 @@ http.createServer((req, res) => {
         try { req.body = body && /json/.test(req.headers['content-type'] || '') ? JSON.parse(body) : body; } catch (e) { req.body = body; }
         return await require(file)(req, res);
       }
-      const p = path.join(ROOT, 'public', u.pathname === '/' ? 'index.html' : path.normalize(u.pathname).replace(/^(\.\.[/\\])+/, ''));
+      let p = path.join(ROOT, 'public', u.pathname === '/' ? 'index.html' : path.normalize(u.pathname).replace(/^(\.\.[/\\])+/, ''));
+      if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');   // /setup and /setup/ serve setup/index.html, as Vercel does
       if (!p.startsWith(path.join(ROOT, 'public')) || !fs.existsSync(p)) { res.statusCode = 404; return res.end('not found'); }
       res.setHeader('Content-Type', MIME[path.extname(p)] || 'application/octet-stream');
       fs.createReadStream(p).pipe(res);
