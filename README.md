@@ -65,6 +65,11 @@ Edit `tools/build_programs.py`, run `python3 tools/build_programs.py`, and redep
 - **Solid underline** means BiT's own documents say it. **Dashed** is our guess. **Amber pill** means nothing was written down. Green means someone confirmed it.
 - **Session notes** (top right) shows Richard what to ask in each section. **Team view** shows the model terms: stage types, the status roll-up, rubrics, workflow pattern, flags, and the copy buttons. Keep both off while sharing the screen, unless notes help.
 - **Autosave.** Every change goes to the sheet about a second after you stop typing; the top bar shows when it last saved. The browser keeps a copy too, so a dropped connection or closed tab loses nothing: the page sends it the next time it opens. A different laptop sees the latest saved version.
+- **Three diagrams per program**, in tabs next to **Check the answers**, all drawn from the answers and redrawn whenever one changes:
+  - **Journey map**: phases left to right, with lanes for what the applicant does, who at BiT decides and how, and what can happen next (Team view adds stage types, statuses and rubrics).
+  - **Flowchart**: every step and decision point top to bottom, with each branch (not selected, waitlisted, kept for later).
+  - **Status journey**: what the application's status says at each point, which steps happen in it, every way out, and the words BiT's trackers use today.
+  Gaps show in amber; click any part to jump to it in the form. Each has **Download PNG**, **Download SVG** and **Copy as Mermaid**. Links: `/#we-build/map`, `/#we-build/flow`, `/#we-build/status`.
 - **Confirm** marks the program confirmed and logs a row in **Responses** with the name, the changes from our draft, what's still open, and the full JSON. Editing a confirmed program marks it "Changed since confirmed" until someone confirms again.
 - The passcode is shared. Change `ACCESS_CODE` in Vercel to rotate it.
 
@@ -81,7 +86,7 @@ The same page also runs as a Claude artifact (`node tools/build-preview.js --art
 
 ## Turning confirmations into data dictionaries
 
-Every **Responses** row's JSON payload carries `model`, a program's intake and review mapped onto the W.E. Build model: the Program Workflow row, the workflow and its stages (stage type, status shown, rubric type and criteria, reviewers, decisions), the knock-out rules, the application status path, post-selection steps for the participation phase, and the answered questions. The same JSON is in Team view under **Copy data dictionary JSON**.
+Every **Responses** row's JSON payload carries `diagrams` (the journey map, flowchart and status journey as Mermaid, exactly as confirmed) and `model`, a program's intake and review mapped onto the W.E. Build model: the Program Workflow row, the workflow and its stages (stage type, status shown, rubric type and criteria, reviewers, decisions), the knock-out rules, the application status path, post-selection steps for the participation phase, and the answered questions. The same JSON is in Team view under **Copy data dictionary JSON**.
 
 ## Conventions this build uses (change in `public/index.html`, the `KINDS`, `JUDGE` and `OUT` lists)
 

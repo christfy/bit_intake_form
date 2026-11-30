@@ -280,7 +280,7 @@ details.srcs ul{margin:6px 0 0;padding-left:18px}
 .notice .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* view tabs + journey map */
-.vtabs{grid-column:1/-1;justify-self:start;display:inline-flex;gap:3px;padding:3px;border-radius:11px;background:var(--sh-sheet);border:1px solid var(--sh-rule)}
+.vtabs{grid-column:1/-1;justify-self:start;display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:11px;background:var(--sh-sheet);border:1px solid var(--sh-rule)}
 .vtabs button{border:0;background:none;padding:6px 14px;border-radius:8px;font-weight:650;font-size:13.5px;color:var(--sh-ink-2)}
 .vtabs button[aria-selected="true"]{background:var(--sh-ink);color:var(--sh-sheet)}
 .mapview{grid-column:1/-1;display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -290,7 +290,7 @@ details.srcs ul{margin:6px 0 0;padding-left:18px}
 .rchip.ok{background:var(--sh-ok-soft);border-color:transparent;color:var(--sh-ok)}
 .rchip.soft{background:var(--sh-sheet);border-color:var(--sh-rule-2);color:var(--sh-ink-2)}
 .mapbox{background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:16px;overflow:auto;-webkit-overflow-scrolling:touch}
-.mapbox svg{display:block;width:100%;height:auto;min-width:1040px;margin:0 auto}
+.mapbox svg{display:block;width:100%;height:auto;margin:0 auto}
 .app.wide{max-width:1800px}
 .mapbox .hit{fill:transparent;cursor:pointer;outline:none}
 .mapbox .hit:hover{fill:var(--sh-accent);fill-opacity:.06}
@@ -533,7 +533,7 @@ function markdownOf(p) {
   L.push('', '## Knock-out rules', `How checked: ${m.knockOut.howChecked}`); m.knockOut.rules.forEach(r => L.push(`- ${r.rule} (${r.effect})`));
   L.push('', '## After selection'); m.postSelection.forEach(a => L.push(`- ${a}`));
   L.push('', '## Open questions'); m.openQuestions.forEach(q => L.push(`- ${q.question}${q.answer ? ' — **' + q.answer + '**' : ''}`));
-  L.push('', '## Journey map', '', '```mermaid', mermaidOf(p), '```');
+  L.push('', '## Journey map', '', '```mermaid', mermaidOf(p), '```', '', '## Flowchart', '', '```mermaid', flowMermaid(p), '```', '', '## Status journey', '', '```mermaid', statusMermaid(p), '```');
   return L.join('\n');
 }
 
@@ -717,9 +717,10 @@ function renderApp() {
   const focus = document.activeElement, fid = focus && focus.id, sel = fid && 'selectionStart' in focus ? [focus.selectionStart, focus.selectionEnd] : null;
   if (ui.pid === PORTFOLIO) { $('#app').classList.remove('wide'); $('#app').innerHTML = `<div class="form">${portfolioForm()}</div><aside class="pic" id="pic" aria-label="Summary">${portfolioPic()}</aside>`; }
   else {
-    const tabs = `<div class="vtabs" role="tablist" aria-label="View"><button type="button" role="tab" data-act="view" data-v="form" aria-selected="${ui.view !== 'map'}">Check the answers</button><button type="button" role="tab" data-act="view" data-v="map" aria-selected="${ui.view === 'map'}">Journey map</button></div>`;
-    $('#app').classList.toggle('wide', ui.view === 'map');
-    $('#app').innerHTML = tabs + (ui.view === 'map' ? mapViewHTML() : `<div class="form" id="form">${formHTML()}</div><aside class="pic" id="pic" aria-label="What BiT sees">${picHTML()}</aside>`);
+    const dg = DIAGRAMS[ui.view] ? ui.view : '';
+    const tabs = `<div class="vtabs" role="tablist" aria-label="View"><button type="button" role="tab" data-act="view" data-v="form" aria-selected="${!dg}">Check the answers</button>${Object.entries(DIAGRAMS).map(([k, D]) => `<button type="button" role="tab" data-act="view" data-v="${k}" aria-selected="${dg === k}">${esc(D.tab)}</button>`).join('')}</div>`;
+    $('#app').classList.toggle('wide', !!dg);
+    $('#app').innerHTML = tabs + (dg ? diagramViewHTML(dg) : `<div class="form" id="form">${formHTML()}</div><aside class="pic" id="pic" aria-label="What BiT sees">${picHTML()}</aside>`);
   }
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll: true}); if (sel && 'setSelectionRange' in el) { try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } } }
   fillEditor();
@@ -732,7 +733,7 @@ async function fillEditor() {
   const w = WORK[pid], el2 = $('#who-edit');
   if (el2 && ui.pid === pid && name) el2.textContent = `Last saved by ${name}${w && w.meta.savedAt ? ', ' + fmtDate(w.meta.savedAt) + ' ' + fmtTime(w.meta.savedAt) : ''}`;
 }
-function renderPic() { const el = $('#pic'); if (el && ui.pid !== PORTFOLIO && ui.view !== 'map') el.innerHTML = picHTML(); }
+function renderPic() { const el = $('#pic'); if (el && ui.pid !== PORTFOLIO && !DIAGRAMS[ui.view]) el.innerHTML = picHTML(); }
 
 /* ---------------- the form (left) */
 function formHTML() {
@@ -976,10 +977,12 @@ function teamHTML(p) {
   </div>`;
 }
 
-/* ================================================================== journey map: redrawn from the answers every time */
-// One picture per program, left to right: how someone gets in, each step, the decision, what happens after.
-// Lanes: what the applicant does, what BiT does (who and how), what can happen next; Team view adds the system terms.
-// The same drawing is the on-screen map, the PNG/SVG download, and (as Mermaid) part of every confirmation record.
+/* ================================================================== diagrams: redrawn from the answers every time */
+// Three pictures of one program, all drawn from the same answers:
+//   Journey map    : phases left to right; lanes for the applicant, BiT and the outcome (Team view adds the system lane)
+//   Flowchart      : every step and decision point, top to bottom, and where each branch goes
+//   Status journey : what the application's status says at each point, which steps happen in it, and every way out
+// The same drawing is the screen view and the PNG/SVG download; as Mermaid, all three are saved with every confirmation.
 const MAP_PAL = {
   screen: {bg: 'var(--sh-sheet)', card: 'var(--sh-sheet)', soft: 'var(--sh-sheet-2)', rule: 'var(--sh-rule)', rule2: 'var(--sh-rule-2)', ink: 'var(--sh-ink)', ink2: 'var(--sh-ink-2)', ink3: 'var(--sh-ink-3)',
     acc: 'var(--sh-accent)', accSoft: 'var(--sh-accent-soft)', accInk: 'var(--sh-accent-ink)', ok: 'var(--sh-ok)', okSoft: 'var(--sh-ok-soft)', ns: 'var(--sh-ns)', nsSoft: 'var(--sh-ns-soft)',
@@ -988,6 +991,7 @@ const MAP_PAL = {
     acc: '#2f58c9', accSoft: '#e3e9fa', accInk: '#2347a6', ok: '#1f7a46', okSoft: '#dcf1e4', ns: '#b83427', nsSoft: '#fbe3e0',
     wd: '#a35f00', wdSoft: '#fbecd5', tbd: '#9a6206', tbdSoft: '#fff3d6', tbdLine: '#e6c27a', font: "'DM Sans', Helvetica, Arial, sans-serif", disp: "Archivo, 'DM Sans', Helvetica, Arial, sans-serif", mono: "'DM Mono', Menlo, Consolas, monospace"}
 };
+const MONO = "'DM Mono', Menlo, Consolas, monospace";
 let _mctx = null;
 function textW(t, size, weight, fam) {
   if (!_mctx) _mctx = document.createElement('canvas').getContext('2d');
@@ -1009,18 +1013,69 @@ function wrapT(t, max, size, weight, fam) {
   if (line) out.push(line);
   return out.length ? out : [''];
 }
+/* drawing helpers shared by all three */
+function svgKit(pal) {
+  const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}"${o.a ? ` text-anchor="${o.a}"` : ''} style="fill:${o.c || pal.ink};font-family:${o.f || pal.font};font-size:${o.s || 12.5}px;font-weight:${o.w || 400}">${esc(t)}</text>`;
+  const tone = c => c === 'ok' ? {fill: pal.okSoft, line: pal.ok, ink: pal.ok, dash: ''} : c === 'doc' ? {fill: pal.accSoft, line: pal.acc, ink: pal.accInk, dash: ''}
+    : c === 'neutral' ? {fill: pal.card, line: pal.ink3, ink: pal.ink2, dash: ''} : {fill: pal.tbdSoft, line: pal.tbdLine, ink: pal.tbd, dash: ';stroke-dasharray:5 4'};
+  const tip = (x, y, dir, c) => { const s = 5, P = {down: [[x - s, y - 8], [x + s, y - 8]], up: [[x - s, y + 8], [x + s, y + 8]], right: [[x - 8, y - s], [x - 8, y + s]], left: [[x + 8, y - s], [x + 8, y + s]]}[dir];
+    return `<polygon points="${P.concat([[x, y]]).map(q => q.join(',')).join(' ')}" style="fill:${c}"/>`; };
+  const line = (pts, o = {}) => `<polyline points="${pts.map(q => q.join(',')).join(' ')}" style="fill:none;stroke:${o.c || pal.ink3};stroke-width:${o.w || 1.5}${o.dash ? ';stroke-dasharray:5 4' : ''}"/>`;
+  const arrow = (pts, o = {}) => { const [a, b] = pts.slice(-2); const dir = b[0] > a[0] ? 'right' : b[0] < a[0] ? 'left' : b[1] > a[1] ? 'down' : 'up'; return line(pts, o) + tip(b[0], b[1], dir, o.c || pal.ink3); };
+  const pill = (x, y, t, fill, ink, o = {}) => { const h = o.h || 22, w = textW(t, o.s || 11.5, 650) * 1.07 + 20;
+    return {w, s: `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" style="fill:${fill}"/>` + T(x + 10, y + h / 2 + 4, t, {s: o.s || 11.5, w: 650, c: ink})}; };
+  const OT = {advance: [pal.okSoft, pal.ok], decline: [pal.nsSoft, pal.ns], waitlist: [pal.accSoft, pal.accInk], hold: [pal.tbdSoft, pal.tbd], none: [pal.tbdSoft, pal.tbd]};
+  return {T, tone, line, arrow, pill, OT};
+}
+function svgHead(p, pal, W, PAD, kicker) {
+  const {T} = svgKit(pal);
+  let o = '', y = PAD;
+  o += T(PAD, y + 11, kicker, {s: 10.5, w: 650, c: pal.accInk}); y += 18;
+  o += T(PAD, y + 24, p.name, {s: 25, w: 780, f: pal.disp}); y += 38;
+  const sl = wrapT(sentencePlain(p), Math.min(W - PAD * 2, 1100), 14, 400);
+  sl.forEach((l, i) => { o += T(PAD, y + 15 + i * 21, l, {s: 14, c: pal.ink2}); });
+  return {o, y: y + sl.length * 21 + 16};
+}
+function svgFoot(p, pal, W, PAD, y, showExits) {
+  const K = svgKit(pal), w = WORK[p.id] || {meta: {}}, items = [];
+  let o = '', x = PAD;
+  y += 10;
+  if (showExits) {
+    items.push({w: textW('Ways out', 11.5, 700) * 1.07 + 4, d: (x, y) => K.T(x, y + 15, 'Ways out', {s: 11.5, w: 700, c: pal.ink2})});
+    [['Not selected', pal.nsSoft, pal.ns], ['Withdrawn, at any step', pal.wdSoft, pal.wd]].concat(p.steps.some(s => (s.outcomes || []).includes('waitlist')) ? [['Waitlisted', pal.accSoft, pal.accInk]] : [])
+      .forEach(([t, f, ink]) => items.push({w: K.pill(0, 0, t, f, ink).w, d: (x, y) => K.pill(x, y, t, f, ink).s}));
+  }
+  [['From BiT’s documents', pal.acc, ''], ['Our guess', pal.tbdLine, ';stroke-dasharray:4 3'], ['Confirmed by BiT', pal.ok, '']].forEach(([t, ln, dash]) =>
+    items.push({w: 28 + textW(t, 11.5, 400) * 1.07 + 6, d: (x, y) => `<rect x="${x}" y="${y + 4}" width="22" height="14" rx="4" style="fill:${pal.card};stroke:${ln};stroke-width:1.5${dash}"/>` + K.T(x + 28, y + 15, t, {s: 11.5, c: pal.ink2})}));
+  items.push({w: textW('Amber text: not known yet', 11.5, 400) * 1.07, d: (x, y) => K.T(x, y + 15, 'Amber text: not known yet', {s: 11.5, c: pal.tbd})});
+  items.forEach(it => { if (x > PAD && x + it.w > W - PAD) { x = PAD; y += 30; } o += it.d(x, y); x += it.w + 10; });
+  y += 38;
+  const m = w.meta || {}, open = openOf(p).length;
+  const stamp = m.status === 'confirmed' ? `Confirmed by ${m.confirmedBy}${m.role ? ', ' + m.role : ''}, ${fmtDate(m.at)}`
+    : m.wasConfirmed ? `Changed since ${m.wasConfirmed.by} confirmed it on ${fmtDate(m.wasConfirmed.at)} · not confirmed again yet` : `Not confirmed yet · ${open} open ${open === 1 ? 'item' : 'items'}`;
+  const sl = wrapT(`${stamp} · Drafts as of ${fmtDate(DATA.version)} · Drawn ${fmtDate(now())} ${fmtTime(now())}`, W - PAD * 2, 11.5, m.status === 'confirmed' ? 650 : 400);
+  sl.forEach((l, i) => { o += K.T(PAD, y + 4 + i * 16, l, {s: 11.5, w: m.status === 'confirmed' ? 650 : 400, c: m.status === 'confirmed' ? pal.ok : pal.ink3}); });
+  return {o, y: y + (sl.length - 1) * 16 + 18 + PAD};
+}
+function svgDoc(W, H, pal, body, hits, label, interactive) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"${interactive ? ` style="max-width:${W}px;min-width:${Math.min(W, 1040)}px" role="group" aria-label="${esc(label)}"` : ''}><title>${esc(label)}</title><rect width="${W}" height="${H}" style="fill:${pal.bg}"/>${body}${hits}</svg>`;
+}
+const hitRect = (x, y, w, h, sec, id, label) => `<rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" role="button" tabindex="0" data-act="map-jump" data-sec="${sec}" data-id="${esc(id || '')}" aria-label="${esc(label)}: open in the form"/>`;
+const pv = (p, k) => ((p.basics[k] || {}).v || '').trim();
+const hardRules = p => p.checks.filter(c => c.effect === 'disqualifies' && (c.text || '').trim());
+const unsureRules = p => p.checks.filter(c => c.effect === 'unknown').length;
+const autoKnockOut = p => !p.steps.some(s => s.kind === 'check') && hardRules(p).length > 0;
+function basicsConf(p, keys) { const cs = keys.map(k => p.basics[k] && p.basics[k].v ? confOf(p.basics[k]) : 'unk'); return cs.includes('unk') ? 'unk' : cs.includes('guess') ? 'guess' : cs.every(c => c === 'ok') ? 'ok' : 'doc'; }
+const stepConf = s => s.ok ? 'ok' : s.conf === 'doc' ? 'doc' : 'guess';
+const afterConf = p => p.after.every(a => a.ok) ? 'ok' : p.after.some(a => a.conf === 'guess') ? 'guess' : 'doc';
+
+/* ---------------- 1. journey map */
 function journeyOf(p) {
-  const b = p.basics, v = k => ((b[k] || {}).v || '').trim();
-  const L = (t, o) => Object.assign({t}, o || {});
-  const unk = q => L(q + ': not known yet', {warn: true});
-  const hard = p.checks.filter(c => c.effect === 'disqualifies' && (c.text || '').trim());
-  const unsure = p.checks.filter(c => c.effect === 'unknown').length;
+  const v = k => pv(p, k), L = (t, o) => Object.assign({t}, o || {}), unk = q => L(q + ': not known yet', {warn: true});
+  const hard = hardRules(p), unsure = unsureRules(p), hasCheck = p.steps.some(s => s.kind === 'check');
   const ruleLines = () => hard.slice(0, 4).map(c => L('• ' + c.text)).concat(hard.length > 4 ? [L(`+ ${hard.length - 4} more`, {dim: true})] : [])
     .concat(unsure ? [L(`${unsure} more ${unsure > 1 ? 'rules' : 'rule'} to confirm`, {warn: true})] : []);
-  const hasCheck = p.steps.some(s => s.kind === 'check');
-  const bconf = keys => { const cs = keys.map(k => b[k] && b[k].v ? confOf(b[k]) : 'unk'); return cs.includes('unk') ? 'unk' : cs.includes('guess') ? 'guess' : cs.every(c => c === 'ok') ? 'ok' : 'doc'; };
-  const nominated = /nominat/i.test(v('entry'));
-  const cols = [{key: 'apply', sec: 'in', head: nominated ? 'Nominated' : 'Applies', sub: 'GETTING IN', conf: bconf(['entry', 'rhythm', 'deadline']),
+  const cols = [{key: 'apply', sec: 'in', head: /nominat/i.test(v('entry')) ? 'Nominated' : 'Applies', sub: 'GETTING IN', conf: basicsConf(p, ['entry', 'rhythm', 'deadline']),
     app: (v('first') ? [L('Often starts with ' + v('first'), {dim: true})] : [])
       .concat([v('entry') ? L(cap(v('entry')), {b: true}) : unk('How they get in')])
       .concat(v('form') ? [L('Form: ' + v('form'))] : [])
@@ -1036,129 +1091,309 @@ function journeyOf(p) {
     team.push(s.judge === 'unknown' ? unk('How they decide') : L(stepHow(s)));
     if (s.count) team.push(L(`${s.count} ${s.count > 1 ? 'reviewers' : 'reviewer'} per applicant`, {dim: true}));
     if (s.kind === 'check') team.push(...ruleLines());
-    cols.push({key: s.id, stepId: s.id, sec: 'steps', head: s.name, sub: `STEP ${i + 1} · ${k.label.toUpperCase()}`, conf: s.ok ? 'ok' : s.conf === 'doc' ? 'doc' : 'guess',
+    cols.push({key: s.id, stepId: s.id, sec: 'steps', head: s.name, sub: `STEP ${i + 1} · ${k.label.toUpperCase()}`, conf: stepConf(s),
       app: does ? [L(does + (s.scheduled ? ', books a time' : ''))] : [L(s.scheduled ? 'Books a time' : 'Waits to hear back', {dim: !s.scheduled})],
       team, out: (s.outcomes || []).length ? outsOf(s, i === n - 1) : [{o: 'none', label: 'Not set yet'}],
       sys: [`stage_type = ${k.model}`, `status → ${k.status}`, s.judge === 'scored' ? `rubric: ${s.rubric || 'new rubric'}${s.scale ? ' (1–' + s.scale + ')' : ''}` : `rubric type: ${(JUDGE[s.judge] || JUDGE.unknown).model}`]});
   });
-  cols.push({key: 'selected', sec: 'in', head: 'Selected', sub: 'DECISION', conf: bconf(['size', 'decider']),
+  cols.push({key: 'selected', sec: 'in', head: 'Selected', sub: 'DECISION', conf: basicsConf(p, ['size', 'decider']),
     app: [v('size') ? L(cap(v('size')) + ' chosen', {b: true}) : unk('How many are chosen')],
     team: [v('decider') ? L('Final call: ' + v('decider')) : unk('Who makes the final call')], out: [], sys: ['status → Selected']});
-  if (p.after.length) cols.push({key: 'after', sec: 'after', head: 'After selection', sub: 'BEFORE THEY START',
-    conf: p.after.every(a => a.ok) ? 'ok' : p.after.some(a => a.conf === 'guess') ? 'guess' : 'doc',
+  if (p.after.length) cols.push({key: 'after', sec: 'after', head: 'After selection', sub: 'BEFORE THEY START', conf: afterConf(p),
     app: p.after.map((a, i) => L(`${i + 1}. ${a.text || '(blank)'}`)), team: [], out: [], sys: ['status → Confirmed', 'participation phase']});
   return cols;
 }
 function mapSVG(p, pal, opt = {}) {
-  const cols = journeyOf(p), w = WORK[p.id] || {meta: {}};
+  const K = svgKit(pal), T = K.T, cols = journeyOf(p);
   const PAD = 20, LANE = 92, CW = 168, GAP = 22, FS = 12.5, LH = 17, CP = 10;
-  const W = PAD * 2 + LANE + cols.length * CW + (cols.length - 1) * GAP;
-  const cx = i => PAD + LANE + i * (CW + GAP);
-  const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}"${o.a ? ` text-anchor="${o.a}"` : ''} style="fill:${o.c || pal.ink};font-family:${o.f || pal.font};font-size:${o.s || FS}px;font-weight:${o.w || 400}">${esc(t)}</text>`;
-  const tone = c => c === 'ok' ? {fill: pal.okSoft, line: pal.ok, ink: pal.ok, dash: ''} : c === 'doc' ? {fill: pal.accSoft, line: pal.acc, ink: pal.accInk, dash: ''}
-    : {fill: pal.tbdSoft, line: pal.tbdLine, ink: pal.tbd, dash: ';stroke-dasharray:5 4'};
-  const OT = {advance: [pal.okSoft, pal.ok], decline: [pal.nsSoft, pal.ns], waitlist: [pal.accSoft, pal.accInk], hold: [pal.tbdSoft, pal.tbd], none: [pal.tbdSoft, pal.tbd]};
-  let o = '', y = PAD;
-  // title and the plain sentence
-  o += T(PAD, y + 11, 'HOW PEOPLE GET IN · JOURNEY MAP', {s: 10.5, w: 650, c: pal.accInk}); y += 18;
-  o += T(PAD, y + 24, p.name, {s: 25, w: 780, f: pal.disp}); y += 38;
-  const sl = wrapT(sentencePlain(p), Math.min(W - PAD * 2, 1100), 14, 400);
-  sl.forEach((l, i) => { o += T(PAD, y + 15 + i * 21, l, {s: 14, c: pal.ink2}); }); y += sl.length * 21 + 16;
-  // the phases, as one chevron row
+  const W = PAD * 2 + LANE + cols.length * CW + (cols.length - 1) * GAP, cx = i => PAD + LANE + i * (CW + GAP);
+  const h = svgHead(p, pal, W, PAD, 'HOW PEOPLE GET IN · JOURNEY MAP');
+  let o = h.o, y = h.y, hits = '';
   const heads = cols.map(c => { const all = wrapT(c.head, CW - 36, 13, 700); const l = all.slice(0, 2); if (all.length > 2) l[1] += '…'; return l; });
-  const HH = 30 + Math.max(...heads.map(l => l.length)) * 16;
-  const top = y;
+  const HH = 30 + Math.max(...heads.map(l => l.length)) * 16, top = y;
   cols.forEach((c, i) => {
-    const x = cx(i), tip = 14, t = tone(c.conf), first = i === 0, tx = x + (first ? 12 : 24);
-    const pts = [[x, y], [x + CW, y], [x + CW + tip, y + HH / 2], [x + CW, y + HH], [x, y + HH]].concat(first ? [] : [[x + tip, y + HH / 2]]);
+    const x = cx(i), tp = 14, t = K.tone(c.conf), first = i === 0, tx = x + (first ? 12 : 24);
+    const pts = [[x, y], [x + CW, y], [x + CW + tp, y + HH / 2], [x + CW, y + HH], [x, y + HH]].concat(first ? [] : [[x + tp, y + HH / 2]]);
     o += `<polygon points="${pts.map(q => q.join(',')).join(' ')}" style="fill:${t.fill};stroke:${t.line};stroke-width:1.5${t.dash}"/>`;
     o += T(tx, y + 17, c.sub, {s: 9.5, w: 650, c: t.ink});
     heads[i].forEach((l, j) => { o += T(tx, y + 34 + j * 16, l, {s: 13, w: 700}); });
   });
   y += HH + 12;
-  // the lanes
   const lanes = [['app', 'Applicant', 'What they do'], ['team', 'BiT', 'Who decides, and how'], ['out', 'Outcome', 'What can happen next']].concat(opt.team ? [['sys', 'System', 'Team view only']] : []);
   lanes.forEach(([k, label, hint], li) => {
-    const cells = cols.map(c => {
-      if (k === 'out') return {pills: c.out};
-      if (k === 'sys') return {lines: c.sys.flatMap(t => wrapT(t, CW - CP * 2, 11, 400, MAP_PAL.file.mono).map(x => ({t: x, mono: true})))};
-      return {lines: (c[k] || []).flatMap(l => wrapT(l.t, CW - CP * 2, FS, l.b ? 700 : 400).map(x => Object.assign({}, l, {t: x})))};
-    });
+    const cells = cols.map(c => k === 'out' ? {pills: c.out}
+      : k === 'sys' ? {lines: c.sys.flatMap(t => wrapT(t, CW - CP * 2, 11, 400, MONO).map(x => ({t: x, mono: true})))}
+      : {lines: (c[k] || []).flatMap(l => wrapT(l.t, CW - CP * 2, FS, l.b ? 700 : 400).map(x => Object.assign({}, l, {t: x})))});
     const hs = cells.map(c => c.pills ? Math.max(0, c.pills.length * 27 - 5) : c.lines.length ? c.lines.length * LH + CP * 2 - 2 : 0);
-    const hintL = wrapT(hint, LANE - 22, 10.5, 400);
-    const LHgt = Math.max(30 + hintL.length * 13, ...hs) + 18;
+    const hintL = wrapT(hint, LANE - 22, 10.5, 400), LHgt = Math.max(30 + hintL.length * 13, ...hs) + 18;
     o += `<rect x="${PAD}" y="${y}" width="${W - PAD * 2}" height="${LHgt}" rx="10" style="fill:${li % 2 ? pal.bg : pal.soft}"/>`;
     o += T(PAD + 12, y + 23, label, {s: 13, w: 700});
     hintL.forEach((t, j) => { o += T(PAD + 12, y + 39 + j * 13, t, {s: 10.5, c: pal.ink3}); });
     cells.forEach((c, i) => {
       const x = cx(i), ty = y + 9;
-      if (c.pills) {
-        c.pills.forEach((pl, j) => { const [f, ink] = OT[pl.o] || OT.none, tw = textW(pl.label, 11.5, 650) * 1.07 + 20;
-          o += `<rect x="${x}" y="${ty + j * 27}" width="${tw}" height="22" rx="11" style="fill:${f}"/>` + T(x + 10, ty + j * 27 + 15, pl.label, {s: 11.5, w: 650, c: ink}); });
-        return;
-      }
+      if (c.pills) { c.pills.forEach((pl, j) => { const [f, ink] = K.OT[pl.o] || K.OT.none; o += K.pill(x, ty + j * 27, pl.label, f, ink).s; }); return; }
       if (!c.lines.length) return;
-      const t = tone(cols[i].conf), sys = k === 'sys';
+      const t = K.tone(cols[i].conf), sys = k === 'sys';
       o += `<rect x="${x}" y="${ty}" width="${CW}" height="${hs[i]}" rx="9" style="fill:${sys ? pal.soft : pal.card};stroke:${sys ? pal.rule2 : t.line};stroke-width:${sys ? 1 : 1.5}${sys ? ';stroke-dasharray:3 3' : t.dash}"/>`;
       c.lines.forEach((l, j) => { o += T(x + CP, ty + CP + 12 + j * LH, l.t, {s: l.mono ? 11 : FS, f: l.mono ? pal.mono : pal.font, w: l.b ? 700 : 400, c: l.warn ? pal.tbd : l.dim ? pal.ink3 : l.mono ? pal.ink2 : pal.ink}); });
     });
     y += LHgt + 6;
   });
-  const bottom = y;
-  // ways out, legend, and the stamp that says what this picture is
-  y += 10;
-  let x = PAD;
-  o += T(x, y + 15, 'Ways out', {s: 11.5, w: 700, c: pal.ink2}); x += textW('Ways out', 11.5, 700) * 1.07 + 12;
-  const exits = [['Not selected', pal.nsSoft, pal.ns], ['Withdrawn, at any step', pal.wdSoft, pal.wd]].concat(p.steps.some(s => (s.outcomes || []).includes('waitlist')) ? [['Waitlisted', pal.accSoft, pal.accInk]] : []);
-  exits.forEach(([t, f, ink]) => { const tw = textW(t, 11.5, 650) * 1.07 + 20; o += `<rect x="${x}" y="${y}" width="${tw}" height="22" rx="11" style="fill:${f}"/>` + T(x + 10, y + 15, t, {s: 11.5, w: 650, c: ink}); x += tw + 8; });
-  x += 16;
-  const leg = [['From BiT’s documents', pal.acc, ''], ['Our guess', pal.tbdLine, ';stroke-dasharray:4 3'], ['Confirmed by BiT', pal.ok, '']];
-  leg.forEach(([t, line, dash]) => { o += `<rect x="${x}" y="${y + 4}" width="22" height="14" rx="4" style="fill:${pal.card};stroke:${line};stroke-width:1.5${dash}"/>` + T(x + 28, y + 15, t, {s: 11.5, c: pal.ink2}); x += 28 + textW(t, 11.5, 400) * 1.07 + 16; });
-  o += T(x, y + 15, 'Amber text: not known yet', {s: 11.5, c: pal.tbd});
-  y += 36;
-  const m = w.meta || {}, open = openOf(p).length;
-  const stamp = m.status === 'confirmed' ? `Confirmed by ${m.confirmedBy}${m.role ? ', ' + m.role : ''}, ${fmtDate(m.at)}` : m.wasConfirmed ? `Changed since ${m.wasConfirmed.by} confirmed it on ${fmtDate(m.wasConfirmed.at)} · not confirmed again yet` : `Not confirmed yet · ${open} open ${open === 1 ? 'item' : 'items'}`;
-  o += T(PAD, y + 4, `${stamp} · Drafts as of ${fmtDate(DATA.version)} · Drawn ${fmtDate(now())} ${fmtTime(now())}`, {s: 11.5, w: m.status === 'confirmed' ? 650 : 400, c: m.status === 'confirmed' ? pal.ok : pal.ink3});
-  y += 18 + PAD;
-  // click targets, one per column (screen only)
-  let hits = '';
-  if (opt.interactive) cols.forEach((c, i) => { hits += `<rect class="hit" x="${cx(i) - 5}" y="${top - 5}" width="${CW + 10}" height="${bottom - top + 4}" rx="10" role="button" tabindex="0" data-act="map-jump" data-sec="${c.sec}" data-id="${esc(c.stepId || '')}" aria-label="${esc(c.head)}: open in the form"/>`; });
-  const label = `Journey map for ${p.name}`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${y}"${opt.interactive ? ` style="max-width:${W}px"` : ''} viewBox="0 0 ${W} ${y}"${opt.interactive ? ` role="group" aria-label="${esc(label)}"` : ''}><title>${esc(label)}</title><rect width="${W}" height="${y}" style="fill:${pal.bg}"/>${o}${hits}</svg>`;
-  return {svg, w: W, h: y};
+  if (opt.interactive) cols.forEach((c, i) => { hits += hitRect(cx(i) - 5, top - 5, CW + 10, y - top - 2, c.sec, c.stepId, c.head); });
+  const f = svgFoot(p, pal, W, PAD, y, true);
+  return {svg: svgDoc(W, f.y, pal, o + f.o, hits, `Journey map for ${p.name}`, opt.interactive), w: W, h: f.y};
 }
 function mermaidOf(p) {
   const q = parts => '"' + [].concat(parts).map(t => String(t).replace(/"/g, '#quot;')).join('<br/>') + '"';
   const L = ['flowchart LR'], guess = [], ex = new Set();
-  const v = k => ((p.basics[k] || {}).v || '').trim();
-  const hard = p.checks.filter(c => c.effect === 'disqualifies' && (c.text || '').trim()), hasCheck = p.steps.some(s => s.kind === 'check');
-  L.push(`  A([${q([/nominat/i.test(v('entry')) ? 'Nominated' : 'Applies'].concat(v('deadline') ? ['closes ' + v('deadline')] : []))}])`);
-  if (!hasCheck && hard.length) { L.push('  A -.->|"Ruled out"| NS'); ex.add('NS'); }
+  L.push(`  A([${q([/nominat/i.test(pv(p, 'entry')) ? 'Nominated' : 'Applies'].concat(pv(p, 'deadline') ? ['closes ' + pv(p, 'deadline')] : []))}])`);
+  if (autoKnockOut(p)) { L.push('  A -.->|"Ruled out"| NS'); ex.add('NS'); }
   let prev = 'A';
   p.steps.forEach((s, i) => {
     const id = 'S' + (i + 1);
     L.push(`  ${id}[${q([`${i + 1}. ${s.name}`, stepWho(s), stepHow(s)])}]`, `  ${prev} --> ${id}`);
     (s.outcomes || []).forEach(o => { const t = {decline: 'NS', waitlist: 'WL', hold: 'HOLD'}[o]; if (t) { L.push(`  ${id} -.-> ${t}`); ex.add(t); } });
-    if (!s.ok && s.conf !== 'doc') guess.push(id);
+    if (stepConf(s) === 'guess') guess.push(id);
     prev = id;
   });
-  L.push(`  SEL([${q(['Selected'].concat(v('size') ? [v('size')] : []))}])`, `  ${prev} --> SEL`);
+  L.push(`  SEL([${q(['Selected'].concat(pv(p, 'size') ? [pv(p, 'size')] : []))}])`, `  ${prev} --> SEL`);
   if (p.after.length) L.push(`  AF[${q(['After selection'].concat(p.after.map((a, i) => `${i + 1}. ${a.text}`)))}]`, '  SEL --> AF');
   if (ex.has('NS')) L.push('  NS(("Not selected"))');
   if (ex.has('WL')) L.push('  WL(["Waitlisted"])');
   if (ex.has('HOLD')) L.push('  HOLD(["Kept for later"])');
-  L.push('  classDef guess fill:#fff3d6,stroke:#e6c27a,stroke-dasharray:5 4;', '  classDef exit fill:#fbe3e0,stroke:#b83427,color:#b83427;', '  classDef done fill:#dcf1e4,stroke:#1f7a46,color:#1f7a46;', '  class SEL done;');
+  L.push(...mmdClasses(), '  class SEL done;');
   if (guess.length) L.push(`  class ${guess.join(',')} guess;`);
   const exits = [...ex].filter(x => x !== 'WL');
   if (exits.length) L.push(`  class ${exits.join(',')} exit;`);
-  if (ex.has('WL')) L.push('  classDef side fill:#e3e9fa,stroke:#2f58c9,color:#2347a6;', '  class WL side;');
+  if (ex.has('WL')) L.push('  class WL side;');
   return L.join('\n');
 }
+const mmdClasses = () => ['  classDef guess fill:#fff3d6,stroke:#e6c27a,stroke-dasharray:5 4;', '  classDef exit fill:#fbe3e0,stroke:#b83427,color:#b83427;',
+  '  classDef side fill:#e3e9fa,stroke:#2f58c9,color:#2347a6;', '  classDef done fill:#dcf1e4,stroke:#1f7a46,color:#1f7a46;'];
+
+/* ---------------- 2. flowchart */
+function flowSVG(p, pal, opt = {}) {
+  const K = svgKit(pal), T = K.T;
+  const W = 980, PAD = 20, BW = 300, BL = PAD + 140, CX = BL + BW / 2, DW = 176, DH = 80, TIP = CX + DW / 2, TX = TIP + 44, TW = 150, NX = TX + TW + 24, NW = W - PAD - NX;
+  const hard = hardRules(p), unsure = unsureRules(p), n = p.steps.length;
+  const h = svgHead(p, pal, W, PAD, 'HOW PEOPLE GET IN · FLOWCHART');
+  let o = h.o, y = h.y + 4, hits = '', side = 0;
+  const hit = (x, yy, w, hh, sec, id, label) => { if (opt.interactive) hits += hitRect(x, yy, w, hh, sec, id, label); };
+  const down = (len, label, dash) => { o += K.arrow([[CX, y], [CX, y + len]], {dash, c: dash ? pal.tbd : pal.ink3}); if (label) o += T(CX + 10, y + len / 2 + 4, label, {s: 11, w: 650, c: dash ? pal.tbd : pal.ink3}); y += len; };
+  const oval = (t1, t2, tn, hk) => {
+    const ow = 250, l2 = t2 ? wrapT(t2.t, ow - 36, 11.5, 400) : [], oh = 30 + l2.length * 15 + (l2.length ? 4 : 0), x = CX - ow / 2;
+    o += `<rect x="${x}" y="${y}" width="${ow}" height="${oh}" rx="${Math.min(oh / 2, 24)}" style="fill:${tn.fill};stroke:${tn.line};stroke-width:1.5${tn.dash}"/>`;
+    o += T(CX, y + 21, t1, {s: 13.5, w: 700, a: 'middle', c: tn.ink === pal.accInk ? pal.ink : tn.ink});
+    l2.forEach((l, i) => { o += T(CX, y + 38 + i * 15, l, {s: 11.5, a: 'middle', c: t2.warn ? pal.tbd : pal.ink2}); });
+    if (hk) hit(x - 4, y - 4, ow + 8, oh + 8, hk.sec, '', hk.label);
+    y += oh;
+  };
+  const box = (lines, tn, hk) => {
+    const ls = lines.flatMap(l => wrapT(l.t, BW - 26, l.s || 12.5, l.b ? 700 : 400).map(t => Object.assign({}, l, {t})));
+    const lh = l => (l.s || 12.5) > 13 ? 19 : 17, bh = 16 + ls.reduce((a, l) => a + lh(l), 0);
+    o += `<rect x="${BL}" y="${y}" width="${BW}" height="${bh}" rx="10" style="fill:${pal.card};stroke:${tn.line};stroke-width:1.5${tn.dash}"/>`;
+    let ty = y + 8;
+    ls.forEach(l => { ty += lh(l); o += T(BL + 13, ty - 4, l.t, {s: l.s || 12.5, w: l.b ? 700 : 400, c: l.warn ? pal.tbd : l.dim ? pal.ink3 : pal.ink}); });
+    if (hk) hit(BL - 4, y - 4, BW + 8, bh + 8, hk.sec, hk.id, hk.label);
+    const r = {top: y, bottom: y + bh, mid: y + bh / 2}; y += bh; return r;
+  };
+  const diamond = (label, tn) => {
+    const cy = y + DH / 2;
+    o += `<polygon points="${CX},${y} ${CX + DW / 2},${cy} ${CX},${y + DH} ${CX - DW / 2},${cy}" style="fill:${tn.fill};stroke:${tn.line};stroke-width:1.5${tn.dash}"/>`;
+    label.forEach((t, i) => { o += T(CX, cy + 4 + (i - (label.length - 1) / 2) * 15, t, {s: 12, w: 700, a: 'middle', c: tn === K.tone('neutral') ? pal.ink : tn.ink}); });
+    const r = {top: y, cy, bottom: y + DH}; y += DH; return r;
+  };
+  const branches = (d, list) => {
+    if (!list.length) return 0;
+    const trunk = TIP + 22;
+    list.forEach((b, j) => {
+      const ty = d.cy + j * 34, [f, ink] = K.OT[b.kind] || K.OT.none;
+      o += K.arrow(j === 0 ? [[TIP, d.cy], [TX, d.cy]] : [[trunk, d.cy], [trunk, ty], [TX, ty]], {dash: true, c: ink});
+      if (b.edge && j === 0) o += T(TIP + 6, d.cy - 6, b.edge, {s: 11, w: 650, c: pal.ink3});
+      o += K.pill(TX, ty - 12, b.label, f, ink, {h: 24}).s;
+    });
+    return d.cy + (list.length - 1) * 34 + 14;
+  };
+  const note = (top, title, lines, hk) => {
+    top = Math.max(top, side ? side + 10 : 0);
+    const ls = lines.flatMap(l => wrapT(l.t, NW - 26, 12, 400).map(t => Object.assign({}, l, {t}))), nh = 40 + ls.length * 16;
+    o += `<rect x="${NX}" y="${top}" width="${NW}" height="${nh}" rx="10" style="fill:${pal.soft};stroke:${pal.rule2};stroke-width:1;stroke-dasharray:3 3"/>`;
+    o += T(NX + 13, top + 21, title, {s: 10.5, w: 700, c: pal.ink2});
+    ls.forEach((l, i) => { o += T(NX + 13, top + 40 + i * 16, l.t, {s: 12, c: l.warn ? pal.tbd : pal.ink}); });
+    if (hk) hit(NX - 4, top - 4, NW + 8, nh + 8, hk.sec, '', hk.label);
+    side = top + nh;
+  };
+  const ruleLines = () => hard.map(c => ({t: '• ' + c.text})).concat(unsure ? [{t: `${unsure} more ${unsure > 1 ? 'rules' : 'rule'} to confirm`, warn: true}] : []);
+  oval(/nominat/i.test(pv(p, 'entry')) ? 'Nominated' : 'Applies', pv(p, 'deadline') ? {t: 'Applications close ' + pv(p, 'deadline')} : {t: 'When applications close: not known yet', warn: true},
+    K.tone(basicsConf(p, ['entry', 'deadline'])), {sec: 'in', label: 'How people get in'});
+  let label = '', dashNext = false;
+  if (!p.steps.some(s => s.kind === 'check') && (hard.length || unsure)) {
+    down(30);
+    const d = diamond(['Passes the', 'form rules?'], K.tone(hard.length ? 'neutral' : 'unk'));
+    note(d.top, 'RULES THAT RULE SOMEONE OUT', ruleLines(), {sec: 'rules', label: 'Rules'});
+    const low = branches(d, hard.length ? [{label: 'Not selected', kind: 'decline', edge: 'No'}] : []);
+    y = Math.max(y, low + 8); label = 'Yes';
+  }
+  p.steps.forEach((s, i) => {
+    down(34, label, dashNext);
+    const lines = [{t: `${i + 1}. ${s.name}`, b: true, s: 13.5}, (s.who || []).length ? {t: stepWho(s)} : {t: 'Who does it: not known yet', warn: true},
+      s.judge === 'unknown' ? {t: 'How they decide: not known yet', warn: true} : {t: stepHow(s)}];
+    if (s.scheduled) lines.push({t: 'The applicant books a time', dim: true});
+    if (s.count) lines.push({t: `${s.count} ${s.count > 1 ? 'reviewers' : 'reviewer'} per applicant`, dim: true});
+    const bx = box(lines, K.tone(stepConf(s)), {sec: 'steps', id: s.id, label: s.name});
+    if (s.kind === 'check' && (hard.length || unsure)) note(bx.top, 'RULES THAT RULE SOMEONE OUT', ruleLines(), {sec: 'rules', label: 'Rules'});
+    down(24);
+    const outs = s.outcomes || [], chk = s.kind === 'check', last = i === n - 1;
+    const d = diamond(chk ? ['Meets the', 'basics?'] : outs.length ? ['Decision'] : ['Decision', 'not set yet'], K.tone(outs.length ? 'neutral' : 'unk'));
+    const br = [];
+    if (outs.includes('decline')) br.push({label: 'Not selected', kind: 'decline', edge: chk ? 'No' : ''});
+    if (outs.includes('waitlist')) br.push({label: 'Waitlisted', kind: 'waitlist'});
+    const low = branches(d, br);
+    if (outs.includes('hold')) {
+      const lx = BL - 30, my = (d.cy + bx.mid) / 2;
+      o += K.arrow([[CX - DW / 2, d.cy], [lx, d.cy], [lx, bx.mid], [BL, bx.mid]], {dash: true, c: pal.tbd});
+      o += T(lx - 8, my, 'Kept for', {s: 11, w: 650, c: pal.tbd, a: 'end'}) + T(lx - 8, my + 14, 'later', {s: 11, w: 650, c: pal.tbd, a: 'end'});
+    }
+    y = Math.max(y, low + 8);
+    label = outs.includes('advance') ? (last ? 'Selected' : chk ? 'Yes' : 'Moves on') : outs.length ? 'Moves on: not set' : '';
+    dashNext = !outs.includes('advance');
+  });
+  down(34, label, dashNext && p.steps.length > 0);
+  oval('Selected', pv(p, 'size') ? {t: cap(pv(p, 'size'))} : {t: 'How many: not known yet', warn: true}, K.tone(basicsConf(p, ['size', 'decider'])), {sec: 'in', label: 'Selected'});
+  if (p.after.length) {
+    down(30);
+    box([{t: 'After selection', b: true, s: 13.5}].concat(p.after.map((a, i) => ({t: `${i + 1}. ${a.text || '(blank)'}`}))), K.tone(afterConf(p)), {sec: 'after', label: 'After selection'});
+    down(30);
+    oval('Starts the program', null, K.tone('neutral'), null);
+  }
+  y = Math.max(y, side) + 6;
+  const f = svgFoot(p, pal, W, PAD, y, true);
+  return {svg: svgDoc(W, f.y, pal, o + f.o, hits, `Flowchart for ${p.name}`, opt.interactive), w: W, h: f.y};
+}
+function flowMermaid(p) {
+  const q = parts => '"' + [].concat(parts).map(t => String(t).replace(/"/g, '#quot;')).join('<br/>') + '"';
+  const L = ['flowchart TD'], guess = [], exits = [], sides = [], n = p.steps.length;
+  const link = (a, b, l, dotted) => L.push(`  ${a} ${dotted ? '-.->' : '-->'}${l ? `|${q(l)}|` : ''} ${b}`);
+  L.push(`  A([${q([/nominat/i.test(pv(p, 'entry')) ? 'Nominated' : 'Applies'].concat(pv(p, 'deadline') ? ['closes ' + pv(p, 'deadline')] : []))}])`);
+  let prev = 'A', label = '', dotted = false;
+  if (autoKnockOut(p)) { L.push(`  K{${q('Passes the form rules?')}}`); link('A', 'K'); L.push('  X0(["Not selected"])'); link('K', 'X0', 'No', true); exits.push('X0'); prev = 'K'; label = 'Yes'; }
+  p.steps.forEach((s, i) => {
+    const S = 'S' + (i + 1), D = 'D' + (i + 1), outs = s.outcomes || [], chk = s.kind === 'check', last = i === n - 1;
+    L.push(`  ${S}[${q([`${i + 1}. ${s.name}`, stepWho(s), stepHow(s)])}]`); link(prev, S, label, dotted);
+    L.push(`  ${D}{${q(chk ? 'Meets the basics?' : 'Decision')}}`); link(S, D);
+    if (outs.includes('decline')) { L.push(`  X${i + 1}(["Not selected"])`); link(D, 'X' + (i + 1), chk ? 'No' : '', true); exits.push('X' + (i + 1)); }
+    if (outs.includes('waitlist')) { L.push(`  W${i + 1}(["Waitlisted"])`); link(D, 'W' + (i + 1), '', true); sides.push('W' + (i + 1)); }
+    if (outs.includes('hold')) link(D, S, 'Kept for later', true);
+    if (stepConf(s) === 'guess') guess.push(S);
+    prev = D; label = outs.includes('advance') ? (last ? 'Selected' : chk ? 'Yes' : 'Moves on') : '?'; dotted = !outs.includes('advance');
+  });
+  L.push(`  SEL([${q(['Selected'].concat(pv(p, 'size') ? [pv(p, 'size')] : []))}])`); link(prev, 'SEL', label, dotted);
+  if (p.after.length) { L.push(`  AF[${q(['After selection'].concat(p.after.map((a, i) => `${i + 1}. ${a.text}`)))}]`, '  END(["Starts the program"])'); link('SEL', 'AF'); link('AF', 'END'); }
+  L.push(...mmdClasses(), '  class SEL done;');
+  if (guess.length) L.push(`  class ${guess.join(',')} guess;`);
+  if (exits.length) L.push(`  class ${exits.join(',')} exit;`);
+  if (sides.length) L.push(`  class ${sides.join(',')} side;`);
+  return L.join('\n');
+}
+
+/* ---------------- 3. status journey */
+const STATUS_MEANS = {Incomplete: 'Started the form, not sent yet', Submitted: 'The application is in', Screening: 'Being reviewed', Interviewing: 'In interviews',
+  'Committee Review': 'With the group that decides', Judging: 'Pitching to judges', Selected: 'Chosen for the program', Confirmed: 'Said yes, ready to start', '?': 'A new status, still to name'};
+function statusesOf(p) { return ['Incomplete', 'Submitted'].concat(statusPath(p).mids, ['Selected', 'Confirmed']); }
+const stepsInStatus = (p, st) => p.steps.map((s, i) => ({s, i})).filter(x => (KINDS[x.s.kind] || KINDS.other).status === st);
+function statusSVG(p, pal, opt = {}) {
+  const K = svgKit(pal), T = K.T, states = statusesOf(p), auto = autoKnockOut(p);
+  const PAD = 20, CW = 172, GAP = 62, row = states.length * CW + (states.length - 1) * GAP;
+  const W = Math.max(940, PAD * 2 + row), x0 = PAD + (W - PAD * 2 - row) / 2, cx = i => x0 + i * (CW + GAP);
+  const h = svgHead(p, pal, W, PAD, 'HOW PEOPLE GET IN · STATUS JOURNEY');
+  let o = h.o, y = h.y + 6, hits = '';
+  const cards = states.map(st => {
+    const steps = stepsInStatus(p, st), raw = [{t: st === '?' ? 'New status (to name)' : st, b: true, s: 14}, {t: STATUS_MEANS[st] || '', c2: true}];
+    if (st === 'Submitted' && auto) raw.push({t: 'Form answers checked against the rules', dim: true});
+    if (st === 'Selected') raw.push(pv(p, 'size') ? {t: cap(pv(p, 'size')) + ' chosen', dim: true} : {t: 'How many: not known yet', warn: true});
+    if (steps.length) { raw.push({t: 'DURING', k: true}); steps.forEach(x => raw.push({t: `${x.i + 1}. ${x.s.name}`})); }
+    if (st === 'Selected' && p.after.length) { raw.push({t: 'THEN', k: true}); p.after.forEach((a, i) => raw.push({t: `${i + 1}. ${a.text}`})); }
+    if (steps.some(x => (x.s.outcomes || []).includes('hold'))) raw.push({t: '↺ Can be kept for later', hold: true});
+    const lines = raw.flatMap(l => wrapT(l.t, CW - 24, l.s || (l.k ? 9.5 : 12), l.b || l.k ? 700 : 400).map(t => Object.assign({}, l, {t})));
+    const conf = st === '?' ? 'unk' : steps.length ? (steps.every(x => x.s.ok) ? 'ok' : steps.some(x => stepConf(x.s) === 'guess') ? 'guess' : 'doc') : 'neutral';
+    return {st, steps, lines, conf};
+  });
+  const lh = l => l.s ? 21 : l.k ? 20 : 16;
+  const CH = Math.max(...cards.map(c => 16 + c.lines.reduce((a, l) => a + lh(l), 0)));
+  cards.forEach((c, i) => {
+    const x = cx(i), tn = K.tone(c.conf);
+    o += `<rect x="${x}" y="${y}" width="${CW}" height="${CH}" rx="12" style="fill:${c.conf === 'neutral' ? pal.card : pal.card};stroke:${tn.line};stroke-width:${c.conf === 'neutral' ? 1 : 1.5}${tn.dash}"/>`;
+    o += `<rect x="${x}" y="${y}" width="${CW}" height="6" rx="3" style="fill:${c.st === 'Confirmed' ? pal.ok : c.conf === 'neutral' ? pal.rule2 : tn.line}"/>`;
+    let ty = y + 8;
+    c.lines.forEach(l => { ty += lh(l); o += T(x + 12, ty - 4, l.t, {s: l.s || (l.k ? 9.5 : 12), w: l.b || l.k ? 700 : 400, c: l.warn ? pal.tbd : l.hold ? pal.tbd : l.k ? pal.ink3 : l.c2 ? pal.ink2 : l.dim ? pal.ink3 : pal.ink}); });
+    if (i < cards.length - 1) {
+      const ay = y + 30, lab = i === 0 ? 'Submits' : cards[i + 1].st === 'Selected' ? 'Chosen' : cards[i + 1].st === 'Confirmed' ? 'Says yes' : 'Moves on';
+      o += K.arrow([[x + CW + 4, ay], [cx(i + 1) - 4, ay]]);
+      o += T(x + CW + GAP / 2, ay - 8, lab, {s: 10.5, w: 650, c: pal.ink3, a: 'middle'});
+    }
+    if (opt.interactive) {
+      const sec = c.steps.length ? 'steps' : c.st === 'Selected' || c.st === 'Confirmed' ? 'after' : c.st === 'Submitted' && auto ? 'rules' : 'in';
+      hits += hitRect(x - 4, y - 4, CW + 8, CH + 8, sec, c.steps.length ? c.steps[0].s.id : '', c.st);
+    }
+  });
+  const cardsBottom = y + CH;
+  y = cardsBottom + 36;
+  const from = kind => cards.map((c, i) => (kind === 'decline' && c.st === 'Submitted' && auto) || c.steps.some(x => (x.s.outcomes || []).includes(kind)) ? i : -1).filter(i => i >= 0);
+  const bands = [];
+  const dec = from('decline'), wl = from('waitlist');
+  if (dec.length) bands.push({label: 'Not Selected', sub: 'Turned down at the status above it', from: dec, f: pal.nsSoft, ink: pal.ns, off: wl.length ? -14 : 0});
+  if (wl.length) bands.push({label: 'Waitlisted', sub: 'Held in reserve', from: wl, f: pal.accSoft, ink: pal.accInk, off: 14});
+  bands.push({label: 'Withdrawn', sub: 'The applicant can leave from any status', from: [], f: pal.wdSoft, ink: pal.wd});
+  const BH = 36, tops = bands.map((b, j) => y + j * (BH + 10));
+  bands.forEach((b, j) => {
+    o += `<rect x="${PAD}" y="${tops[j]}" width="${W - PAD * 2}" height="${BH}" rx="10" style="fill:${b.f}"/>`;
+    o += T(PAD + 14, tops[j] + 23, b.label, {s: 13, w: 700, c: b.ink}) + T(PAD + 14 + textW(b.label, 13, 700) * 1.07 + 12, tops[j] + 23, b.sub, {s: 11.5, c: b.ink});
+  });
+  bands.forEach((b, j) => b.from.forEach(i => { const ax = cx(i) + CW / 2 + (b.off || 0); o += K.arrow([[ax, cardsBottom + 2], [ax, tops[j]]], {dash: true, c: b.ink}); }));
+  y = tops[tops.length - 1] + BH + 16;
+  if ((p.today || []).length) {
+    o += T(PAD, y + 15, 'Words your trackers use today', {s: 11.5, w: 700, c: pal.ink2});
+    let x = PAD + textW('Words your trackers use today', 11.5, 700) * 1.07 + 12;
+    p.today.forEach(t => { const pl = K.pill(0, 0, t, pal.soft, pal.ink2); if (x + pl.w > W - PAD) { x = PAD; y += 30; } o += `<rect x="${x}" y="${y}" width="${pl.w}" height="22" rx="6" style="fill:${pal.soft};stroke:${pal.rule2};stroke-width:1"/>` + T(x + 10, y + 15, t, {s: 11.5, c: pal.ink2}); x += pl.w + 6; });
+    y += 34;
+  }
+  if (opt.team) {
+    const sp = statusPath(p);
+    [`application_status: ${['Incomplete', 'Submitted'].concat(sp.mids, ['Selected', 'Confirmed']).join(' → ')}`, `side and exits: ${(sp.waitlist ? ['Waitlisted'] : []).concat(['Not Selected', 'Withdrawn']).join(', ')}`,
+      'decisions: Advance / Hold / Waitlist / Decline (not settled as of Nov 19)', 'map each tracker word above to one status in Status Mapping']
+      .forEach(t => wrapT(t, W - PAD * 2, 11, 400, MONO).forEach(l => { o += T(PAD, y + 12, l, {s: 11, f: pal.mono, c: pal.ink2}); y += 16; }));
+    y += 6;
+  }
+  const f = svgFoot(p, pal, W, PAD, y - 10, false);
+  return {svg: svgDoc(W, f.y, pal, o + f.o, hits, `Status journey for ${p.name}`, opt.interactive), w: W, h: f.y};
+}
+function statusMermaid(p) {
+  const states = statusesOf(p), sid = s => s === '?' ? 'NewStatus' : s.replace(/[^A-Za-z]/g, ''), auto = autoKnockOut(p);
+  const L = ['stateDiagram-v2', '  direction LR'];
+  states.forEach(s => { if (sid(s) !== s) L.push(`  state "${s === '?' ? 'New status (to name)' : s}" as ${sid(s)}`); });
+  L.push('  state "Not Selected" as NotSelected', '  [*] --> Incomplete');
+  states.forEach((s, i) => { if (i < states.length - 1) { const nx = states[i + 1]; L.push(`  ${sid(s)} --> ${sid(nx)}: ${i === 0 ? 'submits' : nx === 'Selected' ? 'chosen' : nx === 'Confirmed' ? 'says yes' : 'moves on'}`); } });
+  states.forEach(s => {
+    const steps = stepsInStatus(p, s), has = k => steps.some(x => (x.s.outcomes || []).includes(k));
+    if (has('decline') || (s === 'Submitted' && auto)) L.push(`  ${sid(s)} --> NotSelected`);
+    if (has('waitlist')) L.push(`  ${sid(s)} --> Waitlisted`);
+    if (has('hold')) L.push(`  ${sid(s)} --> ${sid(s)}: kept for later`);
+  });
+  L.push('  Confirmed --> [*]', '  note right of Confirmed: Withdrawn is possible from any status');
+  return L.join('\n');
+}
+
+/* ---------------- the view that shows them */
+const DIAGRAMS = {
+  map: {tab: 'Journey map', file: 'journey-map', about: 'Each phase from left to right: what the applicant does, who at BiT decides and how, and what can happen next.', svg: mapSVG, mmd: mermaidOf},
+  flow: {tab: 'Flowchart', file: 'flowchart', about: 'Every step and decision point from top to bottom, and where each branch goes.', svg: flowSVG, mmd: flowMermaid},
+  status: {tab: 'Status journey', file: 'status-journey', about: 'What the application’s status says at each point, which steps happen in it, and every way out.', svg: statusSVG, mmd: statusMermaid}
+};
+const diagramsOf = p => ({journeyMap: mermaidOf(p), flowchart: flowMermaid(p), statusJourney: statusMermaid(p)});
 function readinessOf(p) {
-  const mb = Object.keys(BASICS).filter(k => !BASICS[k].optional && !((p.basics[k] || {}).v || '').trim()).length;
+  const mb = Object.keys(BASICS).filter(k => !BASICS[k].optional && !pv(p, k)).length;
   const sg = p.steps.filter(s => s.judge === 'unknown' || !(s.who || []).length || !(s.outcomes || []).length).length;
-  const rg = p.checks.filter(c => c.effect === 'unknown').length;
-  const qo = p.questions.filter(q => !(q.answer || '').trim()).length;
+  const rg = unsureRules(p), qo = p.questions.filter(q => !(q.answer || '').trim()).length;
   const items = [
     {sec: 'in', ok: !mb, t: mb ? `Getting in: ${mb} ${mb > 1 ? 'answers' : 'answer'} missing` : 'Getting in: all answered'},
     {sec: 'steps', ok: p.steps.length > 0 && !sg, t: !p.steps.length ? 'No steps yet' : sg ? `Steps: ${sg} missing who, how or what happens next` : `Steps: all ${p.steps.length} complete`},
@@ -1167,27 +1402,27 @@ function readinessOf(p) {
   ];
   return {items, ready: items.filter(i => !i.soft).every(i => i.ok)};
 }
-function mapViewHTML() {
-  const w = cur(), p = w.p, r = readinessOf(p), m = w.meta || {};
-  const svg = mapSVG(p, MAP_PAL.screen, {interactive: true, team: ui.team}).svg;
-  const head = m.status === 'confirmed' ? `Confirmed by ${esc(m.confirmedBy)} on ${esc(fmtDate(m.at))}. This is the journey they agreed to.`
-    : r.ready ? 'Everything is filled in. Walk BiT through the map from left to right, then confirm.'
-    : 'Not everything is filled in yet. Gaps show in amber. Click any column to fix it in the form.';
+function diagramViewHTML(kind) {
+  const D = DIAGRAMS[kind], w = cur(), p = w.p, r = readinessOf(p), m = w.meta || {};
+  const svg = D.svg(p, MAP_PAL.screen, {interactive: true, team: ui.team}).svg;
+  const head = m.status === 'confirmed' ? `Confirmed by ${esc(m.confirmedBy)} on ${esc(fmtDate(m.at))}. This is what they agreed to.`
+    : r.ready ? 'Everything is filled in. Walk BiT through it, then confirm.'
+    : 'Not everything is filled in yet. Gaps show in amber. Click any part to fix it in the form.';
   const canSave = !window.claude || !!S.downloads;
-  return `<section class="mapview" aria-label="Journey map">
-    <div class="mvhead"><div class="fhead" style="padding:0"><p class="k">Journey map · drawn from the answers</p><p style="font-size:15px;color:var(--sh-ink)">${head}</p></div>
+  return `<section class="mapview" aria-label="${esc(D.tab)}">
+    <div class="mvhead"><div class="fhead" style="padding:0"><p class="k">${esc(D.tab)} · drawn from the answers</p><p style="font-size:15px;color:var(--sh-ink)">${head}</p><p style="font-size:13px">${esc(D.about)}</p></div>
       <div class="ready">${r.items.map(i => `<button type="button" class="rchip ${i.ok ? 'ok' : i.soft ? 'soft' : ''}" data-act="map-jump" data-sec="${i.sec}" data-id="">${i.ok ? '✓ ' : ''}${esc(i.t)}</button>`).join('')}</div></div>
-    <div class="mapbox" tabindex="0" aria-label="Journey map. Scroll sideways on small screens.">${svg}</div>
+    <div class="mapbox" tabindex="0" aria-label="${esc(D.tab)}. Scroll sideways on small screens.">${svg}</div>
     <div class="mvfoot"><div class="row">
       <button type="button" class="btn pri" data-act="map-confirm">${m.status === 'confirmed' ? 'Back to Confirm' : 'Looks right: go to Confirm'}</button>
       <button type="button" class="btn" data-act="view" data-v="form">Back to the form</button>
       ${canSave ? '<button type="button" class="btn" data-act="map-png">Download PNG</button><button type="button" class="btn" data-act="map-svg">Download SVG</button>' : ''}
       <button type="button" class="btn" data-act="map-mmd">Copy as Mermaid</button></div>
-      <p class="status">The map redraws whenever an answer changes. Each confirmation saves the answers behind it, so the map BiT agreed to can always be drawn again.</p></div>
+      <p class="status">These redraw whenever an answer changes. Each confirmation saves the answers behind them, plus all three as Mermaid, so what BiT agreed to can always be drawn again.</p></div>
   </section>`;
 }
-async function mapPng(p) {
-  const m = mapSVG(p, MAP_PAL.file, {team: ui.team});
+async function diagramPng(p, D) {
+  const m = D.svg(p, MAP_PAL.file, {team: ui.team});
   const img = new Image();
   await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('image')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(m.svg); });
   const k = 2, c = document.createElement('canvas'); c.width = m.w * k; c.height = m.h * k;
@@ -1205,7 +1440,7 @@ async function saveFile(name, data) {
   const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
-const mapFile = (p, ext) => `${p.id}-journey-map-${new Date().toISOString().slice(0, 10)}.${ext}`;
+const dgFile = (p, D, ext) => `${p.id}-${D.file}-${new Date().toISOString().slice(0, 10)}.${ext}`;
 
 /* ---------------- portfolio (quick checks) */
 function portfolioForm() {
@@ -1226,11 +1461,11 @@ function portfolioPic() {
 }
 
 /* ================================================================== actions */
-function hashFor(id, view) { return '#' + id + (view === 'map' && id !== PORTFOLIO ? '/map' : ''); }
+function hashFor(id, view) { return '#' + id + (DIAGRAMS[view] && id !== PORTFOLIO ? '/' + view : ''); }
 function setHash() { try { const h = hashFor(ui.pid, ui.view); if (location.hash !== h) history.replaceState(null, '', h); } catch (e) {} }
 function go(id, view) {
   if (!id) return;
-  ui.pid = id; ui.view = view === 'map' ? 'map' : 'form'; ui.sec = 'in'; ui.step = null; ui.menu = false; ui.arm = null; ui.ai = {state: 'idle', note: '', proposal: null, err: ''};
+  ui.pid = id; ui.view = DIAGRAMS[view] ? view : 'form'; ui.sec = 'in'; ui.step = null; ui.menu = false; ui.arm = null; ui.ai = {state: 'idle', note: '', proposal: null, err: ''};
   setHash(); render(); window.scrollTo(0, 0);
 }
 function toForm(sec, stepId) {
@@ -1273,12 +1508,12 @@ const ACT = {
   'after-del'(t) { const w = cur(), id = t.dataset.id; if (ui.arm !== 'a' + id) { ui.arm = 'a' + id; renderApp(); return; } w.p.after = w.p.after.filter(a => a.id !== id); ui.arm = null; markDirty(w.p.id); renderApp(); },
   tri(t) { const g = t.dataset.g, id = t.dataset.id; TRI[g][id] = TRI[g][id] === t.dataset.v ? '' : t.dataset.v; markDirty(PORTFOLIO); renderBar(); renderApp(); },
   confirm() { doConfirm(); },
-  view(t) { ui.view = t.dataset.v === 'map' ? 'map' : 'form'; ui.menu = false; setHash(); renderApp(); window.scrollTo(0, 0); },
+  view(t) { ui.view = DIAGRAMS[t.dataset.v] ? t.dataset.v : 'form'; ui.menu = false; setHash(); renderApp(); window.scrollTo(0, 0); },
   'map-jump'(t) { toForm(t.dataset.sec, t.dataset.id || null); },
   'map-confirm'() { toForm('confirm'); },
-  async 'map-png'() { const p = cur().p; try { await saveFile(mapFile(p, 'png'), await mapPng(p)); } catch (e) { toast('Couldn’t make the image here. Try Download SVG.'); } },
-  'map-svg'() { const p = cur().p; saveFile(mapFile(p, 'svg'), new Blob([mapSVG(p, MAP_PAL.file, {team: ui.team}).svg], {type: 'image/svg+xml'})); },
-  'map-mmd'() { copyText(mermaidOf(cur().p), 'Mermaid copied. Paste it into Confluence, GitHub or any Mermaid editor.'); },
+  async 'map-png'() { const p = cur().p, D = DIAGRAMS[ui.view] || DIAGRAMS.map; try { await saveFile(dgFile(p, D, 'png'), await diagramPng(p, D)); } catch (e) { toast('Couldn’t make the image here. Try Download SVG.'); } },
+  'map-svg'() { const p = cur().p, D = DIAGRAMS[ui.view] || DIAGRAMS.map; saveFile(dgFile(p, D, 'svg'), new Blob([D.svg(p, MAP_PAL.file, {team: ui.team}).svg], {type: 'image/svg+xml'})); },
+  'map-mmd'() { const D = DIAGRAMS[ui.view] || DIAGRAMS.map; copyText(D.mmd(cur().p), 'Mermaid copied. Paste it into Confluence, GitHub or any Mermaid editor.'); },
   recheck() { recheck(); },
   'copy-json'() { copyText(JSON.stringify(modelOf(cur().p), null, 2), 'JSON copied'); },
   'copy-md'() { copyText(markdownOf(cur().p), 'Markdown copied'); },
@@ -1301,7 +1536,7 @@ async function doConfirm() {
   const p = w.p;
   const payload = {kind: 'confirmed', at, programId: p.id, programName: p.name, confirmedBy: name, role, draftVersion: DATA.version,
     summary: sentencePlain(p) + '\n' + p.steps.map((s, i) => `${i + 1}. ${stepLine(s, i, p.steps.length)}`).join('\n'),
-    changes: changesOf(p), open: openOf(p), answers: answersOf(p), profile: p, meta: w.meta, model: modelOf(p), journeyMermaid: mermaidOf(p)};
+    changes: changesOf(p), open: openOf(p), answers: answersOf(p), profile: p, meta: w.meta, model: modelOf(p), diagrams: diagramsOf(p)};
   LS.set(KEY + 'prog:' + p.id, {p, meta: w.meta, synced: false});
   st.textContent = 'Saving…'; st.className = 'status';
   const q = Q[p.id]; if (q && q.timer) { clearTimeout(q.timer); q.timer = null; }
@@ -1359,7 +1594,7 @@ function bind(e, live) {
 }
 document.addEventListener('input', e => bind(e, true));
 document.addEventListener('change', e => bind(e, false));
-function parseHash() { const [id, v] = location.hash.slice(1).split('/'); return {id, view: v === 'map' ? 'map' : 'form'}; }
+function parseHash() { const [id, v] = location.hash.slice(1).split('/'); return {id, view: DIAGRAMS[v] ? v : 'form'}; }
 window.addEventListener('hashchange', () => {
   const h = parseHash(); if (!DATA || !h.id || !(h.id === PORTFOLIO || draftOf(h.id))) return;
   if (h.id !== ui.pid) go(h.id, h.view); else if (h.view !== ui.view) { ui.view = h.view; renderApp(); }
