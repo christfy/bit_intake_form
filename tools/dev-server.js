@@ -9,24 +9,42 @@ process.env.SHEET_SECRET = 'dev-secret';
 if (!process.env.NO_SHEET) process.env.SHEET_WEBHOOK_URL = `http://localhost:${PORT}/mock-sheet/exec`;
 
 /* ---------- fake Google Sheets + Apps Script runtime ---------- */
-const rows = [];
-const fakeSheet = {
-  appendRow(row) {
-    rows.push(row.map(v => {
-      if (typeof v !== 'string') return v;
-      if (v.length > 50000) throw new Error('Your input contains more than the maximum of 50000 characters in a single cell.');
-      if (v.startsWith("'")) return v.slice(1);
-      if (/^[=+\-@]/.test(v)) return '#FORMULA ' + v;
-      if (v.trim() !== '' && !isNaN(Number(v))) return Number(v);
-      return v;
-    }));
-  },
-  getDataRange() { return {getValues: () => rows.map(r => r.slice())}; },
-  setFrozenRows() {}, getRange() { return {setFontWeight() {}}; }, setColumnWidths() {}
+// Cells behave like Sheets: text that looks like a number becomes a number, a leading ' keeps text literal,
+// = + - @ would run as a formula, and a cell over 50,000 characters is refused.
+const cell = v => {
+  if (typeof v !== 'string') return v;
+  if (v.length > 50000) throw new Error('Your input contains more than the maximum of 50000 characters in a single cell.');
+  if (v.startsWith("'")) return v.slice(1);
+  if (/^[=+\-@]/.test(v)) return '#FORMULA ' + v;
+  if (v.trim() !== '' && !isNaN(Number(v))) return Number(v);
+  return v;
 };
-let created = false;
+const sheets = {};
+function makeSheet(name) {
+  const rows = [];
+  const width = () => rows.reduce((m, r) => Math.max(m, r.length), 0);
+  return sheets[name] = {
+    rows,
+    appendRow(row) { rows.push(row.map(cell)); },
+    getLastRow() { return rows.length; },
+    getLastColumn() { return width(); },
+    getDataRange() { const w = width(); return {getValues: () => rows.map(r => { const c = r.slice(); while (c.length < w) c.push(''); return c; })}; },
+    getRange(r, c, nr = 1, nc = 1) {
+      return {
+        setFontWeight() { return this; },
+        getValues() { const out = []; for (let i = 0; i < nr; i++) { const row = rows[r - 1 + i] || []; const o = []; for (let j = 0; j < nc; j++) o.push(row[c - 1 + j] ?? ''); out.push(o); } return out; },
+        setValues(vals) {
+          if (vals.length !== nr || vals.some(v => v.length !== nc)) throw new Error('The number of columns in the data does not match the number of columns in the range.');
+          vals.forEach((v, i) => { const row = rows[r - 1 + i] = rows[r - 1 + i] || []; v.forEach((x, j) => { row[c - 1 + j] = cell(x); }); });
+          return this;
+        }
+      };
+    },
+    setFrozenRows() {}, setColumnWidths() {}
+  };
+}
 const sandbox = {
-  SpreadsheetApp: {getActiveSpreadsheet: () => ({getSheetByName: () => created ? fakeSheet : null, insertSheet: () => { created = true; return fakeSheet; }})},
+  SpreadsheetApp: {getActiveSpreadsheet: () => ({getSheetByName: n => sheets[n] || null, insertSheet: n => makeSheet(n)})},
   ContentService: {createTextOutput: s => ({s, setMimeType() { return this; }}), MimeType: {JSON: 'json'}},
   LockService: {getScriptLock: () => ({waitLock() {}, releaseLock() {}})},
   JSON, String, Date
@@ -58,7 +76,7 @@ http.createServer((req, res) => {
       }
       if (u.pathname === '/mock-sheet/result') { res.setHeader('Content-Type', 'application/json'); return res.end(results.get(u.query.id) || '{}'); }
       if (u.pathname === '/mock-sheet/exec' && req.method === 'GET') { const out = sandbox.doGet({parameter: u.query}); res.setHeader('Content-Type', 'application/json'); return res.end(out.s); }
-      if (u.pathname === '/mock-sheet/rows') return res.json(rows);
+      if (u.pathname === '/mock-sheet/rows') return res.json(Object.fromEntries(Object.entries(sheets).map(([k, s]) => [k, s.rows])));
       if (u.pathname.startsWith('/api/')) {
         const name = u.pathname.slice(5).replace(/[^a-z]/g, '');
         const file = path.join(ROOT, 'api', name + '.js');

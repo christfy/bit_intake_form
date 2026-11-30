@@ -1,6 +1,6 @@
 # BiT Intake & Review check-in
 
-A page Richard uses with Build in Tulsa staff to confirm, program by program, how people get picked: how they get in, the review steps, what rules someone out, and what happens after selection. Each confirmation lands in a Google Sheet, ready to turn into the data dictionaries.
+A page Richard uses with Build in Tulsa staff to confirm, program by program, how people get picked: how they get in, the review steps, what rules someone out, and what happens after selection. It follows Gabe's Workflow Intake Form: the form on the left, the picture BiT sees on the right, updating as you type. Everything autosaves to a Google Sheet, and each confirmation is logged there, ready to turn into the data dictionaries.
 
 ## What's in the folder
 
@@ -14,7 +14,8 @@ A page Richard uses with Build in Tulsa staff to confirm, program by program, ho
 | `google-apps-script/Code.gs` | The script that writes to the Google Sheet. |
 | `tools/build_programs.py` | Source of the drafts. Edit this, then run it to rebuild `data/programs.json`. |
 | `tools/dev-server.js` | Local test server with a fake sheet that runs the real `Code.gs`. |
-| `tools/build-preview.js` | Builds a one-file offline preview with the drafts embedded. |
+| `tools/build-preview.js` | Builds the one-file version with the drafts embedded: `dist/bit-intake-review-offline.html` (opens from disk, saves in that browser) or, with `--artifact`, `dist/bit-intake-review.html` for a Claude artifact. |
+| `dist/` | Built files. Not deployed. |
 
 ## Deploy (about 15 minutes)
 
@@ -41,8 +42,8 @@ A page Richard uses with Build in Tulsa staff to confirm, program by program, ho
 
 ### 3. Check it
 
-Open the Vercel URL, enter the passcode, open any program and press **Save progress**. A row should appear in the sheet's **Responses** tab. Delete that test row.
-If the home page says "Saving to: This device (sheet not connected)", one of the two sheet variables is missing or wrong.
+Open the Vercel URL, enter the passcode, and change any answer. Within a couple of seconds the top bar should say **Saved to team sheet**, and the program appears in the sheet's **Working copy** tab. Change the answer back. (The row stays; that's fine. Delete it if you want a clean sheet, and the page falls back to the draft.)
+If the bar says **Saved on this device (sheet not connected)**, one of the two sheet variables is missing or wrong.
 
 ## Running it locally
 
@@ -59,14 +60,28 @@ Edit `tools/build_programs.py`, run `python3 tools/build_programs.py`, and redep
 
 ## How the page behaves
 
-- **Solid underline** means BiT's own documents say it. **Dashed** is our guess. **"?"** means nothing was written down. Green check means someone confirmed it.
-- **Session notes** (top right) shows Richard what to ask at each part. **Team view** shows the model terms: stage types, the status roll-up, rubrics, workflow pattern and flags. Keep both off while sharing the screen, unless notes help.
-- Edits are kept in the browser as you go, and **Save progress** or **Confirm** sends them to the sheet. A different laptop sees the latest saved version.
+- **One program at a time.** The dropdown at the top lists all 12 programs with a dot for each (grey draft, amber in progress, green confirmed), plus **Other forms and programs** for the quick checks. The arrows go to the previous and next program. Each program has its own link (`/#build-up`).
+- **Two panes, like Gabe's form.** The left side is the form, six sections, one open at a time: Getting in, Steps, What rules someone out, After someone is picked, Open questions, Confirm. The right side is **What BiT sees**: the sentence, the steps as cards, the ways out, the hard no's. Click a phrase or a step card on the right to jump to its field on the left. On a phone the picture comes first.
+- **Solid underline** means BiT's own documents say it. **Dashed** is our guess. **Amber pill** means nothing was written down. Green means someone confirmed it.
+- **Session notes** (top right) shows Richard what to ask in each section. **Team view** shows the model terms: stage types, the status roll-up, rubrics, workflow pattern, flags, and the copy buttons. Keep both off while sharing the screen, unless notes help.
+- **Autosave.** Every change goes to the sheet about a second after you stop typing; the top bar shows when it last saved. The browser keeps a copy too, so a dropped connection or closed tab loses nothing: the page sends it the next time it opens. A different laptop sees the latest saved version.
+- **Confirm** marks the program confirmed and logs a row in **Responses** with the name, the changes from our draft, what's still open, and the full JSON. Editing a confirmed program marks it "Changed since confirmed" until someone confirms again.
 - The passcode is shared. Change `ACCESS_CODE` in Vercel to rotate it.
+
+## The sheet
+
+| Tab | What it holds |
+| --- | --- |
+| **Working copy** | One row per program (plus `_triage` for the quick checks), overwritten on every autosave. Status, last saved, the summary sentence, changes from our draft, what's still open, and the JSON. This is what the page loads. |
+| **Responses** | One row per confirmation, never overwritten. The record of what BiT agreed to. |
+
+## The Claude artifact version
+
+The same page also runs as a Claude artifact (`node tools/build-preview.js --artifact`, then publish `dist/bit-intake-review.html` with the `db`, `user` and `sample` capabilities). There it saves to the artifact's shared storage instead of the sheet, shows who saved each program last, updates live when someone else edits, and adds a **Describe what's different** box: type a change in plain words and Claude drafts the edits for you to apply or discard. People with view-only access see the page but can't change it.
 
 ## Turning confirmations into data dictionaries
 
-Every row's JSON payload carries `model`, a program's intake and review mapped onto the W.E. Build model: the Program Workflow row, the workflow and its stages (stage type, status shown, rubric type and criteria, reviewers, decisions), the knock-out rules, the application status path, post-selection steps for the participation phase, and the answered questions. The same JSON is in Team view under **Copy data dictionary JSON**.
+Every **Responses** row's JSON payload carries `model`, a program's intake and review mapped onto the W.E. Build model: the Program Workflow row, the workflow and its stages (stage type, status shown, rubric type and criteria, reviewers, decisions), the knock-out rules, the application status path, post-selection steps for the participation phase, and the answered questions. The same JSON is in Team view under **Copy data dictionary JSON**.
 
 ## Conventions this build uses (change in `public/index.html`, the `KINDS`, `JUDGE` and `OUT` lists)
 

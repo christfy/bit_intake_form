@@ -1,8 +1,8 @@
-// POST /api/submit: a confirmation, saved progress, or the quick-check answers. Forwards to the team sheet.
+// POST /api/submit: an autosave, a confirmation, or the quick-check answers. Forwards to the team sheet.
 const data = require('../data/programs.json');
 const {codeOk, sheet, readBody} = require('./_lib');
 
-const KINDS = new Set(['confirmed', 'progress', 'triage']);
+const KINDS = new Set(['autosave', 'confirmed', 'progress', 'triage']);
 const IDS = new Set(data.programs.map(p => p.id));
 const MAX = 200 * 1024;
 
