@@ -1,8 +1,9 @@
-// Builds a single self-contained preview page (drafts embedded, nothing sent anywhere)
-// for a private Claude artifact or for opening straight from disk. Also refreshes public/guide.html from guide/.
+// Builds a single self-contained preview of the check-in (drafts embedded, nothing sent anywhere)
+// for a private Claude artifact or for opening straight from disk. Also refreshes the two guides beside their pages:
+// guide/bit-checkin-guide.html -> public/checkin/guide.html, guide/bit-setup-guide.html -> public/setup/guide.html.
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-let html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+let html = fs.readFileSync(path.join(ROOT, 'public', 'checkin', 'index.html'), 'utf8');
 const data = fs.readFileSync(path.join(ROOT, 'data', 'programs.json'), 'utf8');
 const seed = `<script id="seed" type="application/json">${JSON.stringify(JSON.parse(data)).replace(/</g, '\\u003c')}</script>\n`;
 const i = html.indexOf('<script>\n(() => {');
@@ -24,9 +25,16 @@ fs.mkdirSync(path.dirname(out), {recursive: true});
 fs.writeFileSync(out, html);
 console.log('wrote', out, (html.length / 1024).toFixed(1) + 'KB');
 
-// The guide lives in guide/ as an artifact page (no skeleton). Vercel serves a copy at /guide.html, which needs its own.
-const guide = fs.readFileSync(path.join(ROOT, 'guide', 'bit-checkin-guide.html'), 'utf8');
-const page = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n' +
+// The guides live in guide/ as artifact pages (no skeleton). Vercel serves a copy beside each page, which needs its own.
+const wrap = guide => '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n' +
   guide.replace(/(<\/style>)/, '$1\n</head>\n<body>') + '\n</body>\n</html>\n';
-fs.writeFileSync(path.join(ROOT, 'public', 'guide.html'), page);
-console.log('wrote', path.join(ROOT, 'public', 'guide.html'));
+[['bit-checkin-guide.html', ['checkin', 'guide.html']], ['bit-setup-guide.html', ['setup', 'guide.html']]].forEach(([src, dest]) => {
+  const from = path.join(ROOT, 'guide', src);
+  if (!fs.existsSync(from)) return;
+  const to = path.join(ROOT, 'public', ...dest);
+  fs.writeFileSync(to, wrap(fs.readFileSync(from, 'utf8')));
+  console.log('wrote', to);
+});
+// The old address of the check-in guide, from before the home page
+fs.writeFileSync(path.join(ROOT, 'public', 'guide.html'), '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>BiT Check-in Guide</title>\n<meta http-equiv="refresh" content="0; url=/checkin/guide.html">\n<meta name="robots" content="noindex,nofollow">\n</head>\n<body>\n<p>The guide moved to <a href="/checkin/guide.html">/checkin/guide.html</a>.</p>\n</body>\n</html>\n');
+console.log('wrote', path.join(ROOT, 'public', 'guide.html'), '(redirect)');

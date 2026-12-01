@@ -77,7 +77,7 @@ a{color:var(--sh-accent-ink)}
 .head{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--sh-head);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--sh-rule)}
 .head[hidden]{display:none}
 .in1{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-block:10px 8px;max-width:1720px;margin:0 auto}
-.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand{display:flex;flex-direction:column;line-height:1.15;text-decoration:none;color:inherit;border-radius:6px}
 .brand b{font-family:var(--sh-f-display);font-weight:780;font-stretch:86%;font-size:17px}
 .brand span{font-size:11px;color:var(--sh-ink-3);letter-spacing:.05em;text-transform:uppercase}
 .phase{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sh-accent-ink);background:var(--sh-accent-soft);border-radius:999px;padding:3px 10px}
@@ -99,6 +99,7 @@ a{color:var(--sh-accent-ink)}
 .tools{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
 .tg{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--sh-rule-2);background:var(--sh-sheet);font-size:12.5px;font-weight:600;color:var(--sh-ink-2);text-decoration:none;cursor:pointer;min-height:34px}
 .tg:hover{border-color:var(--sh-ink-3)}
+.tg.gd{border-color:var(--sh-accent);color:var(--sh-accent-ink)}
 .levels{display:flex;flex-wrap:wrap;gap:6px;max-width:1720px;margin:0 auto;padding-bottom:10px}
 .lvl{display:flex;align-items:center;gap:8px;border:1px solid var(--sh-rule);background:var(--sh-sheet);border-radius:10px;padding:5px 12px 5px 6px;cursor:pointer;text-align:left;min-height:40px;flex:none}
 .lvl:hover{border-color:var(--sh-ink-3)}
@@ -159,6 +160,7 @@ a{color:var(--sh-accent-ink)}
 .more:hover{filter:brightness(.97)}
 .more svg{width:14px;height:14px;transform:rotate(90deg)}
 .kids{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px 16px;padding-left:16px;border-left:2px solid var(--sh-accent-line)}
+@media (max-width:640px){.kids{margin-left:4px;padding-left:8px}.fld{padding:8px}.crit{padding:4px 6px}.cr{grid-template-columns:24px minmax(0,1fr) 104px}}
 .mini{border:1px solid var(--sh-rule-2);background:var(--sh-sheet);border-radius:7px;min-width:32px;height:32px;font-size:12.5px;cursor:pointer;color:var(--sh-ink-2);padding:0 8px}
 .mini:disabled{opacity:.4;cursor:default}
 .mini.warn{color:var(--sh-ns)}
@@ -206,16 +208,34 @@ a{color:var(--sh-accent-ink)}
 .abtn:disabled{opacity:.5;cursor:default}
 .arow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .crit{background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;overflow-x:auto}
-.ch,.cr{display:grid;grid-template-columns:34px minmax(170px,1.4fr) minmax(150px,1.1fr) 62px auto;gap:6px;align-items:center;min-width:660px}
+/* every row is its own grid, so every column has a set width: header and rows line up */
+.ch,.cr{display:grid;grid-template-columns:46px minmax(170px,1.4fr) minmax(150px,1.1fr) 72px 236px;gap:6px;align-items:center;min-width:720px}
+.cr .ctl{margin-left:0;flex-wrap:nowrap}
+.cw{display:flex;align-items:center;gap:6px;min-width:0}
+.cwl{display:none;font-size:11.5px;font-weight:650;color:var(--sh-ink-3)}
+
 .ch{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sh-ink-3);padding:3px 0}
 .cr{padding:5px 0;border-top:1px solid var(--sh-rule-3);scroll-margin-top:calc(var(--head-h) + 16px)}
 .cr.ok{background:var(--sh-ok-bg)} .cr.no{background:var(--sh-ns-bg)} .cr.sel{box-shadow:inset 0 0 0 2px var(--sh-accent)}
 .co{font-family:var(--sh-f-mono);font-size:12px;color:var(--sh-ink-3);text-align:center}
 .cr .in{padding:5px 7px;font-size:12.5px;width:100%}
 .cr .cnote,.cr .cmt{grid-column:1/-1}
-.cnote{font-size:11.5px;color:var(--sh-tbd);padding-left:40px}
-.cr .cmt{padding:0 4px 4px 40px}
-
+.cnote{font-size:11.5px;color:var(--sh-tbd);padding-left:52px}
+.cr .cmt{padding:0 4px 4px 52px}
+/* in a narrow pane (the usual case, nested under its stage) each criterion takes three lines instead of scrolling sideways */
+.crit{container-type:inline-size}
+@container (max-width:719px){
+  .ch{display:none}
+  .ch,.cr{min-width:0}
+  .cr{grid-template-columns:30px minmax(0,1fr) 118px;grid-template-areas:"o n n" "o m w" "o c c";row-gap:6px;padding:8px 0}
+  .cr .co{grid-area:o;align-self:start;padding-top:9px}
+  .cr .cn{grid-area:n;font-weight:600}
+  .cr .cm{grid-area:m}
+  .cr .cw{grid-area:w}
+  .cr .cwl{display:inline}
+  .cr .ctl{grid-area:c;flex-wrap:wrap}
+  .cr .cnote,.cr .cmt{grid-column:2/-1;padding-left:0}
+}
 /* search dropdown */
 .combo{position:relative;display:flex;flex:1 1 220px;min-width:0}
 .combo .in{padding-right:36px;width:100%}
@@ -228,6 +248,7 @@ a{color:var(--sh-accent-ink)}
 .cbo.cur{font-weight:700}
 .cbo.add{color:var(--sh-accent-ink);font-weight:650;border-top:1px dashed var(--sh-rule-2);margin-top:2px}
 .cb-empty{padding:8px 9px;font-size:12.5px;color:var(--sh-ink-3)}
+.cb-hint{border-top:1px dashed var(--sh-rule-2);margin-top:2px;font-size:12px}
 
 /* the final answer */
 .final{background:var(--sh-sheet);border:1.5px solid var(--sh-accent);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:14px;scroll-margin-top:calc(var(--head-h) + 16px)}
@@ -569,7 +590,8 @@ function statusOf(pid) {
   return Object.keys(ANS).some(k => keys.includes(k.split('|')[0]) && (ANS[k].v || ANS[k].c)) ? 'progress' : 'draft';
 }
 const STATUS_WORD = {confirmed: 'Confirmed', declined: 'Not yet', progress: 'In progress', draft: 'Not started'};
-const toolsHTML = () => `<a class="tg" href="/#${esc(ui.pid)}" target="_blank" rel="noopener" data-tip="Open the check-in form for this program in a new tab, to compare the two.">Compare: check-in form ↗</a>
+const toolsHTML = () => `<a class="tg gd" href="/setup/guide.html" target="_blank" rel="noopener" data-tip="How program setup works, with pictures. Opens in a new tab.">Guide ↗</a>
+  <a class="tg" href="/checkin/#${esc(ui.pid)}" target="_blank" rel="noopener" data-tip="Open the check-in form for this program in a new tab, to compare the two.">Compare: check-in form ↗</a>
   <button type="button" class="tg" data-act="copy-json" data-tip="Copy this program’s whole setup as JSON: each tab’s rows, BiT’s answers and the flowchart. For the data dictionary.">Copy setup as JSON</button>`;
 function renderBar() {
   const p = programOf(ui.pid) || {name: ''}, show = SEED.showcase;
@@ -577,7 +599,7 @@ function renderBar() {
   const others = CFG.programs.filter(q => q.id !== show);
   $('#head').hidden = false;
   $('#bar').innerHTML = `<div class="in1">
-    <div class="brand"><b>Program setup</b><span>Build in Tulsa</span></div>
+    <a class="brand" href="/" aria-label="Home: pick a version" data-tip="Home: pick the check-in form or program setup."><b>Program setup</b><span>Build in Tulsa</span></a>
     <span class="phase" data-tip="This page covers the Intake & Review phase. The other phases stay on the check-in form until their data models exist.">${esc(SEED.phase)}</span>
     <div class="picker">
       <button type="button" class="pick" data-act="menu" aria-haspopup="listbox" aria-expanded="${ui.menu}" data-tip="Switch program. W.E. Build is filled in from the handbook; the others are drafts from the check-in."><span class="dot ${statusOf(ui.pid)}"></span>${esc(p.name)}<small>▾</small></button>
@@ -745,7 +767,7 @@ function workflowHTML(wf, pid, firstStageMine) {
         `<button type="button" class="mini" data-act="move" data-k="${esc(x.id)}" data-v="1" aria-label="Move this stage later" data-tip="Move this stage one place later."${i === st.length - 1 ? ' disabled' : ''}>↓</button>` + delBtn(sk, 'stage')}, () => {
         const q = [fields('stage', sk, x)];
         const r = byId('rubric', x.rubric);
-        if (!r) q.push(note('No rubric on this stage.'));
+        if (!r) q.push(`<div class="lrow"><span>No rubric on this stage. Pick one in Rubric above, or start a new one.</span><button type="button" class="lbtn" data-act="new-rubric" data-k="${esc(x.id)}" data-tip="Create a new rubric for this stage and open it, ready to add criteria.">+ New rubric</button></div>`);
         else if (firstStageMine(r.id) === x) q.push(rubricHTML(r));
         else { const fs = firstStageMine(r.id); q.push(`<div class="lrow"><span>Same rubric as stage ${seqOf(fs)}, ${esc(fs.name)}: ${esc(r.name)}. One rubric, not a copy.</span><button type="button" class="lbtn" data-act="jump" data-k="rubric:${esc(r.id)}" data-tip="Open that rubric, where its criteria are.">Go to it</button></div>`); }
         return q.join('');
@@ -765,9 +787,9 @@ function rubricHTML(r) {
     cr.map((y, j) => {
       const ck = 'crit:' + y.id, a = ANS[ck] || {}, nt = SEED.notes[ck + '|name'];
       return `<div class="cr ${vcls(a.v)} ${ui.sel === ck ? 'sel' : ''}" id="rec-${safeId(ck)}"><span class="co">${j + 1}</span>
-        <input class="in" type="text" aria-label="Criterion Name, number ${j + 1}" data-bind="f|${esc(ck)}|name" value="${esc(y.name)}" autocomplete="off">
-        <input class="in" type="text" aria-label="What each score means, number ${j + 1}" data-bind="f|${esc(ck)}|means" value="${esc(y.means)}" placeholder="[What 1 to ${esc(r.max || '4')} mean]" autocomplete="off">
-        <input class="in" type="text" aria-label="Weight, number ${j + 1}" data-bind="f|${esc(ck)}|weight" value="${esc(y.weight)}" autocomplete="off" inputmode="decimal">
+        <input class="in cn" type="text" aria-label="Criterion Name, number ${j + 1}" data-bind="f|${esc(ck)}|name" value="${esc(y.name)}" placeholder="Criterion Name" autocomplete="off">
+        <input class="in cm" type="text" aria-label="What each score means, number ${j + 1}" data-bind="f|${esc(ck)}|means" value="${esc(y.means)}" placeholder="[What 1 to ${esc(r.max || '4')} mean]" autocomplete="off">
+        <label class="cw"><span class="cwl">Weight</span><input class="in" type="text" aria-label="Weight, number ${j + 1}" data-bind="f|${esc(ck)}|weight" value="${esc(y.weight)}" autocomplete="off" inputmode="decimal"></label>
         <span class="ctl">${ynHTML(ck, 'Criterion ' + (j + 1))}${delBtn(ck, 'criterion')}</span>
         ${nt ? `<span class="cnote">${esc(nt[1])}</span>` : ''}${cmtHTML(ck)}</div>`;
     }).join('') + (cr.length ? '' : '<p class="sempty">No criteria yet.</p>') + '</div>',
@@ -841,10 +863,13 @@ function comboItems(k, q) {
   items.forEach(i => { i.cur = i.v === cur; });
   const qq = q.trim().toLowerCase();
   let list = qq ? items.filter(i => i.label.toLowerCase().includes(qq)) : items;
+  const noun = {workflow: 'workflow', rubric: 'rubric', cohort: 'cohort'}[f.ref];
+  CB.hint = '';
   if (qq && !items.some(i => i.label.toLowerCase() === qq)) {
-    const label = f.lookup ? `Add “${q.trim()}” as a new ${f.label} option` : f.ref === 'workflow' ? `Create a new workflow “${q.trim()}”` : f.ref === 'rubric' ? `Create a new rubric “${q.trim()}”` : `Add a new cohort “${q.trim()}”`;
+    const label = f.lookup ? `Add “${q.trim()}” as a new ${f.label} option` : `+ Create a new ${noun} “${q.trim()}”`;
     list = list.concat([{add: true, v: q.trim(), label}]);
-  }
+  } else if (!qq && noun) list = list.concat([{add: true, v: '', label: `+ Create a new ${noun}`, note: 'name it next'}]);   // always there, so it's easy to find
+  else if (!qq) CB.hint = `Not in the list? Type it, then choose “Add”.`;
   return list;
 }
 function comboOpen(input, q) {
@@ -856,7 +881,8 @@ function comboOpen(input, q) {
 }
 function comboDraw() {
   const L = $('#cb-list');
-  L.innerHTML = CB.items.length ? CB.items.map((it, i) => `<div class="cbo ${i === CB.act ? 'act' : ''} ${it.add ? 'add' : ''} ${it.cur ? 'cur' : ''}" role="option" id="cbo-${i}" aria-selected="${i === CB.act}" data-i="${i}"><span>${esc(it.label)}${it.cur ? ' ✓' : ''}</span>${it.note ? `<small>${esc(it.note)}</small>` : ''}</div>`).join('') : '<div class="cb-empty">Type to add an option.</div>';
+  L.innerHTML = (CB.items.length ? CB.items.map((it, i) => `<div class="cbo ${i === CB.act ? 'act' : ''} ${it.add ? 'add' : ''} ${it.cur ? 'cur' : ''}" role="option" id="cbo-${i}" aria-selected="${i === CB.act}" data-i="${i}"><span>${esc(it.label)}${it.cur ? ' ✓' : ''}</span>${it.note ? `<small>${esc(it.note)}</small>` : ''}</div>`).join('') : '<div class="cb-empty">Type to add an option.</div>') +
+    (CB.hint ? `<div class="cb-empty cb-hint" aria-hidden="true">${esc(CB.hint)}</div>` : '');
   L.hidden = false;
   if (CB.input) CB.input.setAttribute('aria-activedescendant', CB.act >= 0 ? 'cbo-' + CB.act : '');
   const a = L.querySelector('.cbo.act'); if (a) a.scrollIntoView({block: 'nearest'});
@@ -881,7 +907,7 @@ function comboChoose(i, refocus) {
   const k = CB.k, {rk, t, f, o} = comboField(k);
   comboClose(false);
   if (!f || !o) return;
-  let v = it.v;
+  let v = it.v, made = '';
   if (it.add && f.lookup) {
     const L = LOOK[f.lookup] = LOOK[f.lookup] || {headers: ['Value', 'Status', 'Note'], rows: []};
     if (!L.rows.some(r => String(r[0]).toLowerCase() === v.toLowerCase())) {
@@ -890,16 +916,27 @@ function comboChoose(i, refocus) {
       toast(`“${v}” added to ${f.lookup}. It shows as Proposed in the sheet.`);
     }
   } else if (it.add && f.ref === 'workflow') {
-    const w = {id: uid('wf'), name: v, desc: '', status: 'Draft', version: '1', prev: ''}; CFG.workflows.push(w); v = w.id; ui.open['workflow:' + w.id] = true; ui.open[rk] = true;
+    const w = {id: uid('wf'), name: v || (programOf(o.program) || {name: 'New'}).name + ' workflow', desc: '', status: 'Draft', version: '1', prev: ''}; CFG.workflows.push(w); v = w.id; ui.open['workflow:' + w.id] = true; ui.open[rk] = true; made = 'workflow:' + w.id;
   } else if (it.add && f.ref === 'rubric') {
-    const r = {id: uid('rub'), name: v, max: '4', status: 'Draft', version: '1', prev: ''}; CFG.rubrics.push(r); v = r.id; ui.open['rubric:' + r.id] = true;
+    const r = newRubric(v || ((o.name ? o.name : 'New') + ' rubric')); v = r.id; made = 'rubric:' + r.id;
   } else if (it.add && f.ref === 'cohort') {
-    const c = {id: uid(o.program), program: o.program, name: v, number: '', year: '', status: '', open: '', deadline: '', start: '', capacity: '', form: ''}; CFG.cohorts.unshift(c); v = c.id;
+    const c = {id: uid(o.program), program: o.program, name: v || 'New cohort', number: '', year: '', status: '', open: '', deadline: '', start: '', capacity: '', form: ''}; CFG.cohorts.unshift(c); v = c.id; ui.open['cohort:' + c.id] = true; made = 'cohort:' + c.id;
   }
   if (String(o[f.key] == null ? '' : o[f.key]) !== String(v)) { o[f.key] = v; touch(); }
   if (t === 'pw' && f.key === 'workflow' && v) ui.open['workflow:' + v] = true;
   renderAllButBar();
-  if (refocus) { const el = document.getElementById('f-' + safeId(k)); if (el) { CB.quiet = true; el.focus(); CB.quiet = false; } }
+  if (made && !it.v) focusName(made);          // created without a name: go straight to naming it
+  else if (refocus) { const el = document.getElementById('f-' + safeId(k)); if (el) { CB.quiet = true; el.focus(); CB.quiet = false; } }
+}
+function newRubric(name) {
+  const r = {id: uid('rub'), name, max: '4', status: 'Draft', version: '1', prev: ''};
+  CFG.rubrics.push(r); ui.open['rubric:' + r.id] = true; ui.sel = 'rubric:' + r.id;
+  return r;
+}
+function focusName(rk) {
+  const el = document.getElementById('f-' + safeId(rk + '|name')); if (!el) return;
+  el.scrollIntoView({block: 'center'}); el.focus({preventScroll: true}); el.select();
+  toast('Created. Give it a name.');
 }
 
 /* ============================================================ rendering: flowchart, detailed flowchart, sheet */
@@ -1171,7 +1208,7 @@ function renderForm() {
 function render() {
   renderBar(); renderLevels();
   $('#app').innerHTML = `<div class="split"><section class="form" id="form" aria-label="Setup form"></section><aside class="views" id="views" aria-label="Other views of the same setup"></aside></div>
-    <p class="foot">Field names follow the Intake &amp; Review Workflow Model (Nov 18) and the Nov 19 session. Drafts as of ${esc(SEED.version)}. The check-in form at <a href="/">/</a> keeps working as before.</p>`;
+    <p class="foot">Field names follow the Intake &amp; Review Workflow Model (Nov 18) and the Nov 19 session. Drafts as of ${esc(SEED.version)}. The check-in form at <a href="/checkin/">/checkin</a> keeps working as before.</p>`;
   renderForm(); renderViews();
 }
 function renderAllButBar() { renderLevels(); renderForm(); renderViews(); const pk = $('#bar .pick .dot'); if (pk) pk.className = 'dot ' + statusOf(ui.pid); }
@@ -1330,6 +1367,7 @@ const ACT = {
   'add-stage'(t) { const s = {id: uid('ws'), workflow: t.dataset.k, name: 'New stage', type: 'Interview', rubric: '', reviewers: '', active: 'Yes', starts: 'After the previous stage'}; CFG.stages.push(s); ui.open['stage:' + s.id] = true; ui.sel = 'stage:' + s.id; touch(); renderAllButBar(); const el = document.getElementById('f-' + safeId('stage:' + s.id + '|name')); if (el) { el.focus(); el.select(); } },
   'add-crit'(t) { const c = {id: uid('rc'), rubric: t.dataset.k, name: '', means: '', weight: '1.00'}; CFG.crit.push(c); ui.sel = 'crit:' + c.id; touch(); renderAllButBar(); const el = document.querySelector(`[data-bind="${CSS.escape('f|crit:' + c.id + '|name')}"]`); if (el) el.focus(); },
   'copy-wf'(t) { copyWorkflow(t.dataset.k); },
+  'new-rubric'(t) { const x = byId('stage', t.dataset.k); if (!x) return; const r = newRubric((x.name || 'New') + ' rubric'); x.rubric = r.id; ui.open['stage:' + x.id] = true; touch(); renderAllButBar(); focusName('rubric:' + r.id); },
   view(t) { ui.view = t.dataset.v; saveUi(); renderViews(); },
   tab(t) { ui.tab = t.dataset.v; saveUi(); renderViews(); },
   'sheet-all'(t) { ui.sheetAll = t.dataset.v === '1'; saveUi(); renderViews(); },
@@ -1350,7 +1388,11 @@ function bindInput(t, live) {
     setField(rk, f, t.value); touch();
     const row = t.closest('.fld');
     if (row && !(ANS[rest] || {}).v) { const tg = row.querySelector('.tag'); const ch = isChanged(rest, t.value), fd = fieldOf(kt, f), n = SEED.notes[rest]; const tag = ch ? 'changed' : n ? n[0] : fd.tag || srcOf(rk); if (tg) { tg.className = 'tag ' + tag; tg.textContent = TAG[tag]; tg.setAttribute('data-tip', ch ? `Changed on this page. The draft said: ${ORIG[rest] ? '“' + ORIG[rest] + '”' : 'nothing'}. Not an answer from BiT: press Yes or No for that.` : TAG_TIP[tag]); } }
-    if (f === 'name') { const h = document.querySelector(`#rec-${safeId(rk)} .ttl b`); if (h) h.textContent = (kt === 'stage' ? seqOf(objOf(rk)) + '. ' : '') + (t.value || '(no name yet)'); }
+    if (f === 'name') {
+      const h = document.querySelector(`#rec-${safeId(rk)} .ttl b`); if (h) h.textContent = (kt === 'stage' ? seqOf(objOf(rk)) + '. ' : '') + (t.value || '(no name yet)');
+      const id = split(rk).id;          // search boxes that point at this record show its new name
+      document.querySelectorAll('[data-combo]').forEach(el => { const c = comboField(el.dataset.combo); if (c.f && c.f.ref === kt && c.o && c.o[c.f.key] === id && el !== document.activeElement) el.value = t.value || '(no name yet)'; });
+    }
     renderViews();
   }
   // No redraw when a field loses focus: it would swallow the click that moved the focus. The next click redraws.
@@ -1419,7 +1461,8 @@ function gate(msg) {
   $('#app').innerHTML = `<form class="gate" id="gate"><p style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--sh-accent-ink);font-weight:650">Build in Tulsa · Program setup</p><h1>Enter the passcode</h1>
     <p style="font-size:13px;color:var(--sh-ink-3)">The same passcode as the check-in form. Ask Chris or Gabe for it.</p>
     <label class="f" for="passcode"><span>Passcode</span><input type="password" id="passcode" autocomplete="current-password" required></label>
-    <button type="submit" class="btn pri">Open</button><p class="status ${msg ? 'err' : ''}">${esc(msg || '')}</p></form>`;
+    <button type="submit" class="btn pri">Open</button><p class="status ${msg ? 'err' : ''}">${esc(msg || '')}</p>
+    <p style="font-size:13px"><a href="/">Back to the home page</a></p></form>`;
   $('#gate').addEventListener('submit', e => { e.preventDefault(); boot($('#passcode').value.trim()); });
   $('#passcode').focus();
 }

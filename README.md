@@ -11,11 +11,25 @@ A page Richard uses with Build in Tulsa staff to confirm, program by program and
 
 It follows Gabe's Workflow Intake Form: the form on the left, the picture BiT sees on the right, updating as you type. Every answer, step and rule has **Yes** and **No** buttons and a **Comment** button. Everything autosaves to a Google Sheet, and each Yes or No at the end is logged there, ready to turn into the data dictionaries.
 
+## The addresses
+
+| Address | What it is |
+| --- | --- |
+| `/` | The home page: the passcode, then two buttons, **Check-in form** and **Program setup**, each with a link to its guide. Old links with a program in them (`/#we-build`, `/#we-build/participation/map`) go straight to the check-in. |
+| `/checkin/` | The check-in form (version 1, in use with BiT). |
+| `/checkin/guide.html` | Its guide. |
+| `/setup/` | Program setup, the data-model version (version 2; see below). |
+| `/setup/guide.html` | Its guide. |
+
+One passcode opens both: the home page checks it once and both pages reuse it for the rest of the browser tab. The name in each page's top bar goes back to the home page.
+
 ## What's in the folder
 
 | Path | What it is |
 | --- | --- |
-| `public/index.html` | The whole page (HTML, CSS and JS in one file). |
+| `public/index.html` | The home page. |
+| `public/checkin/index.html` | The whole check-in page (HTML, CSS and JS in one file). |
+| `api/auth.js` | `GET /api/auth`: checks the passcode for the home page. Never touches the sheet. |
 | `api/programs.js` | `GET /api/programs`: checks the passcode, returns the drafts plus the latest saved answers from the sheet. |
 | `api/submit.js` | `POST /api/submit`: checks the passcode, validates, forwards to the sheet. |
 | `api/_lib.js` | Shared helpers (not a route). |
@@ -24,9 +38,11 @@ It follows Gabe's Workflow Intake Form: the form on the left, the picture BiT se
 | `tools/build_programs.py` | Source of the Intake & Review drafts. Edit this, then run it to rebuild `data/programs.json`. |
 | `tools/phase_drafts.py` | Source of the Participation, Post-participation and Tracking drafts (read by `build_programs.py`). |
 | `tools/dev-server.js` | Local test server with a fake sheet that runs the real `Code.gs`. |
-| `tools/build-preview.js` | Builds the one-file version with the drafts embedded: `dist/bit-intake-review-offline.html` (opens from disk, saves in that browser) or, with `--artifact`, `dist/bit-intake-review.html` for a Claude artifact. Also refreshes `public/guide.html` from `guide/`. |
-| `guide/bit-checkin-guide.html` | The visual guide (how the check-in works, for Richard and the team). Edit this one, then run `build-preview.js`. |
-| `public/guide.html` | The same guide as a full page, served by Vercel at `/guide.html`. Built, don't edit. It's a static page, so anyone with the link can read it without the passcode; it holds no answers or drafts. |
+| `tools/build-preview.js` | Builds the one-file version with the drafts embedded: `dist/bit-intake-review-offline.html` (opens from disk, saves in that browser) or, with `--artifact`, `dist/bit-intake-review.html` for a Claude artifact. Also refreshes both guide pages from `guide/`. |
+| `guide/bit-checkin-guide.html` | The visual guide to the check-in form, for Richard and the team. Edit this one, then run `build-preview.js`. |
+| `guide/bit-setup-guide.html` | The visual guide to program setup. Same: edit it, then run `build-preview.js`. |
+| `public/checkin/guide.html`, `public/setup/guide.html` | The two guides as full pages. Built, don't edit. They're static, so anyone with the link can read them without the passcode; they hold no answers or drafts. |
+| `public/guide.html` | Forwards the guide's old address to `/checkin/guide.html`. Built. |
 | `dist/` | Built files. Not deployed. |
 | `public/setup/index.html` | The data-model version at `/setup` (see below). One file, like the check-in page. |
 | `api/setup.js` | `GET /api/setup`: the setup schema, shared lists and drafts plus the setup tabs from the sheet. `POST /api/setup`: saves one program's setup, writes the drafts into empty tabs, or logs a final Yes or No. Same passcode. |
@@ -35,15 +51,15 @@ It follows Gabe's Workflow Intake Form: the form on the left, the picture BiT se
 
 ## `/setup`: the data-model version
 
-A second page at `/setup`, next to the check-in at `/`, so the two can be compared. It follows Gabe's Nov 30 feedback: the form uses the data model's own names and nesting, in setup order, and saves one tab per model object.
+A second page at `/setup`, next to the check-in at `/checkin`, so the two can be compared. Its guide is at `/setup/guide.html` (the **Guide** button in its top bar), and **Compare: check-in form** opens the same program in the check-in. It follows Gabe's Nov 30 feedback: the form uses the data model's own names and nesting, in setup order, and saves one tab per model object.
 
 - **One nested form, in setup order:** Program › Cohort › Program Workflow (which workflow each cohort uses, with a line saying which one the newest cohort ends up on) › Workflow › Workflow Stage › Rubric › Rubric Criterion. Each level sits inside the one above it on a blue rail. Every record has a round open/close button and, when closed, a **Show 9 fields · 4 stages** bar; **Open every level** and **Close every level** sit at the top. Labels are the model's field names (Stage Name, Sequence, Stage Type, Reviewers per Application, Score Scale Maximum, What Each Score Means…), with one line of plain help under each. Stop at any level: every change autosaves.
 - **Yes, No and Comment on every record, every field and every criterion.** No turns it red and asks what isn't right. Editing a value is **not** an answer: the field gets a **Changed** tag (hover it to see what the draft said), and the final panel lists every change. The strip under the bar counts Yes answers per level.
 - **Help on everything:** every button, tag, level and flowchart box has a tooltip (on hover, or on keyboard focus).
 - **Sticky header:** the program picker, save state and the seven levels stay at the top while scrolling, on phones too.
 - **Search dropdowns** on every field with a known set of values (Program Type, Cadence, Status, Stage Type, Cohort, Workflow, Rubric): type to filter, arrow keys and Enter to pick, and **Add “…” as a new option** when it isn't there (or **Create a new workflow / rubric**). Yes/No fields stay as buttons; number fields bring up the number keyboard on phones.
-- **Shared, not copied.** Workflows and rubrics are a library. W.E. Build and ARCH use the same "Accelerator · 4-stage" workflow, and its two interview stages share one rubric. Editing a shared workflow warns who else uses it and offers **Make a copy for this program**. Pick an existing workflow or rubric, or make a new one.
-- **Stages:** drag to reorder (or use the arrows); Sequence, the flowchart and the sheet follow. Add or remove stages and criteria.
+- **Shared, not copied.** Workflows and rubrics are a library. W.E. Build and ARCH use the same "Accelerator · 4-stage" workflow, and its two interview stages share one rubric. Editing a shared workflow warns who else uses it and offers **Make a copy for this program**. Pick an existing workflow or rubric, or make a new one: **+ Create a new workflow / rubric / cohort** is always the last line of its dropdown, and a stage with no rubric has a **+ New rubric** button. Either one opens the new record with its name selected.
+- **Stages:** drag to reorder (or use the arrows); Sequence, the flowchart and the sheet follow. Add or remove stages and criteria. Rubric criteria line up as a table when the pane is wide, and take three lines each when it's narrow (the usual case, nested under the stage).
 - **Same data, other views:** the form, a **Detailed flowchart** (the default: three lanes for Application Status, review and where an application can go, a Decision after every stage with Decline, Hold and Waitlist, stages that run alongside each other side by side, colored by BiT's answers; click a stage to open it in the form; **Full screen**, **Download PNG**, **Download SVG**), the original **Flowchart** (**Copy as Mermaid**), and **Sheet**, which shows each tab exactly as it is written, for this program or all programs.
 - **The final answer:** at the bottom, a Yes or No on the whole setup with a name, role and comment. Yes turns everything nobody answered into a Yes; Nos stay. It's logged in **Setup Log**.
 - **All programs in one sheet, W.E. Build first.** W.E. Build opens by default and is filled in from the Intake & Review Handbook (Nov 19). The other 11 programs are listed under "Drafts from the check-in", converted from the check-in drafts; programs with the same stages and rubrics share one workflow (12 programs, 6 workflows in use). The first visit writes them all into the sheet.
@@ -103,13 +119,13 @@ To turn it on: deploy the new `Code.gs` as a new version (the same one the check
 
 ### 3. Check it
 
-Open the Vercel URL, enter the passcode, and change any answer. Within a couple of seconds the top bar should say **Saved to team sheet**, and the program appears in the sheet's **Working copy** tab. Change the answer back. (The row stays; that's fine. Delete it if you want a clean sheet, and the page falls back to the draft.)
+Open the Vercel URL, enter the passcode on the home page, pick **Check-in form**, and change any answer, then press **Yes** on it. Within a couple of seconds the top bar should say **Saved to team sheet**, and the program appears in the sheet's **Working copy** tab. Change the answer back. (The row stays; that's fine. Delete it if you want a clean sheet, and the page falls back to the draft.)
 If the bar says **Saved on this device (sheet not connected)**, one of the two sheet variables is missing or wrong.
 
 ## Running it locally
 
 ```
-node tools/dev-server.js          # http://localhost:3100 (check-in) and http://localhost:3100/setup, passcode: test-code, fake sheet
+node tools/dev-server.js          # http://localhost:3100 (home), /checkin and /setup, passcode: test-code, fake sheet
 NO_SHEET=1 node tools/dev-server.js 3101   # same, with the sheet switched off
 ```
 
@@ -121,18 +137,20 @@ Edit `tools/build_programs.py` (Intake & Review) or `tools/phase_drafts.py` (the
 
 ## How the page behaves
 
-- **One phase, one program at a time.** The phase switch at the top (Intake & Review, Participation, Post-participation, Tracking) stays put while you move between programs, so Richard can run through one phase for every program. The dropdown lists all 12 programs with a dot for the current phase (grey draft, amber in progress, green confirmed, red BiT said no) and four small dots for all four phases, plus **Other forms and programs** for the quick checks. The arrows go to the previous and next program. Each program and phase has its own link (`/#build-up`, `/#build-up/participation`, `/#build-up/post`, `/#build-up/tracking`).
+- **One phase, one program at a time.** The phase switch at the top (Intake & Review, Participation, Post-participation, Tracking) stays put while you move between programs, so Richard can run through one phase for every program. The dropdown lists all 12 programs with a dot for the current phase (grey draft, amber in progress, green confirmed, red BiT said no) and four small dots for all four phases, plus **Other forms and programs** for the quick checks. The arrows go to the previous and next program. Each program and phase has its own link (`/checkin/#build-up`, `/checkin/#build-up/participation`, `/checkin/#build-up/post`, `/checkin/#build-up/tracking`). The top bar stays at the top as you scroll, on phones too; there, Session notes, Team view and Guide move under the program name.
 - **Two panes, like Gabe's form.** The left side is the form, one section open at a time. The right side is **What BiT sees** for that phase: the sentence and the cards. Click a phrase or a card on the right to jump to its field on the left. On a phone the picture comes first.
-- **Yes, No and Comment on every item.** Each answer, step, rule, activity, measure and so on has its own **Yes** / **No**. No turns the item red and opens a comment box ("What isn't right?"), which is asked for but not required. **Comment** opens the same box without changing the answer. Editing an item counts as a Yes. Every No and comment is listed on the Confirm step and saved with the answer.
+- **Yes, No and Comment on every item.** Each answer, step, rule, activity, measure and so on has its own **Yes** / **No**. No turns the item red and opens a comment box ("What isn't right?"), which is asked for but not required. **Comment** opens the same box without changing the answer. Editing an item does **not** count as a Yes: it shows a teal **Changed** tag (hover it to see what our draft said) until BiT presses Yes or No. Anything added starts as Changed too. Every No and comment is listed on the Confirm step and saved with the answer.
+- **Search dropdowns.** Answers in BiT's own words (how people get in, how often it runs…) suggest common answers as you click in; whatever you type is kept, and **Use “…” as written** makes that clear. Fixed lists (kind of step, how they decide, the score scale, what kind of activity) take one of their options: type to filter, ↑ ↓ and Enter to pick, Esc to put it back.
+- **Help on every button.** Hover any button, tag or underlined phrase (or tab to it) for one line on what it does. Sections and Details have round, filled-when-open buttons.
 - **Solid underline** means BiT's own documents say it. **Dashed** is our guess. **Amber pill** means nothing was written down. Green means BiT said yes, red means BiT said no.
-- **Guide** (top right) opens the visual guide in a new tab: `/guide.html` on the Vercel page, the guide artifact in the Claude version (share it with the same people as the check-in).
+- **Guide** (top right) opens the visual guide in a new tab: `/checkin/guide.html` on the Vercel page, the guide artifact in the Claude version (share it with the same people as the check-in).
 - **Session notes** (top right) shows Richard what to ask in each section. **Team view** shows the model terms: stage types, the status roll-up, rubrics, workflow pattern, flags, and the copy buttons. Keep both off while sharing the screen, unless notes help.
 - **Autosave.** Every change goes to the sheet about a second after you stop typing; the top bar shows when it last saved. The browser keeps a copy too, so a dropped connection or closed tab loses nothing: the page sends it the next time it opens. A different laptop sees the latest saved version.
 - **Three diagrams per program and phase**, in tabs next to **Check the answers**, all drawn from the answers and redrawn whenever one changes:
   - **Journey map**: left to right, with lanes for what the person does, who at BiT runs or decides it, and what it leads to. For Intake & Review the columns are the review steps; for Participation, the activities (optional extras are grouped into one column when there are more than six); for Post-participation, what alumni get; for Tracking, each time numbers are collected.
   - **Flowchart**: every step and decision point top to bottom, with each branch (not selected, drops out, doesn't complete).
   - **Status journey**: what the status says at each point (Applied … Selected, Active … Completed, Alumni, Baseline … Tracking ends), what happens in it, and every way out.
-  Gaps show in amber, a No in red; click any part to jump to it in the form. Each has **Download PNG**, **Download SVG** and **Copy as Mermaid**. Links add the view: `/#we-build/map`, `/#we-build/participation/flow`, `/#we-build/tracking/status`.
+  Gaps show in amber, a No in red; click any part to jump to it in the form. Each has **Download PNG**, **Download SVG** and **Copy as Mermaid**. Links add the view: `/checkin/#we-build/map`, `/checkin/#we-build/participation/flow`, `/checkin/#we-build/tracking/status`.
 - **Confirm** ends each phase with **Yes, confirm** or **No, not yet**, a name, a role and an optional comment (No asks for one first; press No again to record it without one). Either way a row goes to **Responses** with the answer, the comment, the changes from our draft, what's still open, every No and comment, and the full JSON. Yes also turns every item nobody answered into a Yes; items marked No stay No. Editing afterwards marks it "Changed since confirmed" (or "Changed since BiT said no") until someone answers again. The name and role carry over to the next phase.
 - The passcode is shared. Change `ACCESS_CODE` in Vercel to rotate it.
 

@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BiT Program Setup Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<style>
+/* Layout: the same picture-first sections as the check-in guide, for program setup. Shared tokens, plus the setup page's own tags, record cards and dropdowns. */
+:root{
+  --paper:#eef1f4; --sheet:#ffffff; --sheet2:#f5f7f9; --sheet3:#e7ebf0;
+  --rule:#d7dde4; --rule2:#c1cad4;
+  --ink:#141d27; --ink2:#44515e; --ink3:#6b7885;
+  --acc:#2f58c9; --acc-ink:#2347a6; --acc-soft:#e3e9fa;
+  --ok:#1f7a46; --ok-soft:#dcf1e4; --no:#b83427; --no-soft:#fbe3e0; --wd:#a35f00; --wd-soft:#fbecd5;
+  --tbd:#9a6206; --tbd-soft:#fff3d6; --tbd-line:#e6c27a;
+  --chg:#0b6e7a; --chg-soft:#dcf2f4;
+  --f-display:"Archivo","DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"DM Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0e1317; --sheet:#161c21; --sheet2:#1b2228; --sheet3:#242c33;
+    --rule:#2a333b; --rule2:#3a454f;
+    --ink:#e6ebef; --ink2:#b3bec7; --ink3:#8b98a4;
+    --acc:#8aa8ff; --acc-ink:#a9c0ff; --acc-soft:#1f2a45;
+    --ok:#6fd39a; --ok-soft:#163024; --no:#ff8a7a; --no-soft:#3a1f1c; --wd:#f2b55a; --wd-soft:#3a2b14;
+    --tbd:#f2c066; --tbd-soft:#33291a; --tbd-line:#7a5d22;
+    --chg:#7fd6df; --chg-soft:#173236;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0e1317; --sheet:#161c21; --sheet2:#1b2228; --sheet3:#242c33;
+  --rule:#2a333b; --rule2:#3a454f;
+  --ink:#e6ebef; --ink2:#b3bec7; --ink3:#8b98a4;
+  --acc:#8aa8ff; --acc-ink:#a9c0ff; --acc-soft:#1f2a45;
+  --ok:#6fd39a; --ok-soft:#163024; --no:#ff8a7a; --no-soft:#3a1f1c; --wd:#f2b55a; --wd-soft:#3a2b14;
+  --tbd:#f2c066; --tbd-soft:#33291a; --tbd-line:#7a5d22;
+  --chg:#7fd6df; --chg-soft:#173236;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--f-body);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3{margin:0;font-family:var(--f-display);font-stretch:86%;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+a{color:var(--acc-ink)}
+code{font-family:var(--f-mono);font-size:.9em}
+.wrap{max-width:1080px;margin:0 auto;padding-block:24px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:44px}
+
+/* hero */
+.hero{display:flex;flex-direction:column;gap:14px}
+.kick{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--acc-ink);font-weight:650}
+.hero h1{font-weight:780;font-stretch:82%;font-size:clamp(32px,4.4vw,50px);line-height:1.02}
+.hero .lede{font-size:17px;color:var(--ink2);max-width:62ch}
+.links{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.links small{font-size:12.5px;color:var(--ink3)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--rule2);background:var(--sheet);color:var(--ink);font-weight:650;font-size:13.5px;text-decoration:none}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--sheet)}
+.nav{display:flex;flex-wrap:wrap;gap:6px}
+.nav a{font-size:12.5px;font-weight:600;color:var(--ink2);text-decoration:none;padding:4px 10px;border-radius:999px;background:var(--sheet);border:1px solid var(--rule)}
+.nav a:hover{border-color:var(--ink3)}
+.nav a.new::after{content:"new";margin-left:6px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc-ink)}
+
+/* section head */
+.sec{display:flex;flex-direction:column;gap:14px;min-width:0;scroll-margin-top:16px}
+.sh{display:flex;flex-direction:column;gap:4px}
+.sh .k{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);font-weight:650}
+.sh h2{font-weight:770;font-size:clamp(22px,2.6vw,28px);line-height:1.1}
+.sh p{color:var(--ink2);font-size:14.5px;max-width:64ch}
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:16px;padding:18px;min-width:0}
+
+/* flow diagram (horizontal, stacks on phones) */
+.flow{display:flex;align-items:stretch;min-width:0}
+.fn{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:12px;border:1.5px solid var(--rule2);background:var(--sheet)}
+.fn b{font-size:15px;line-height:1.2}
+.fn span{font-size:13px;color:var(--ink2)}
+.fn .n{font-family:var(--f-mono);font-size:11px;color:var(--ink3)}
+.fn.acc{border-color:var(--acc);background:var(--acc-soft)}
+.fn.ok{border-color:var(--ok);background:var(--ok-soft)}
+.fn.ok b{color:var(--ok)}
+.fn.no{border-color:var(--no);background:var(--no-soft)}
+.fn.no b{color:var(--no)}
+.fn ul{margin:4px 0 0;padding-left:16px;font-size:13px;color:var(--ink2);display:flex;flex-direction:column;gap:3px}
+.ar{flex:none;width:30px;display:flex;align-items:center;justify-content:center;color:var(--ink3)}
+.ar svg{width:22px;height:14px}
+@media (max-width:760px){
+  .flow{flex-direction:column}
+  .ar{width:auto;height:28px;justify-content:flex-start;padding-left:22px}
+  .ar svg{transform:rotate(90deg)}
+}
+.under{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;font-size:13px;color:var(--ink2)}
+.note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--acc-soft);font-size:13.5px}
+.note b{font-family:var(--f-mono);font-size:11px;font-weight:500;color:var(--acc-ink);padding-top:2px;white-space:nowrap}
+.dash{border:1.5px dashed var(--rule2);border-radius:12px;padding:10px 14px;font-size:13.5px;color:var(--ink2);background:var(--sheet)}
+
+/* phases */
+.phs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;min-width:0}
+@media (max-width:900px){.phs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@media (max-width:520px){.phs{grid-template-columns:minmax(0,1fr)}}
+.ph{position:relative;display:flex;flex-direction:column;gap:8px;padding:16px 18px 16px 18px;background:var(--sheet);border:1px solid var(--rule);min-width:0}
+.ph:first-child{border-radius:14px 0 0 14px}
+.ph:last-child{border-radius:0 14px 14px 0}
+.ph + .ph{border-left:0}
+@media (max-width:900px){.ph,.ph:first-child,.ph:last-child{border-radius:14px}.ph + .ph{border-left:1px solid var(--rule)}}
+.ph .num{font-family:var(--f-mono);font-size:11px;color:var(--ink3)}
+.ph h3{font-size:19px;font-weight:760;line-height:1.1}
+.ph .what{font-size:13.5px;color:var(--ink2)}
+.ph ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;counter-reset:s}
+.ph ol li{counter-increment:s;display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;font-size:13px;align-items:baseline}
+.ph ol li::before{content:counter(s);font-family:var(--f-mono);font-size:10.5px;color:var(--ink3)}
+.ph ol li.end{color:var(--ink3)}
+.ph .lnk{font-family:var(--f-mono);font-size:11px;color:var(--acc-ink);margin-top:auto;padding-top:6px;border-top:1px dashed var(--rule);overflow-wrap:anywhere}
+.ph.on{background:var(--acc-soft);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);z-index:1}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.tiles{grid-template-columns:minmax(0,1fr)}}
+.tile{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:14px;background:var(--sheet);border:1px solid var(--rule);min-width:0}
+.tile svg{width:34px;height:34px;color:var(--acc)}
+.tile b{font-size:16px}
+.tile .who{font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--acc-ink)}
+.tile span{font-size:13.5px;color:var(--ink2)}
+.tile.main{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+
+/* marks */
+.marks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.marks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.marks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mk{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:14px;background:var(--sheet);border:1px solid var(--rule);min-width:0}
+.mk .sw{font-size:19px;font-weight:650;align-self:flex-start}
+.mk b{font-size:15px}
+.mk span{font-size:13px;color:var(--ink2)}
+.u-doc{text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:5px;text-decoration-color:var(--ink2)}
+.u-guess{text-decoration:underline dashed;text-decoration-thickness:2.5px;text-underline-offset:5px;text-decoration-color:var(--tbd)}
+.u-unk{background:var(--tbd-soft);color:var(--tbd);border-radius:999px;padding:1px 10px;font-size:.84em}
+.mk .u-unk{font-size:16px}
+.u-ok{text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:5px;text-decoration-color:var(--ok)}
+.u-no{text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:5px;text-decoration-color:var(--no)}
+
+/* mock pieces */
+.mock{border:1px solid var(--rule2);border-radius:14px;background:var(--sheet2);padding:12px;display:flex;flex-direction:column;gap:10px;font-size:12px;min-width:0}
+.mrow{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.mrow.ok{border-color:var(--ok)}
+.mrow.no{border-color:var(--no);box-shadow:inset 0 0 0 1px var(--no)}
+.nb{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:50%;background:var(--acc);color:var(--sheet);font:700 11px/1 var(--f-body)}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:650;white-space:nowrap}
+.pill.d{background:var(--sheet3);color:var(--ink2)}
+.pill.p{background:var(--tbd-soft);color:var(--tbd);box-shadow:inset 0 0 0 1px var(--tbd-line)}
+.pill.c{background:var(--ok-soft);color:var(--ok)}
+.pill.ns{background:var(--no-soft);color:var(--no)}
+.pill.wd{background:var(--wd-soft);color:var(--wd)}
+.dt{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:var(--rule2)}
+.dt.p{background:var(--tbd)} .dt.c{background:var(--ok)} .dt.b{background:var(--acc)} .dt.n{background:var(--no)}
+.pds{display:inline-flex;gap:3px;align-items:center}
+.pds i{width:5px;height:5px;border-radius:50%;background:var(--rule2);display:inline-block}
+.pds i.p{background:var(--tbd)} .pds i.c{background:var(--ok)} .pds i.n{background:var(--no)}
+.tag{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:650;white-space:nowrap}
+.tag.doc{background:var(--sheet3);color:var(--ink2)}
+.tag.guess{background:var(--tbd-soft);color:var(--tbd);box-shadow:inset 0 0 0 1px var(--tbd-line)}
+.tag.unk{background:var(--tbd-soft);color:var(--tbd)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.no{background:var(--no-soft);color:var(--no)}
+.mb{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;border:1px solid var(--rule2);background:var(--sheet);font-size:10.5px;font-weight:650;white-space:nowrap;color:var(--ink)}
+.mb.pri{background:var(--acc);border-color:var(--acc);color:var(--sheet)}
+.mb.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.mb.nob{color:var(--no);border-color:var(--no)}
+.ynm{display:inline-flex;gap:2px;padding:2px;border-radius:7px;background:var(--sheet2);border:1px solid var(--rule);flex:none}
+.ynm i{font-style:normal;padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:650;color:var(--ink2);white-space:nowrap}
+.ynm i.c{font-weight:500}
+.ynm i.y.on{background:var(--ok-soft);color:var(--ok)}
+.ynm i.n.on{background:var(--no-soft);color:var(--no)}
+.ynm i.c.on{background:var(--acc-soft);color:var(--acc-ink)}
+.fake{border:1px solid var(--rule2);background:var(--sheet2);border-radius:7px;padding:5px 8px;color:var(--ink);font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fake.ph{color:var(--ink3)}
+.fake.area{white-space:normal;min-height:38px}
+.fake.focus{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-soft)}
+.clbl{font-size:10.5px;font-weight:650;color:var(--ink2)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:8px;background:var(--sheet2);border:1px solid var(--rule);align-self:flex-start}
+.seg i{font-style:normal;padding:3px 8px;border-radius:6px;font-size:10.5px;font-weight:600;color:var(--ink2)}
+.seg i.on{background:var(--sheet);box-shadow:0 0 0 1px var(--rule2);color:var(--no)}
+.seg i.on.y{color:var(--ok)}
+.seg i.on.b{color:var(--acc-ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.legend{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
+.legend li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start}
+.legend li > .nb{width:24px;height:24px;font-size:12.5px;color:var(--sheet)}
+.legend b{display:block;font-size:14.5px}
+.legend span{font-size:13.5px;color:var(--ink2)}
+.life{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:12.5px;color:var(--ink3);margin-top:6px}
+.life .pill{font-size:12px}
+.split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+.ir{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ir .fake{flex:1 1 140px}
+
+/* top bar mock */
+.tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:9px 12px}
+.tbar .it{display:inline-flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.tbar .brand{font-family:var(--f-display);font-weight:760;font-size:13px}
+.tbar .pick{display:inline-flex;align-items:center;gap:7px;padding:4px 9px;border-radius:8px;border:1px solid var(--rule2);font-weight:700;font-size:12px;background:var(--sheet)}
+.tbar .ib{display:inline-flex;width:22px;height:22px;border-radius:6px;border:1px solid var(--rule2);align-items:center;justify-content:center;color:var(--ink2);font-size:12px;font-weight:700}
+.tbar .meter{width:44px;height:4px;border-radius:999px;background:var(--sheet3);overflow:hidden}
+.tbar .meter i{display:block;height:100%;width:25%;background:var(--ok)}
+.tbar .sv{font-size:11px;color:var(--ink3)}
+.tbar .tg{font-style:normal;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--rule2);color:var(--ink2);white-space:nowrap}
+.tbar .tg.gd{border-color:var(--acc);color:var(--acc-ink)}
+.phz{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:8px;border:1px solid var(--rule2);background:var(--sheet2)}
+.phz i{font-style:normal;padding:3px 8px;border-radius:6px;font-size:10.5px;font-weight:650;color:var(--ink2);white-space:nowrap}
+.phz i.on{background:var(--acc);color:var(--sheet)}
+.dd{align-self:flex-start;width:min(340px,100%);background:var(--sheet);border:1px solid var(--rule2);border-radius:10px;padding:5px;box-shadow:0 8px 22px rgba(10,20,30,.12);display:flex;flex-direction:column}
+.dd .hd{font-size:10px;color:var(--ink3);padding:4px 7px 6px}
+.dd .o{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 7px;border-radius:6px}
+.dd .o.on{background:var(--acc-soft)}
+.dd .o b{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd .o em{font-style:normal;font-size:10px;color:var(--ink3);display:inline-flex;gap:6px;align-items:center}
+.dd .sep{height:1px;background:var(--rule);margin:4px}
+.note .pds{gap:4px;vertical-align:middle;margin-left:2px}
+.note .pds i{width:9px;height:9px}
+
+/* two-pane mock */
+.tp{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:760px){.tp{grid-template-columns:minmax(0,1fr)} .tp .rt{order:-1}}
+.lf,.rt{display:flex;flex-direction:column;gap:7px;min-width:0}
+.pane-k{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);font-weight:650}
+.accm{background:var(--sheet);border:1px solid var(--rule);border-radius:9px;padding:7px 10px;display:flex;flex-direction:column;gap:7px}
+.accm.open{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-soft)}
+.accm .hd{display:flex;align-items:center;gap:8px}
+.accm .hd .n{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;background:var(--sheet3);color:var(--ink2);flex:none}
+.accm.open .hd .n{background:var(--acc);color:var(--sheet)}
+.accm .hd b{font-size:12px}
+.accm .hd small{font-size:10.5px;color:var(--ink3);margin-left:auto;white-space:nowrap}
+.fld{display:flex;flex-direction:column;gap:3px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+.fld:last-child{border-bottom:0;padding-bottom:0}
+.fld label{font-size:10.5px;font-weight:650;color:var(--ink2)}
+.fld .r{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.fld .r .fake{flex:1 1 120px}
+.rt .card{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.rt .sent{font-size:12.5px;line-height:1.8}
+.rt .sent .u-doc,.rt .sent .u-guess,.rt .sent .u-ok,.rt .sent .u-no{text-decoration-thickness:2px;text-underline-offset:4px;font-weight:650}
+.vfl{display:flex;flex-direction:column;align-items:stretch}
+.vfl .nd{align-self:flex-start;padding:2px 9px;border-radius:999px;border:1px solid var(--rule2);font-weight:700;font-size:10.5px;background:var(--sheet)}
+.vfl .nd.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.vfl .va{height:10px;margin-left:16px;border-left:1.5px solid var(--rule2)}
+.vfl .vc{border:1.5px solid var(--acc);border-radius:8px;padding:5px 8px;display:flex;flex-direction:column;gap:1px;background:var(--sheet)}
+.vfl .vc.g{border-style:dashed;border-color:var(--tbd-line)}
+.vfl .vc.ok{border-color:var(--ok)}
+.vfl .vc.no{border-color:var(--no)}
+.vfl .vc em{font-style:normal;font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);font-weight:650;display:flex;justify-content:space-between;gap:6px}
+.vfl .vc em .x{color:var(--no)}
+.vfl .vc em .k{color:var(--ok)}
+.vfl .vc b{font-size:11.5px}
+.vfl .vc span{font-size:10.5px;color:var(--ink2)}
+.links2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+@media (max-width:640px){.links2{grid-template-columns:minmax(0,1fr)}}
+.lk{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--acc-soft);font-size:13.5px}
+.lk svg{width:34px;height:16px;flex:none;color:var(--acc-ink)}
+
+/* yes / no states */
+.yn3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:1000px){.yn3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.yn3{grid-template-columns:minmax(0,1fr)}}
+.yst{display:flex;flex-direction:column;gap:8px;min-width:0}
+.yst .cap{font-size:12px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
+.yst .cap.ok{color:var(--ok)} .yst .cap.no{color:var(--no)}
+.yst > span{font-size:13px;color:var(--ink2)}
+
+/* item rows per phase */
+.rows4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.rows4{grid-template-columns:minmax(0,1fr)}}
+.rk{display:flex;flex-direction:column;gap:8px;min-width:0}
+.rk .t{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rk .t b{font-size:14.5px}
+.rk .t small{font-size:12px;color:var(--ink3)}
+.rk > span{font-size:13px;color:var(--ink2)}
+.sub{font-size:10.5px;color:var(--ink3)}
+.boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media (max-width:420px){.boxes{grid-template-columns:minmax(0,1fr)}}
+.bx{border:1px solid var(--rule);border-radius:7px;padding:6px 8px;font-size:10.5px;color:var(--ink2);display:flex;flex-direction:column;gap:2px;min-width:0}
+.bx b{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.bx .x{color:var(--no);font-weight:700}
+.banner{padding:6px 9px;border-radius:7px;font-size:11px;font-weight:650}
+.banner.ok{background:var(--ok-soft);color:var(--ok)}
+.banner.no{background:var(--no-soft);color:var(--no)}
+
+/* diagrams */
+.dg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.dg3{grid-template-columns:minmax(0,1fr)}}
+.dgc{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:14px;background:var(--sheet);border:1px solid var(--rule);min-width:0}
+.dgc .pic{background:var(--sheet2);border:1px solid var(--rule);border-radius:10px;padding:10px;overflow-x:auto}
+.dgc svg{display:block;width:100%;height:auto;min-width:220px}
+.dgc b{font-size:16px;font-family:var(--f-display);font-weight:760}
+.dgc span{font-size:13.5px;color:var(--ink2)}
+.dgc code{font-size:11.5px;color:var(--acc-ink)}
+.s-doc{fill:var(--acc-soft);stroke:var(--acc)} .s-guess{fill:var(--tbd-soft);stroke:var(--tbd-line);stroke-dasharray:4 3} .s-ok{fill:var(--ok-soft);stroke:var(--ok)} .s-no{fill:var(--no-soft);stroke:var(--no)} .s-card{fill:var(--sheet);stroke:var(--acc)} .s-cardg{fill:var(--sheet);stroke:var(--tbd-line);stroke-dasharray:4 3} .s-lane{fill:var(--sheet3);stroke:none} .s-lane2{fill:var(--sheet);stroke:none}
+.s-band{fill:var(--wd-soft);stroke:none} .s-line{stroke:var(--ink3);fill:none} .s-dline{stroke:var(--no);fill:none;stroke-dasharray:4 3} .s-txt{fill:var(--ink2);font:600 8px var(--f-body)} .s-txtw{fill:var(--wd);font:700 8px var(--f-body)} .s-txtn{fill:var(--no);font:700 8px var(--f-body)} .s-head{fill:var(--acc);stroke:none}
+.cols{width:100%;border-collapse:collapse;font-size:13.5px}
+.cols th{text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);font-weight:650;padding:0 12px 8px 0}
+.cols td{padding:9px 12px 9px 0;border-top:1px solid var(--rule);vertical-align:top;color:var(--ink2)}
+.cols td:first-child{color:var(--ink);font-weight:650;white-space:nowrap}
+.tw{overflow-x:auto}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:13px;color:var(--ink2)}
+
+/* cards side by side */
+.sw2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.sw2{grid-template-columns:minmax(0,1fr)}}
+.swc{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:14px;background:var(--sheet);border:1px solid var(--rule);min-width:0}
+.swc .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.swc .tog{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:var(--ink);color:var(--sheet);font-size:13px;font-weight:600}
+.swc .tog::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.swc .ttl{font-family:var(--f-display);font-weight:760;font-size:17px}
+.swc .for{font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3)}
+.swc > span{font-size:13.5px;color:var(--ink2)}
+.ask{display:flex;gap:8px;padding:8px 10px;border-radius:8px;background:var(--acc-soft);font-size:12.5px}
+.ask i{font-style:normal;font-family:var(--f-mono);font-size:10.5px;color:var(--acc-ink)}
+.tv{border:1px dashed var(--rule2);border-radius:8px;padding:8px 10px;font-family:var(--f-mono);font-size:11px;color:var(--ink3);background:var(--sheet2)}
+.aim{border:1.5px dashed var(--acc);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px;font-size:11.5px}
+.aim ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:2px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--rule);font-size:11.5px}
+.trow:first-of-type{border-top:0}
+@media (max-width:520px){.trow{grid-template-columns:minmax(0,1fr)}}
+
+/* saving */
+.fork{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1.2fr);gap:0;align-items:stretch;margin-top:12px}
+@media (max-width:760px){.fork{grid-template-columns:minmax(0,1fr)} .fork .ar{height:28px;justify-content:flex-start;padding-left:22px} .fork .ar svg{transform:rotate(90deg)}}
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin-top:12px}
+.st{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--sheet)}
+.st .l{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650}
+.st .l i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.st .l.b i{background:var(--tbd)} .st .l.e{color:var(--no)} .st .l.e i{background:var(--no)} .st .l.g i{background:var(--ink3)}
+.st span{font-size:12.5px;color:var(--ink2)}
+.sheet{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--f-mono);margin-top:12px}
+.sheet th{background:var(--sheet3);color:var(--ink2);font-weight:500;text-align:left;padding:5px 8px;border:1px solid var(--rule);white-space:nowrap}
+.sheet td{padding:5px 8px;border:1px solid var(--rule);white-space:nowrap;color:var(--ink)}
+.sheet td.c{color:var(--ok)} .sheet td.n{color:var(--no)} .sheet td.p{color:var(--tbd)}
+.sheet caption{caption-side:top;text-align:left;font:650 11px var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);padding-bottom:6px}
+
+/* words map */
+.map{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:6px 4px;align-items:center;max-width:640px}
+.map .l{justify-self:end;font-weight:600;font-size:14px;text-align:right}
+.map .r{font-family:var(--f-mono);font-size:13px;color:var(--acc-ink)}
+.map .ar2{color:var(--ink3);text-align:center}
+.map .hd{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:650}
+.map .grp{grid-column:1/-1;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:650;padding-top:10px;border-top:1px dashed var(--rule);margin-top:4px}
+.words2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
+@media (max-width:760px){.words2{grid-template-columns:minmax(0,1fr)}}
+
+/* fixes */
+.fixes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.fx{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:12px;background:var(--sheet);border:1px solid var(--rule)}
+.fx .s{font-size:14px;font-weight:650}
+.fx .f{font-size:13.5px;color:var(--ink2);display:block;position:relative;padding-left:20px}
+.fx .f::before{content:"→";color:var(--ok);font-weight:700;position:absolute;left:0}
+.foot{font-size:13px;color:var(--ink3)}
+/* Dec 1 */
+.tag.chg{background:var(--chg-soft);color:var(--chg)}
+.u-chg{text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:5px;text-decoration-color:var(--chg)}
+.mrow.chg{border-color:var(--chg)}
+.yst .cap.chg{color:var(--chg)}
+.home2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.home2{grid-template-columns:minmax(0,1fr)}}
+.hc{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.hc .v{font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--ink3)}
+.hc b{font-family:var(--f-display);font-size:16px;font-weight:760}
+.hc span{font-size:11.5px;color:var(--ink2)}
+.hc .bt{display:flex;gap:6px;flex-wrap:wrap}
+.hc.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.new6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:860px){.new6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.new6{grid-template-columns:minmax(0,1fr)}}
+.nw{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:12px;background:var(--sheet);border:1px solid var(--rule);min-width:0}
+.nw b{font-size:14.5px}
+.nw span{font-size:13px;color:var(--ink2)}
+.nw .ill{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:30px}
+.circ{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--acc);color:var(--acc-ink);font-size:11px;font-weight:700}
+.circ.on{background:var(--acc);color:var(--sheet)}
+.tipm{display:inline-block;background:var(--ink);color:var(--sheet)!important;font-size:11px!important;padding:5px 8px;border-radius:7px;max-width:240px}
+.cbx{border:1px solid var(--acc);border-radius:8px;background:var(--sheet);box-shadow:0 8px 20px rgba(10,20,30,.12);padding:4px;display:flex;flex-direction:column;font-size:11.5px;min-width:0}
+.cbx i{font-style:normal;padding:5px 8px;border-radius:6px;display:flex;justify-content:space-between;gap:8px}
+.cbx i small{font-size:10px;color:var(--ink3)}
+.cbx i.on{background:var(--acc-soft);font-weight:700}
+.cbx i.add{color:var(--acc-ink);font-weight:650;border-top:1px dashed var(--rule2)}
+.cbx .h{font-size:10.5px;color:var(--ink3);padding:5px 8px;border-top:1px dashed var(--rule2)}
+.mb.more{border-color:var(--acc);color:var(--acc-ink)}
+/* setup pieces */
+:root{--prop:#5b2fa3;--prop-soft:#efe8fb;--acc-line:#9db0e6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--prop:#c9b0f5;--prop-soft:#2c2340;--acc-line:#3a4f86}}
+:root[data-theme="dark"]{--prop:#c9b0f5;--prop-soft:#2c2340;--acc-line:#3a4f86}
+.stag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:10.5px;font-weight:650;white-space:nowrap;vertical-align:middle}
+.stag.doc{background:var(--sheet3);color:var(--ink2)}
+.stag.draft{background:var(--tbd-soft);color:var(--tbd);box-shadow:inset 0 0 0 1px var(--tbd-line)}
+.stag.chg{background:var(--chg-soft);color:var(--chg)}
+.stag.tbc{background:var(--tbd-soft);color:var(--tbd)}
+.stag.pend{background:var(--tbd-soft);color:var(--tbd);box-shadow:inset 0 0 0 1px var(--tbd-line)}
+.stag.prop{background:var(--prop-soft);color:var(--prop)}
+.stag.calc{background:var(--sheet2);color:var(--ink3);box-shadow:inset 0 0 0 1px var(--rule)}
+.stag.yes{background:var(--ok-soft);color:var(--ok)}
+.stag.no{background:var(--no-soft);color:var(--no)}
+.lvls{display:flex;flex-direction:column;gap:6px}
+.lv{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--rule);background:var(--sheet);margin-left:calc(var(--d) * 14px);border-left:3px solid var(--acc-line)}
+.lv b{display:block;font-size:14px}
+.lv span:not(.nb){font-size:12px;color:var(--ink2)}
+.lv code{font-size:10.5px;color:var(--ink3)}
+@media (max-width:520px){.lv{margin-left:calc(var(--d) * 6px);grid-template-columns:24px minmax(0,1fr)}.lv code{display:none}}
+.shr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.shr .col{display:flex;flex-direction:column;gap:6px;flex:1 1 120px;min-width:0}
+.shr .box{display:flex;flex-direction:column;padding:7px 9px;border-radius:8px;border:1px solid var(--rule2);background:var(--sheet);font-weight:650;font-size:11.5px}
+.shr .box small{font-size:9px;letter-spacing:.08em;color:var(--ink3);font-weight:700}
+.shr .box.acc{border-color:var(--acc);background:var(--acc-soft)}
+.shr .arw{color:var(--ink3);font-weight:700}
+.warn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-radius:9px;background:var(--tbd-soft);border:1px dashed var(--tbd-line);color:var(--tbd);font-size:11.5px}
+.warn > span:first-child{flex:1 1 200px}
+.lstrip{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.lc{display:inline-flex;align-items:center;gap:5px;padding:3px 8px 3px 3px;border-radius:8px;border:1px solid var(--rule);background:var(--sheet);font-size:11px;font-weight:650}
+.lc i{font-style:normal;width:18px;height:18px;border-radius:50%;background:var(--sheet3);color:var(--ink2);display:inline-flex;align-items:center;justify-content:center;font-size:10px}
+.lc small{font-weight:400;color:var(--ink3);font-size:10px}
+.lc.done i{background:var(--ok);color:var(--sheet)} .lc.no i{background:var(--no);color:var(--sheet)}
+.recm{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+.recm.open{border-color:var(--acc-line)}
+.recm .rh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 9px 2px}
+.recm .rh b{font-size:12.5px}
+.recm .rs{font-size:11px;color:var(--ink3);padding:0 9px 7px 43px}
+.et{font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--acc-ink);background:var(--acc-soft);border-radius:4px;padding:2px 5px}
+.showbar{display:block;text-align:center;border-top:1px dashed var(--acc-line);background:var(--acc-soft);color:var(--acc-ink);font-weight:650;font-size:11px;padding:5px}
+.rail{display:flex;flex-direction:column;gap:6px;margin-left:12px;padding-left:12px;border-left:2px solid var(--acc-line)}
+.grip{color:var(--ink3);font-weight:700;letter-spacing:-1px}
+.lrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:var(--ink2);border:1px dashed var(--acc-line);border-radius:8px;padding:6px 8px;background:var(--sheet)}
+.lrow > span:first-child{flex:1 1 180px}
+.critm{background:var(--sheet);border:1px solid var(--rule);border-radius:9px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.cr1,.cr2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cr1 .o{font-family:var(--f-mono);font-size:11px;color:var(--ink3);width:16px}
+.cr1 .fake{flex:1 1 160px}
+.cr2{padding-left:22px}
+.cr2 > .fake{flex:1 1 120px}
+.cr2 .w{display:inline-flex;gap:5px;align-items:center;font-size:10.5px;font-weight:650;color:var(--ink3)}
+.tags9{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:860px){.tags9{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.tags9{grid-template-columns:minmax(0,1fr)}}
+.tg9{display:flex;flex-direction:column;gap:7px;align-items:flex-start;padding:14px;border-radius:12px;background:var(--sheet);border:1px solid var(--rule)}
+.tg9 .stag{font-size:12px;padding:2px 10px}
+.tg9 > span:last-child{font-size:13px;color:var(--ink2)}
+.cb3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.cb3{grid-template-columns:minmax(0,1fr)}}
+.cbc{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:14px;background:var(--sheet);border:1px solid var(--rule);min-width:0}
+.cbc > b{font-size:15px;margin-top:4px}
+.cbc > span:last-child{font-size:13px;color:var(--ink2)}
+.boxes3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media (max-width:520px){.boxes3{grid-template-columns:minmax(0,1fr)}}
+.legend span b{display:inline;font-size:inherit}
+[data-hosted]{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<main class="wrap">
+
+<!-- HERO -->
+<header class="hero">
+  <p class="kick">Build in Tulsa · Program setup</p>
+  <h1>How program setup works</h1>
+  <p class="lede">Program setup asks what the check-in form asks, in the data model's own terms. You set a program up level by level, from the program down to each rubric criterion. BiT says Yes or No at every level, and every change saves to one tab per model object in the team sheet. It covers Intake &amp; Review, starting with W.E. Build.</p>
+  <div class="panel">
+    <div class="flow" role="img" aria-label="Five steps: pick a program, open each level, BiT says yes or no, it saves itself, the final answer">
+      <div class="fn"><span class="n">1</span><b>Pick a program</b><span>W.E. Build is filled in from the handbook; the other 11 are drafts</span></div>
+      <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="fn"><span class="n">2</span><b>Open each level</b><span>Program › Cohort › Program Workflow › Workflow › Stage › Rubric › Criterion</span></div>
+      <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="fn acc"><span class="n">3</span><b>BiT says Yes or No</b><span>On every record and field. An edit shows Changed, not a Yes</span></div>
+      <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="fn"><span class="n">4</span><b>It saves itself</b><span>About a second later, to the Program, Cohort, Workflow… tabs</span></div>
+      <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="fn ok"><span class="n">5</span><b>The final answer</b><span>Yes or No on the whole setup, logged in Setup Log</span></div>
+    </div>
+  </div>
+  <div class="links">
+    <a class="btn pri" href="/setup/" data-hosted>Open program setup</a>
+    <a class="btn" href="/" data-hosted>Home page</a>
+    <a class="btn" href="/checkin/guide.html" data-hosted>Check-in form guide</a>
+    <small>In program setup, this guide is the <b>Guide</b> button in the top bar.</small>
+  </div>
+  <nav class="nav" aria-label="Sections">
+    <a href="#levels">Seven levels</a><a href="#shared">Shared, not copied</a><a href="#bar">Top bar</a><a href="#open">Opening a level</a><a href="#tags">The tags</a><a href="#yesno">Yes and No</a><a href="#dropdowns">Dropdowns</a><a href="#lists">Option lists</a><a href="#stages">Stages and rubrics</a><a href="#views">Three views</a><a href="#final">The final answer</a><a href="#saving">Saving</a><a href="#fixes">Fixes</a>
+  </nav>
+</header>
+
+<!-- LEVELS -->
+<section class="sec" id="levels">
+  <div class="sh"><span class="k">The data model, in setup order</span><h2>Seven levels</h2><p>Each level sits inside the one above it, on a blue rail. Stop at any level: every change saves on its own. Field names are the model's own (Stage Name, Reviewers per Application, Score Scale Maximum…), with a line of plain help under each.</p></div>
+  <div class="split">
+    <div class="panel">
+      <div class="lvls" role="img" aria-label="The seven levels nested inside each other, each with its sheet tab">
+        <div class="lv" style="--d:0"><span class="nb">1</span><div><b>Program</b><span>Program Type, Cadence, Status</span></div><code>Program</code></div>
+        <div class="lv" style="--d:1"><span class="nb">2</span><div><b>Cohort</b><span>One run: dates, capacity, the application form</span></div><code>Cohort</code></div>
+        <div class="lv" style="--d:1"><span class="nb">3</span><div><b>Program Workflow</b><span>Which workflow a cohort follows</span></div><code>Program Workflow</code></div>
+        <div class="lv" style="--d:2"><span class="nb">4</span><div><b>Workflow</b><span>The process, from a shared library</span></div><code>Workflow</code></div>
+        <div class="lv" style="--d:3"><span class="nb">5</span><div><b>Workflow Stage</b><span>Each stage, in order: type, rubric, reviewers</span></div><code>Workflow Stage</code></div>
+        <div class="lv" style="--d:4"><span class="nb">6</span><div><b>Rubric</b><span>What reviewers score, scored 1 to the maximum</span></div><code>Rubric</code></div>
+        <div class="lv" style="--d:5"><span class="nb">7</span><div><b>Rubric Criterion</b><span>Each question, what each score means, its weight</span></div><code>Rubric Criterion</code></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="note"><b>WHICH WORKFLOW?</b><span>A cohort follows its own Program Workflow row if it has one. Otherwise it follows the program default: the row with Cohort left blank. The page says which, in one line above the workflow.</span></div>
+      <div class="note"><b>ONLY WHEN NEEDED</b><span><b>+ Add cohort override</b> is for a cohort that runs differently. Most cohorts never need one.</span></div>
+      <div class="note"><b>THE CODE NAMES</b><span>The small grey text under each level, like <code>Workflow Stage</code>, is the tab it saves to in the team sheet.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SHARED -->
+<section class="sec" id="shared">
+  <div class="sh"><span class="k">Workflows and rubrics</span><h2>Shared, not copied</h2><p>Workflows and rubrics are a library. W.E. Build and ARCH Accelerator follow the same “Accelerator · 4-stage” workflow, and its two interview stages score the same rubric.</p></div>
+  <div class="split">
+    <div class="mock" role="img" aria-label="Two programs point at one workflow; two interview stages point at one rubric; a warning offers a copy">
+      <div class="shr">
+        <div class="col"><span class="box">W.E. Build</span><span class="box">ARCH Accelerator</span></div>
+        <span class="arw" aria-hidden="true">→</span>
+        <div class="col"><span class="box acc"><small>WORKFLOW</small>Accelerator · 4-stage (v1)</span></div>
+        <span class="arw" aria-hidden="true">→</span>
+        <div class="col"><span class="box"><small>STAGE 2</small>First Round Interview</span><span class="box"><small>STAGE 3</small>Second Round Interview</span></div>
+        <span class="arw" aria-hidden="true">→</span>
+        <div class="col"><span class="box acc"><small>RUBRIC</small>Accelerator Interview · 8 criteria</span></div>
+      </div>
+      <div class="warn"><span>Shared with ARCH Accelerator. Changes here change it for them too. To change it only for W.E. Build, make a copy.</span><span class="mb more">Make a copy for W.E. Build</span></div>
+    </div>
+    <ol class="legend">
+      <li><span class="nb">1</span><div><b>One workflow, many users</b><span>The workflow's badge lists everyone who follows it: “Library · used by W.E. Build, ARCH Accelerator”.</span></div></li>
+      <li><span class="nb">2</span><div><b>One rubric, many stages</b><span>The second stage that uses a rubric shows “Same rubric as stage 2… One rubric, not a copy” and a <b>Go to it</b> button.</span></div></li>
+      <li><span class="nb">3</span><div><b>Make a copy</b><span>Only when one program really runs differently. The copy starts as Draft, version 1, and only this program uses it. The others stay on the original.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- BAR -->
+<section class="sec" id="bar">
+  <div class="sh"><span class="k">Always on screen</span><h2>The top bar and the level strip</h2><p>Both stay at the top as you scroll, on phones too.</p></div>
+  <div class="split">
+    <div class="mock" role="img" aria-label="Sketch of the top bar and the strip of seven levels">
+      <div class="tbar">
+        <span class="it"><span class="nb">1</span><span class="brand">Program setup</span></span>
+        <span class="it"><span class="phz"><i class="on">Intake &amp; Review</i></span></span>
+        <span class="it"><span class="nb">2</span><span class="pick"><span class="dt p"></span>W.E. Build ▾</span></span>
+        <span class="it"><span class="nb">3</span><span class="dt c"></span><span class="sv">Saved to team sheet · 9:41 AM</span></span>
+        <span class="it"><span class="nb">4</span><i class="tg gd">Guide ↗</i><i class="tg">Compare: check-in form ↗</i><i class="tg">Copy setup as JSON</i></span>
+      </div>
+      <div class="lstrip"><span class="nb">5</span>
+        <span class="lc done"><i>1</i>Program<small>1 of 1 said yes</small></span><span class="lc"><i>2</i>Cohort<small>1 of 3</small></span><span class="lc"><i>3</i>Program Workflow<small>0 of 3</small></span><span class="lc no"><i>4</i>Workflow<small>1 no</small></span><span class="lc"><i>5</i>Workflow Stage</span><span class="lc"><i>6</i>Rubric</span><span class="lc"><i>7</i>Rubric Criterion</span>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="nb">1</span><div><b>Home</b><span>The name goes back to the home page, to switch to the check-in form.</span></div></li>
+      <li><span class="nb">2</span><div><b>Program</b><span>“Reviewed against the handbook” holds W.E. Build. “Drafts from the check-in” holds the other 11, converted from the check-in and not reviewed yet.</span></div></li>
+      <li><span class="nb">3</span><div><b>Save status</b><span>When it last saved. There is no save button.</span></div></li>
+      <li><span class="nb">4</span><div><b>Tools</b><span>This guide; the same program in the check-in form, to compare; the whole setup as JSON for the data dictionary. On a phone they move under the program title.</span></div></li>
+      <li><span class="nb">5</span><div><b>The seven levels</b><span>Each one jumps to its first record and counts BiT's Yes answers. Green once all say yes, red if any says no.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- OPENING A LEVEL -->
+<section class="sec" id="open">
+  <div class="sh"><span class="k">Inside the form</span><h2>Opening and closing a level</h2><p>Every record is a card. Its round button opens it; the title does too.</p></div>
+  <div class="split">
+    <div class="mock" role="img" aria-label="A closed cohort card with a Show 9 fields bar, and an open program workflow card with its fields on a rail">
+      <div class="recm">
+        <div class="rh"><span class="circ">›</span><span class="et">Cohort</span><b>W.E. Build C3 (2025)</b><span class="ynm" style="margin-left:auto"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span><span class="mb nob">✕</span></div>
+        <span class="rs">No dates yet</span>
+        <span class="showbar">Show 9 fields ⌄</span>
+      </div>
+      <div class="recm open">
+        <div class="rh"><span class="circ on">⌄</span><span class="et">Program Workflow</span><b>Program default</b><span class="ynm" style="margin-left:auto"><i class="y on">✓ Yes</i><i class="n">No</i><i class="c">Comment</i></span></div>
+        <span class="rs">→ Accelerator · 4-stage (v1)</span>
+      </div>
+      <div class="rail">
+        <div class="mrow"><span class="clbl">Cohort <span class="stag doc">From the handbook</span></span><div class="ir"><span class="fake">Program default ▾</span><span class="ynm"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span></div></div>
+        <div class="mrow"><span class="clbl">Workflow <span class="stag doc">From the handbook</span></span><div class="ir"><span class="fake">Accelerator · 4-stage ▾</span><span class="ynm"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span></div></div>
+        <div class="recm"><div class="rh"><span class="circ">›</span><span class="et">Workflow</span><b>Accelerator · 4-stage</b></div><span class="showbar">Show 6 fields · 4 stages ⌄</span></div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="nb">›</span><div><b>The round button</b><span>Outlined when closed, filled when open. Hover it to see what's inside.</span></div></li>
+      <li><span class="nb">⌄</span><div><b>The Show bar</b><span>A closed record says what opening it shows: “Show 9 fields”, “Show 6 fields · 4 stages”.</span></div></li>
+      <li><span class="nb">|</span><div><b>The rail</b><span>What's inside a record sits on the blue line under it, one step in.</span></div></li>
+      <li><span class="nb">✕</span><div><b>Remove</b><span>Cohorts, overrides, stages and criteria. Press twice. Their answers go with them.</span></div></li>
+    </ol>
+  </div>
+  <div class="under"><span class="dash"><b>Open every level</b> and <b>Close every level</b> sit under the title. Picking a program opens the path to its first stage.</span></div>
+</section>
+
+<!-- TAGS -->
+<section class="sec" id="tags">
+  <div class="sh"><span class="k">Read the page</span><h2>The tags</h2><p>Each field has one, beside its name. Hover a tag (or tab to it) for what it means; on a Changed tag, it shows what the draft said.</p></div>
+  <div class="tags9">
+    <div class="tg9"><span class="stag doc">From the handbook</span><span>The Intake &amp; Review Handbook (Nov 19) says so. W.E. Build only.</span></div>
+    <div class="tg9"><span class="stag draft">From the check-in draft</span><span>Converted from the check-in form. Not reviewed against the model yet.</span></div>
+    <div class="tg9"><span class="stag chg">Changed</span><span>Edited on this page. Not an answer from BiT.</span></div>
+    <div class="tg9"><span class="stag tbc">To confirm</span><span>The sources disagree, or it isn't set yet. Ask BiT.</span></div>
+    <div class="tg9"><span class="stag pend">Pending Chandra</span><span>Waiting on Salesforce, for example Reviewers per Application.</span></div>
+    <div class="tg9"><span class="stag prop">Proposed field</span><span>Not in the data model yet, like Starts: alongside the previous stage.</span></div>
+    <div class="tg9"><span class="stag calc">Calculated</span><span>Worked out, never typed: Sequence, Stage Count, Applies To.</span></div>
+    <div class="tg9"><span class="stag yes">BiT said yes</span><span>Turns the field green. Press Yes again to clear it.</span></div>
+    <div class="tg9"><span class="stag no">BiT said no</span><span>Turns it red and opens a comment box.</span></div>
+  </div>
+</section>
+
+<!-- YES / NO -->
+<section class="sec" id="yesno">
+  <div class="sh"><span class="k">On every record, field and criterion</span><h2>Yes, No and Comment</h2><p>The same three buttons as the check-in form. Changing a value is not an answer: only BiT's Yes turns it green.</p></div>
+  <div class="panel">
+    <div class="yn3">
+      <div class="yst"><span class="cap">Not answered yet</span>
+        <div class="mrow"><span class="clbl">Capacity <span class="stag doc">From the handbook</span></span><div class="ir"><span class="fake">10</span><span class="ynm"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span></div></div>
+        <span>The draft, waiting for BiT.</span></div>
+      <div class="yst"><span class="cap chg">Changed</span>
+        <div class="mrow chg"><span class="clbl">Capacity <span class="stag chg">Changed</span></span><div class="ir"><span class="fake">12</span><span class="ynm"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span></div></div>
+        <span>Edited here. Hover the tag: “The draft said: 10”.</span></div>
+      <div class="yst"><span class="cap ok">Yes</span>
+        <div class="mrow ok"><span class="clbl">Capacity <span class="stag yes">BiT said yes</span></span><div class="ir"><span class="fake">12</span><span class="ynm"><i class="y on">✓ Yes</i><i class="n">No</i><i class="c">Comment</i></span></div></div>
+        <span>Right as shown.</span></div>
+      <div class="yst"><span class="cap no">No</span>
+        <div class="mrow no"><span class="clbl">Capacity <span class="stag no">BiT said no</span></span><div class="ir"><span class="fake">12</span><span class="ynm"><i class="y">Yes</i><i class="n on">✕ No</i><i class="c">Comment</i></span></div>
+          <span class="clbl">What isn't right?</span><span class="fake area focus">Up to 12, but 10 is the target.</span></div>
+        <span>Opens a comment box. Asked for, not required.</span></div>
+    </div>
+    <div class="under">
+      <div class="note" style="flex:1 1 300px"><b>COMMENT</b><span>Opens the box without changing the answer.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>WHOLE RECORDS TOO</b><span>The Yes on a record's own row (a whole stage, say) counts in the level strip at the top.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- DROPDOWNS -->
+<section class="sec" id="dropdowns">
+  <div class="sh"><span class="k">Fields with a known set of values</span><h2>Search dropdowns</h2><p>Click in and the list opens. Type to narrow it; ↑ ↓ and Enter pick, Esc puts the old value back. Yes/No fields like Active stay as two buttons.</p></div>
+  <div class="cb3">
+    <div class="cbc">
+      <span class="clbl">Cadence</span><span class="fake focus">Annual ▾</span>
+      <div class="cbx"><i class="on">Annual ✓</i><i>Monthly</i><i>Rolling</i><i>Leave it blank</i><span class="h">Not in the list? Type it, then choose “Add”.</span></div>
+      <b>An option list</b><span>Program Type, Cadence, the four Status fields and Stage Type. Each list is a tab in the team sheet.</span>
+    </div>
+    <div class="cbc">
+      <span class="clbl">Cadence</span><span class="fake focus">Quarterly</span>
+      <div class="cbx"><i class="add">Add “Quarterly” as a new Cadence option</i></div>
+      <b>Adding an option</b><span>It's usable right away, and goes into the Cadence tab as <b>Proposed</b> for the team to agree.</span>
+    </div>
+    <div class="cbc">
+      <span class="clbl">Rubric</span><span class="fake focus">None ▾</span>
+      <div class="cbx"><i class="on">None ✓<small>no rubric</small></i><i>W.E. Build Screening<small>12 criteria</small></i><i>Accelerator Interview<small>8 criteria</small></i><i class="add">+ Create a new rubric<small>name it next</small></i></div>
+      <b>Another record</b><span>Cohort, Workflow and Rubric pick from what exists, or create a new one and take you to its name.</span>
+    </div>
+  </div>
+  <div class="under"><span class="dash">Typing an option's exact name and moving on picks it. Anything else goes back, with a short message saying it wasn't kept.</span></div>
+</section>
+
+<!-- OPTION LISTS -->
+<section class="sec" id="lists">
+  <div class="sh"><span class="k">Managing the lists</span><h2>The option lists live in the team sheet</h2><p>Each dropdown reads its own tab. The page writes each list once, from the drafts, then leaves it to the team.</p></div>
+  <div class="panel">
+    <div class="flow" role="img" aria-label="Added on the page, arrives as Proposed, the team sets Active or Retired">
+      <div class="fn"><span class="n">1</span><b>Added on the page</b><span>Someone types an option that isn't there and chooses Add</span></div>
+      <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="fn acc"><span class="n">2</span><b>Arrives as Proposed</b><span>A new row in that tab, with “Added on the setup page” and the date</span></div>
+      <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="fn ok"><span class="n">3</span><b>The team decides</b><span>Status <b>Active</b> once agreed, or <b>Retired</b> to hide it. Fix spelling there too</span></div>
+    </div>
+    <div class="tw">
+      <table class="sheet">
+        <caption>Program Type tab</caption>
+        <thead><tr><th>Value</th><th>Status</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>Accelerator</td><td class="c">Active</td><td>From the check-in drafts</td></tr>
+          <tr><td>Award</td><td class="c">Active</td><td>From the check-in drafts</td></tr>
+          <tr><td>Pitch program</td><td class="c">Active</td><td>From the check-in drafts</td></tr>
+          <tr><td>Venture studio</td><td class="p">Proposed</td><td>Added on the setup page, Dec 1, 2026</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="under">
+      <div class="note" style="flex:1 1 300px"><b>SAFE</b><span>The page only adds rows to these tabs. It never changes or removes a row the team edited.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>RENAMING</b><span>Records keep the option's text. Renaming it in the sheet doesn't rename it on records that already use it: change those on the page.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>WHO</b><span>Gabe and Chris own the lists. In Salesforce they become picklists. Stage Type uses an “In use” column instead of Status.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- STAGES AND RUBRICS -->
+<section class="sec" id="stages">
+  <div class="sh"><span class="k">Levels 5 to 7</span><h2>Stages, rubrics and criteria</h2><p>Stages are numbered in the order they run. Sequence, the flowcharts and the sheet follow the order on screen.</p></div>
+  <div class="split">
+    <div class="mock" role="img" aria-label="Stages with drag grips and arrows, a stage with no rubric and a New rubric button, and two criteria">
+      <div class="recm"><div class="rh"><span class="grip">⋮⋮</span><span class="circ">›</span><span class="et">Workflow Stage</span><b>1. Application Screening</b><span class="mb" style="margin-left:auto">↑</span><span class="mb">↓</span></div><span class="rs">Screening · W.E. Build Screening · 3 reviewers</span></div>
+      <div class="recm open"><div class="rh"><span class="grip">⋮⋮</span><span class="circ on">⌄</span><span class="et">Workflow Stage</span><b>4. Committee Review</b><span class="mb" style="margin-left:auto">↑</span><span class="mb">↓</span></div><span class="rs">Committee · no rubric · 3 reviewers</span></div>
+      <div class="rail">
+        <div class="mrow"><span class="clbl">Starts <span class="stag prop">Proposed field</span></span><div class="ir"><span class="seg"><i class="on b">After the previous stage</i><i>Alongside the previous stage</i></span></div></div>
+        <div class="lrow"><span>No rubric on this stage. Pick one in Rubric above, or start a new one.</span><span class="mb more">+ New rubric</span></div>
+      </div>
+      <div class="critm">
+        <div class="cr1"><span class="o">1</span><span class="fake" style="font-weight:650">Tulsa Location / Relocation Readiness</span></div>
+        <div class="cr2"><span class="fake ph">[What 1 to 4 mean]</span><span class="w">Weight <span class="fake">1.00</span></span></div>
+        <div class="cr2"><span class="ynm"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span><span class="mb nob">✕</span></div>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="nb">1</span><div><b>Order</b><span>Drag a stage by its grip, or use ↑ ↓. <b>+ Add workflow stage</b> adds one at the end.</span></div></li>
+      <li><span class="nb">2</span><div><b>Starts</b><span>A proposed field: a stage can start alongside the one before it. The flowchart draws them side by side.</span></div></li>
+      <li><span class="nb">3</span><div><b>Adding a rubric</b><span><b>+ New rubric</b> on any stage without one, or <b>+ Create a new rubric</b> at the bottom of the Rubric dropdown. It opens ready for criteria, with its name selected.</span></div></li>
+      <li><span class="nb">4</span><div><b>Criteria</b><span>Name, what each score means, and weight. In a narrow pane each one takes three lines; wider, they line up as a table. <b>+ Add criterion</b> at the bottom.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- VIEWS -->
+<section class="sec" id="views">
+  <div class="sh"><span class="k">On the right</span><h2>Three views of the same setup</h2><p>Change anything in the form and they follow. Click a stage in either flowchart to open it in the form.</p></div>
+  <div class="dg3">
+    <div class="dgc">
+      <div class="pic"><svg viewBox="0 0 240 130" role="img" aria-label="Sketch of the detailed flowchart: three lanes, stage boxes, a decision diamond and outcome boxes">
+        <rect class="s-lane" x="2" y="4" width="46" height="122" rx="4"/><rect class="s-lane" x="54" y="4" width="118" height="122" rx="4"/><rect class="s-lane" x="178" y="4" width="60" height="122" rx="4"/>
+        <rect class="s-doc" x="6" y="12" width="38" height="9" rx="4.5" stroke-width="0"/><rect class="s-doc" x="6" y="40" width="38" height="9" rx="4.5" stroke-width="0"/><rect class="s-doc" x="6" y="92" width="38" height="9" rx="4.5" stroke-width="0"/>
+        <rect class="s-card" x="80" y="9" width="66" height="14" rx="7" stroke-width="1"/>
+        <path class="s-line" d="M113 23v9" stroke-width="1"/>
+        <rect class="s-cardg" x="62" y="32" width="102" height="24" rx="3" stroke-width="1"/>
+        <path class="s-line" d="M113 56v6" stroke-width="1"/>
+        <polygon class="s-card" points="113,62 132,72 113,82 94,72" stroke-width="1"/>
+        <path class="s-line" d="M132 72h40" stroke-width="1"/>
+        <rect class="s-no" x="182" y="62" width="52" height="9" rx="3" stroke-width="0"/><rect class="s-band" x="182" y="74" width="52" height="9" rx="3"/>
+        <path class="s-line" d="M113 82v6" stroke-width="1"/>
+        <rect class="s-card" x="62" y="88" width="102" height="18" rx="3" stroke-width="1"/>
+        <rect class="s-ok" x="80" y="112" width="66" height="11" rx="5.5" stroke-width="1"/>
+      </svg></div>
+      <b>Detailed flowchart</b><span>The default. Three lanes: the Application Status an applicant sees, the review stages with their rubric and reviewers, and where an application can go after each Decision: Decline, Hold, Waitlist, Withdrawn. <b>Full screen</b>, <b>Download PNG</b>, <b>Download SVG</b>.</span>
+    </div>
+    <div class="dgc">
+      <div class="pic"><svg viewBox="0 0 240 130" role="img" aria-label="Sketch of the simple flowchart: the chain from program to workflow, then stages top to bottom">
+        <rect class="s-card" x="4" y="6" width="50" height="16" rx="3" stroke-width="1"/><rect class="s-card" x="62" y="6" width="50" height="16" rx="3" stroke-width="1"/><rect class="s-card" x="120" y="6" width="50" height="16" rx="3" stroke-width="1"/><rect class="s-card" x="178" y="6" width="58" height="16" rx="3" stroke-width="1"/>
+        <rect class="s-doc" x="10" y="32" width="50" height="12" rx="6" stroke-width="1"/>
+        <path class="s-line" d="M20 44v8" stroke-width="1"/><rect class="s-card" x="10" y="52" width="140" height="18" rx="3" stroke-width="1"/><rect class="s-no" x="156" y="56" width="50" height="9" rx="4.5" stroke-width="0"/>
+        <path class="s-line" d="M20 70v8" stroke-width="1"/><rect class="s-cardg" x="10" y="78" width="140" height="18" rx="3" stroke-width="1"/><rect class="s-no" x="156" y="82" width="50" height="9" rx="4.5" stroke-width="0"/>
+        <path class="s-line" d="M20 96v8" stroke-width="1"/><rect class="s-ok" x="10" y="104" width="50" height="12" rx="6" stroke-width="1"/>
+      </svg></div>
+      <b>Flowchart</b><span>A quick view: which workflow the newest cohort ends up on, then the stages in order and where an application can go. <b>Copy as Mermaid</b> pastes into Confluence or GitHub.</span>
+    </div>
+    <div class="dgc">
+      <div class="pic"><svg viewBox="0 0 240 130" role="img" aria-label="Sketch of the sheet view: tab buttons and a grid">
+        <rect class="s-card" x="4" y="6" width="40" height="12" rx="3" stroke-width="1"/><rect class="s-lane" x="48" y="6" width="40" height="12" rx="3"/><rect class="s-lane" x="92" y="6" width="50" height="12" rx="3"/><rect class="s-cardg" x="146" y="6" width="44" height="12" rx="3" stroke-width="1"/>
+        <rect class="s-lane" x="4" y="26" width="232" height="14" rx="2"/>
+        <rect class="s-lane2" x="4" y="42" width="232" height="14" rx="2"/><rect class="s-lane2" x="4" y="58" width="232" height="14" rx="2"/><rect class="s-lane2" x="4" y="74" width="232" height="14" rx="2"/><rect class="s-lane2" x="4" y="90" width="232" height="14" rx="2"/>
+        <path class="s-line" d="M60 26v78M120 26v78M180 26v78" stroke-width=".6"/>
+      </svg></div>
+      <b>Sheet</b><span>Each tab exactly as the page writes it, for this program or all programs. Option lists have dashed buttons; BiT Answers holds every Yes, No and comment.</span>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL ANSWER -->
+<section class="sec" id="final">
+  <div class="sh"><span class="k">At the bottom of the form</span><h2>The final answer</h2><p>One person answers for the whole setup of the program.</p></div>
+  <div class="split">
+    <div class="mock" role="img" aria-label="Sketch of the final panel: three boxes, name, role, comment and the yes and no buttons">
+      <div class="mrow">
+        <b style="font-family:var(--f-display);font-size:15px">Is W.E. Build's setup right?</b>
+        <div class="boxes3"><div class="bx"><b>BiT said no, or commented · 1</b><span><span class="x">No</span> Rubric Criterion · #7 Revenue Generated: “Drop it for C5”</span></div><div class="bx"><b>Changed on this page · 2</b>Capacity: “10” → “12”</div><div class="bx"><b>Still to confirm · 6</b>Application Screening · Reviewers per Application (Chandra)</div></div>
+        <div class="two"><span class="fake">Richard Mitchell</span><span class="fake">Program director</span></div>
+        <span class="fake area ph">Comment for the record (asked for when the answer is No)</span>
+        <div class="ir"><span class="mb pri">Yes, this setup is right</span><span class="mb nob">No, not yet</span></div>
+      </div>
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:10px">
+      <div class="flow" style="flex-direction:column" role="img" aria-label="Yes and No outcomes">
+        <div class="fn ok"><b>Yes, this setup is right</b><span>Everything nobody answered becomes a Yes. Nos stay No. A green banner shows who and when.</span></div>
+        <div style="height:10px"></div>
+        <div class="fn no"><b>No, not yet</b><span>Asks for a comment first; press No again to record it without one.</span></div>
+      </div>
+      <ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--ink2);display:flex;flex-direction:column;gap:4px">
+        <li>A name is required either way. Open items can stay open.</li>
+        <li>Each answer adds a row to <b>Setup Log</b>: who, what's still open, every No and comment, every change made on the page, and the full setup as JSON.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- SAVING -->
+<section class="sec" id="saving">
+  <div class="sh"><span class="k">Where work goes</span><h2>It saves as you go</h2><p>About a second after a change, the rows that program reaches are written to the team sheet. Other programs' rows are never touched.</p></div>
+  <div class="panel">
+    <div class="tw">
+      <table class="cols">
+        <thead><tr><th>Tab</th><th>One row per</th></tr></thead>
+        <tbody>
+          <tr><td>Program</td><td>program</td></tr>
+          <tr><td>Cohort</td><td>cohort</td></tr>
+          <tr><td>Program Workflow</td><td>program default or cohort override</td></tr>
+          <tr><td>Workflow</td><td>workflow in the library</td></tr>
+          <tr><td>Workflow Stage</td><td>stage, with its Sequence</td></tr>
+          <tr><td>Rubric</td><td>rubric</td></tr>
+          <tr><td>Rubric Criterion</td><td>criterion, with its Order</td></tr>
+          <tr><td>Program Type, Cadence… Stage Type</td><td>option (see Option lists)</td></tr>
+          <tr><td>BiT Answers</td><td>Yes, No or comment, on a record or a field</td></tr>
+          <tr><td>Setup Log</td><td>final Yes or No, never overwritten</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="states">
+      <div class="st"><span class="l"><i></i>Saved to team sheet · 9:41 AM</span><span>All good.</span></div>
+      <div class="st"><span class="l b"><i></i>Saving…</span><span>Give it a second.</span></div>
+      <div class="st"><span class="l e"><i></i>Not saved yet. Retrying…</span><span>It keeps trying; this browser keeps a copy meanwhile.</span></div>
+      <div class="st"><span class="l g"><i></i>Saved in this browser (sheet not connected)</span><span>The note under the title says which Vercel setting is missing.</span></div>
+    </div>
+    <div class="under">
+      <div class="note" style="flex:1 1 300px"><b>FIRST VISIT</b><span>The first time anyone opens it, the page writes all 12 programs' drafts into the empty tabs, once.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>REMOVED THINGS</b><span>A stage, criterion or cohort removed on the page is removed from its tab, with its answers.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>NEW SCRIPT</b><span>New <code>Code.gs</code>? Paste it, then Deploy → Manage deployments → Edit → New version.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- FIXES -->
+<section class="sec" id="fixes">
+  <div class="sh"><span class="k">If something looks off</span><h2>Quick fixes</h2><p>The browser keeps a copy of every edit, so nothing is lost while you sort it out.</p></div>
+  <div class="fixes">
+    <div class="fx"><span class="s">I changed a value and it isn't green</span><span class="f">On purpose: an edit shows Changed. Press Yes once BiT agrees</span></div>
+    <div class="fx"><span class="s">The option I need isn't in the dropdown</span><span class="f">Type it and choose Add. It arrives in the sheet as Proposed</span></div>
+    <div class="fx"><span class="s">An option disappeared from a dropdown</span><span class="f">Someone set it to Retired in the sheet. Records that use it keep it</span></div>
+    <div class="fx"><span class="s">Where do I add a rubric?</span><span class="f"><b>+ New rubric</b> on a stage without one, or <b>+ Create a new rubric</b> at the bottom of the Rubric dropdown</span></div>
+    <div class="fx"><span class="s">My change showed up on another program</span><span class="f">That workflow or rubric is shared. Use <b>Make a copy</b> for this program</span></div>
+    <div class="fx"><span class="s">“Saved in this browser (sheet not connected)”</span><span class="f">Read the note under the title: it names the missing Vercel setting</span></div>
+    <div class="fx"><span class="s">The option tabs or the Changed column aren't in the sheet</span><span class="f">Old sheet script. Paste the new <code>Code.gs</code> and deploy a new version</span></div>
+    <div class="fx"><span class="s">I typed in a dropdown and it went back</span><span class="f">Only options in the list are kept. Pick one, or choose Add</span></div>
+  </div>
+</section>
+
+<p class="foot">Intake &amp; Review · W.E. Build from the Intake &amp; Review Handbook (Nov 19) · 11 programs from the check-in drafts · Field names from the Intake &amp; Review Workflow Model (Nov 18) · Guide updated Dec 1, 2026</p>
+</main>
+<script>
+// Links to the other pages work on Vercel, where this guide sits at /setup/guide.html.
+if (/\/setup\/guide\.html$/.test(location.pathname)) document.querySelectorAll('[data-hosted]').forEach(a => { a.style.display = 'inline-flex'; });
+</script>
+
+</body>
+</html>
