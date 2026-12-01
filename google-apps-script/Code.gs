@@ -21,7 +21,9 @@
  *
  * The /setup page (the data-model version) writes its own tabs in the same spreadsheet, one per model object:
  *   Program, Cohort, Program Workflow, Workflow, Workflow Stage, Rubric, Rubric Criterion
- *   Stage Type, Workflow Status, Application Status, Stage Decision   (shared lists; edit them here to add options)
+ *   Program Type, Cadence, Program Status, Cohort Status, Rubric Status, Stage Type, Workflow Status   (option lists for
+ *   the page's search dropdowns: options added on the page arrive marked Proposed; set Status to Active once agreed,
+ *   or Retired to hide one), plus Application Status and Stage Decision (reference)
  *   BiT Answers : every Yes, No and comment on a record or a field
  *   Setup Log   : one row per final Yes or No on a program's setup, never overwritten
  * The page sends each tab's columns with its rows, so the column names are kept in one place: the page's schema.
@@ -212,15 +214,19 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 /* ============================================================== /setup: one tab per model object */
 const SETUP_LOG = 'Setup Log';
 const SETUP_LOG_HEADERS = ['Received at', 'Program ID', 'Program', 'Answer', 'Answered by', 'Role', 'Comment', 'Summary',
-  'Still open', 'BiT said no or commented', 'Payload (JSON, may continue in next columns)'];
+  'Still open', 'BiT said no or commented', 'Changed on the page', 'Payload (JSON, may continue in next columns)'];
+function setupLogRow_(p, at) {
+  return [at, safe_(p.programId), safe_(p.programName), p.answer === 'no' ? 'Not yet (BiT said no)' : 'Confirmed', safe_(p.confirmedBy), safe_(p.role),
+    safe_(clip_(p.note || '')), safe_(clip_(p.summary || '')), safe_(clip_((p.open || []).join('\n'))), safe_(clip_((p.comments || []).join('\n'))),
+    safe_(clip_((p.changes || []).join('\n')))];
+}
 
 /** Writes every tab the page sent, then logs a final Yes or No. */
 function setupSave_(p) {
   (p.tabs || []).forEach(setupTab_);
   if (p.kind === 'setup-confirm') {
-    setupSheet_(SETUP_LOG, SETUP_LOG_HEADERS).appendRow([new Date(), safe_(p.programId), safe_(p.programName),
-      p.answer === 'no' ? 'Not yet (BiT said no)' : 'Confirmed', safe_(p.confirmedBy), safe_(p.role), safe_(clip_(p.note || '')),
-      safe_(clip_(p.summary || '')), safe_(clip_((p.open || []).join('\n'))), safe_(clip_((p.comments || []).join('\n')))].concat(chunks_(p)));
+    sheet_(SETUP_LOG, SETUP_LOG_HEADERS, function (q, old) { return setupLogRow_(q, old['Received at']); })
+      .appendRow(setupLogRow_(p, new Date()).concat(chunks_(p)));
   }
 }
 
@@ -229,7 +235,8 @@ function setupSave_(p) {
  * scope {column, values}: rows whose column holds one of these values and that the page no longer sent were removed
  * on the page, so they are removed here too (a deleted stage, criterion, cohort or answer). Rows outside the scope,
  * such as another program's, are never touched. onlyIfEmpty: write only into an empty tab (the shared lists, so edits
- * made in the sheet stay). Columns the page doesn't know about are kept, after its own.
+ * made in the sheet stay). addOnly: add the rows whose ID isn't there yet and leave every existing row as it is (an
+ * option someone added from a search dropdown). Columns the page doesn't know about are kept, after its own.
  */
 function setupTab_(t) {
   if (!t || !t.name || !t.headers || !t.headers.length) return;
@@ -255,7 +262,7 @@ function setupTab_(t) {
     const o = {};
     head.forEach(function (h, i) { if (h) o[h] = setupCell_(r[i]); });
     const id = String(keyAt >= 0 ? r[keyAt] : '');
-    if (id && incoming[id]) { if (!seen[id]) { out.push(incoming[id]); seen[id] = true; } return; }
+    if (id && incoming[id]) { if (!seen[id]) { out.push(t.addOnly ? o : incoming[id]); seen[id] = true; } return; }
     if (scope && scopeVals.indexOf(String(o[scope.column])) >= 0) return;
     out.push(o);
   });

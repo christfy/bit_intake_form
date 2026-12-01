@@ -32,13 +32,14 @@ SCHEMA = {
     'entities': {
         'program': {'label': 'Program', 'tab': 'Program', 'list': 'programs', 'idCol': 'Program ID',
                     'note': 'A standard Salesforce object. Its fields here come from the handbook’s worked example.',
-                    'fields': [F('name', 'Program Name'), F('type', 'Program Type'),
-                               F('cadence', 'Cadence', help='How often a new cohort starts.'), F('status', 'Status')]},
+                    'fields': [F('name', 'Program Name'), F('type', 'Program Type', 'pick', lookup='Program Type'),
+                               F('cadence', 'Cadence', 'pick', 'How often a new cohort starts.', lookup='Cadence'),
+                               F('status', 'Status', 'pick', lookup='Program Status')]},
         'cohort': {'label': 'Cohort', 'tab': 'Cohort', 'list': 'cohorts', 'idCol': 'Cohort ID', 'parent': {'key': 'program', 'col': 'Program'},
                    'note': 'ProgramCohort in Salesforce. One row per cohort.',
-                   'fields': [F('name', 'Cohort Name', help='One run of the program.'), F('number', 'Cohort Number'), F('year', 'Year'),
-                              F('status', 'Status'), F('open', 'Application Open Date'), F('deadline', 'Application Deadline'),
-                              F('start', 'Program Start Date'), F('capacity', 'Capacity', help='How many people the cohort takes.'),
+                   'fields': [F('name', 'Cohort Name', help='One run of the program.'), F('number', 'Cohort Number', num=True), F('year', 'Year', num=True),
+                              F('status', 'Status', 'pick', lookup='Cohort Status'), F('open', 'Application Open Date'), F('deadline', 'Application Deadline'),
+                              F('start', 'Program Start Date'), F('capacity', 'Capacity', help='How many people the cohort takes.', num=True),
                               F('form', 'Application Form', help='The form this cohort’s applications come from.')]},
         'pw': {'label': 'Program Workflow', 'tab': 'Program Workflow', 'list': 'pws', 'idCol': 'Program Workflow ID', 'parent': {'key': 'program', 'col': 'Program'},
                'note': 'Which workflow a program, or one cohort, uses. Cohort blank is the program default.',
@@ -52,7 +53,7 @@ SCHEMA = {
                      'fields': [F('name', 'Workflow Name', help='Named by its pattern, not by a program, so other programs can reuse it.'),
                                 F('desc', 'Description'),
                                 F('status', 'Status', 'pick', 'Setup only.', lookup='Workflow Status'),
-                                F('version', 'Version', help='Adding, removing or reordering stages makes a new version.'),
+                                F('version', 'Version', help='Adding, removing or reordering stages makes a new version.', num=True),
                                 F('prev', 'Previous Version'),
                                 F('count', 'Stage Count', 'calc', 'Counted from its stages.')]},
         'stage': {'label': 'Workflow Stage', 'tab': 'Workflow Stage', 'list': 'stages', 'idCol': 'Workflow Stage ID', 'parent': {'key': 'workflow', 'col': 'Workflow'},
@@ -62,14 +63,14 @@ SCHEMA = {
                              F('type', 'Stage Type', 'pick', 'The kind of stage. It sets the application status.', lookup='Stage Type'),
                              F('rollup', 'Application Status while here', 'calc', 'Not set by hand: it rolls up from Stage Type.', col=None),
                              F('rubric', 'Rubric', 'ref', 'What reviewers score. Stages can share one.', ref='rubric'),
-                             F('reviewers', 'Reviewers per Application', help='A target, not a cap.', tag='pend'),
+                             F('reviewers', 'Reviewers per Application', help='A target, not a cap.', tag='pend', num=True),
                              F('active', 'Active', 'pick', options=['Yes', 'No']),
                              F('starts', 'Starts', 'pick', 'Proposed in the Nov 30 review. Not in the data model yet.', tag='prop',
                                col='Starts (proposed field)', options=['After the previous stage', 'Alongside the previous stage'], notFirst=True)]},
         'rubric': {'label': 'Rubric', 'tab': 'Rubric', 'list': 'rubrics', 'idCol': 'Rubric ID',
                    'note': 'A stage points at a rubric. Two stages can share one.',
-                   'fields': [F('name', 'Rubric Name'), F('max', 'Score Scale Maximum', help='Each criterion is scored from 1 to this.'),
-                              F('status', 'Status'), F('version', 'Version'), F('prev', 'Previous Version'),
+                   'fields': [F('name', 'Rubric Name'), F('max', 'Score Scale Maximum', help='Each criterion is scored from 1 to this.', num=True),
+                              F('status', 'Status', 'pick', lookup='Rubric Status'), F('version', 'Version', num=True), F('prev', 'Previous Version'),
                               F('count', 'Criteria Count', 'calc', 'Counted from its criteria.')]},
         'crit': {'label': 'Rubric Criterion', 'tab': 'Rubric Criterion', 'list': 'crit', 'idCol': 'Criterion ID', 'parent': {'key': 'rubric', 'col': 'Rubric'},
                  'note': 'One row per criterion, in order.',
@@ -77,7 +78,14 @@ SCHEMA = {
     },
 }
 
+# Option lists. The page's search dropdowns read these; "Add as a new option" appends a row marked Proposed.
+# In the sheet, set Status (In use, for Stage Type) to Retired to hide an option, or Active once it's agreed.
 LOOKUPS = {
+    'Program Type': {'headers': ['Value', 'Status', 'Note'], 'rows': [[k, 'Active', 'From the check-in drafts'] for k in sorted({p['kind'] for p in DRAFTS['programs']})]},
+    'Cadence': {'headers': ['Value', 'Status', 'Note'], 'rows': [['Annual', 'Active', ''], ['Monthly', 'Active', ''], ['Rolling', 'Active', 'Applications any time']]},
+    'Program Status': {'headers': ['Value', 'Status', 'Note'], 'rows': [['Active', 'Active', 'From the handbook']]},
+    'Cohort Status': {'headers': ['Value', 'Status', 'Note'], 'rows': [['Applications Open', 'Active', 'From the handbook']]},
+    'Rubric Status': {'headers': ['Value', 'Status', 'Note'], 'rows': [['Draft', 'Active', 'Being set up'], ['Active', 'Active', 'In use'], ['Retired', 'Active', 'Kept for history']]},
     'Stage Type': {'headers': ['Value', 'Application Status while here', 'In use', 'Note'], 'rows': [
         ['Screening', 'Screening', 'Yes', ''],
         ['Interview', 'Interview', 'Yes', 'Every interview round rolls up to Interview'],
@@ -85,8 +93,8 @@ LOOKUPS = {
         ['Knock-out', 'Submitted', 'Drafts only', 'To confirm: since Nov 19 a failed knock-out creates a review, not a stage'],
         ['Judging', 'Judging', 'Proposed', 'Pitch nights'],
         ['Check', 'Selected, for now', 'Later', 'Reference and background checks']]},
-    'Workflow Status': {'headers': ['Value', 'Meaning'], 'rows': [
-        ['Draft', 'Being set up'], ['Active', 'In use'], ['Retired', 'Kept for history']]},
+    'Workflow Status': {'headers': ['Value', 'Meaning', 'Status', 'Note'], 'rows': [
+        ['Draft', 'Being set up', 'Active', ''], ['Active', 'In use', 'Active', ''], ['Retired', 'Kept for history', 'Active', '']]},
     'Application Status': {'headers': ['Value', 'Set by', 'Note'], 'rows': [
         ['Incomplete', 'Automation', ''], ['Submitted', 'Automation', ''],
         ['Screening', 'Rolls up from Stage Type', 'The published list says Under Review'],
@@ -123,7 +131,7 @@ def add(kind, lst, rec, src):
 
 add('program', 'programs', {'id': 'we-build', 'name': 'W.E. Build', 'type': 'Accelerator', 'cadence': 'Annual', 'status': 'Active'}, 'handbook')
 add('cohort', 'cohorts', {'id': 'we-build-c5', 'program': 'we-build', 'name': 'W.E. Build C5 (2027)', 'number': '5', 'year': '2027',
-                          'status': 'Applications open from Jan 12', 'open': 'Jan 12, 2027', 'deadline': 'Mar 26, 2027',
+                          'status': 'Applications Open', 'open': 'Jan 12, 2027', 'deadline': 'Mar 26, 2027',
                           'start': 'August 2027', 'capacity': '10', 'form': '‹C5 form ID›'}, 'handbook')
 for n, y in [(3, 2025), (2, 2024)]:
     add('cohort', 'cohorts', {'id': f'we-build-c{n}', 'program': 'we-build', 'name': f'W.E. Build C{n} ({y})', 'number': str(n), 'year': str(y),
@@ -193,7 +201,11 @@ for p in DRAFTS['programs']:
     if p['id'] == 'we-build':
         continue
     b = p.get('basics', {})
-    add('program', 'programs', {'id': p['id'], 'name': p['name'], 'type': p['kind'], 'cadence': (b.get('rhythm') or {}).get('v', ''), 'status': ''}, 'draft')
+    rhythm = (b.get('rhythm') or {}).get('v', '')
+    cad = 'Annual' if rhythm.startswith('once a year') else 'Monthly' if rhythm.startswith('monthly') else 'Rolling' if 'rolling' in rhythm else ''
+    if rhythm and rhythm not in ('once a year',):
+        notes[f'program:{p["id"]}|cadence'] = ['tbc', f'The check-in draft says: {rhythm}.']
+    add('program', 'programs', {'id': p['id'], 'name': p['name'], 'type': p['kind'], 'cadence': cad, 'status': ''}, 'draft')
     sig = tuple((STYPE.get(s['kind'], ''), rubric_for(p, s)) for s in p['steps'])
     groups.setdefault(sig, {'programs': [], 'steps': p['steps']})['programs'].append(p)
 

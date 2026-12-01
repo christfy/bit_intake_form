@@ -9,9 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
 <style>
-/* Layout: the data-model version of the check-in. One nested form in setup order on the left (Program > Cohort > Program Workflow >
-   Workflow > Workflow Stage > Rubric > Rubric Criterion), with the flowchart and the sheet tabs of the same data on the right.
-   Same tokens as the check-in page at /, so the two can be compared side by side. */
+/* Layout: the data-model version of the check-in. A sticky header (program, save state, the seven setup levels); one nested
+   form in setup order on the left, each level on a rail inside the one above (Program > Cohort > Program Workflow >
+   Workflow > Workflow Stage > Rubric > Rubric Criterion); the same data as a flowchart, a detailed flowchart or the
+   sheet tabs on the right. Same tokens as the check-in page at /, so the two can be compared side by side. */
 :root{
   --sh-paper:#eef1f4; --sh-sheet:#ffffff; --sh-sheet-2:#f5f7f9; --sh-sheet-3:#e7ebf0;
   --sh-rule:#d7dde4; --sh-rule-2:#c1cad4; --sh-rule-3:#e3e7ec;
@@ -22,10 +23,13 @@
   --sh-wd:#7d4900; --sh-wd-soft:#fbecd5;
   --sh-tbd:#7a4c00; --sh-tbd-soft:#fff3d6; --sh-tbd-line:#e0b866; --sh-tbd-edge:#c9952f;
   --sh-prop:#5b2fa3; --sh-prop-soft:#efe8fb;
-  --sh-head:rgba(255,255,255,.92);
+  --sh-chg:#0b6e7a; --sh-chg-soft:#dcf2f4;
+  --sh-head:rgba(255,255,255,.94);
+  --sh-tip:#141d27; --sh-tip-ink:#f3f5f7;
   --sh-f-display:"Archivo","DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --sh-f-body:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --sh-f-mono:"DM Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --head-h:128px;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -38,7 +42,9 @@
     --sh-wd:#f2b55a; --sh-wd-soft:#3a2b14;
     --sh-tbd:#f2c066; --sh-tbd-soft:#33291a; --sh-tbd-line:#7a5d22; --sh-tbd-edge:#a87d2c;
     --sh-prop:#c9b0f5; --sh-prop-soft:#2c2340;
-    --sh-head:rgba(22,28,33,.92);
+    --sh-chg:#7fd6df; --sh-chg-soft:#173236;
+    --sh-head:rgba(22,28,33,.94);
+    --sh-tip:#e6ebef; --sh-tip-ink:#141d27;
     color-scheme:dark;
   }
 }
@@ -52,13 +58,14 @@
   --sh-wd:#f2b55a; --sh-wd-soft:#3a2b14;
   --sh-tbd:#f2c066; --sh-tbd-soft:#33291a; --sh-tbd-line:#7a5d22; --sh-tbd-edge:#a87d2c;
   --sh-prop:#c9b0f5; --sh-prop-soft:#2c2340;
-  --sh-head:rgba(22,28,33,.92);
+  --sh-chg:#7fd6df; --sh-chg-soft:#173236;
+  --sh-head:rgba(22,28,33,.94);
+  --sh-tip:#e6ebef; --sh-tip-ink:#141d27;
   color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-padding-top:120px}
 body{margin:0;background:var(--sh-paper);color:var(--sh-ink);font:14px/1.45 var(--sh-f-body);-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--sh-paper)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--sh-head)}
 button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--sh-accent);outline-offset:2px}
 h1,h2,h3{margin:0;font-family:var(--sh-f-display);font-stretch:86%;letter-spacing:-.01em;text-wrap:balance}
@@ -66,9 +73,10 @@ p{margin:0}
 a{color:var(--sh-accent-ink)}
 .wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 
-/* bar */
-.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--sh-head);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--sh-rule)}
-.bar .in1{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-block:10px;max-width:1720px;margin:0 auto}
+/* sticky header: bar + setup levels */
+.head{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--sh-head);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--sh-rule)}
+.head[hidden]{display:none}
+.in1{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-block:10px 8px;max-width:1720px;margin:0 auto}
 .brand{display:flex;flex-direction:column;line-height:1.15}
 .brand b{font-family:var(--sh-f-display);font-weight:780;font-stretch:86%;font-size:17px}
 .brand span{font-size:11px;color:var(--sh-ink-3);letter-spacing:.05em;text-transform:uppercase}
@@ -90,46 +98,67 @@ a{color:var(--sh-accent-ink)}
 .save.saved i{background:var(--sh-ok)} .save.busy i,.save.pending i{background:var(--sh-tbd-edge)} .save.error{color:var(--sh-ns)} .save.error i{background:var(--sh-ns)}
 .tools{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
 .tg{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--sh-rule-2);background:var(--sh-sheet);font-size:12.5px;font-weight:600;color:var(--sh-ink-2);text-decoration:none;cursor:pointer;min-height:34px}
-.notice{max-width:1720px;margin:0 auto;padding-bottom:10px;font-size:12.5px;color:var(--sh-tbd)}
-.levels{display:flex;flex-wrap:wrap;gap:6px;max-width:1720px;margin:0 auto;padding-top:14px}
-.lvl{display:flex;align-items:center;gap:8px;border:1px solid var(--sh-rule);background:var(--sh-sheet);border-radius:10px;padding:6px 12px 6px 6px;cursor:pointer;text-align:left;min-height:44px}
+.tg:hover{border-color:var(--sh-ink-3)}
+.levels{display:flex;flex-wrap:wrap;gap:6px;max-width:1720px;margin:0 auto;padding-bottom:10px}
+.lvl{display:flex;align-items:center;gap:8px;border:1px solid var(--sh-rule);background:var(--sh-sheet);border-radius:10px;padding:5px 12px 5px 6px;cursor:pointer;text-align:left;min-height:40px;flex:none}
 .lvl:hover{border-color:var(--sh-ink-3)}
+.lvl:disabled{opacity:.55;cursor:default}
 .lvl .n{width:24px;height:24px;border-radius:50%;background:var(--sh-sheet-3);color:var(--sh-ink-2);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:11.5px;flex:none}
 .lvl .t{display:flex;flex-direction:column}
-.lvl b{font-size:12.5px}
-.lvl small{font-size:11px;color:var(--sh-ink-3)}
+.lvl b{font-size:12.5px;white-space:nowrap}
+.lvl small{font-size:11px;color:var(--sh-ink-3);white-space:nowrap}
 .lvl.done .n{background:var(--sh-ok);color:var(--sh-sheet)}
 .lvl.hasno .n{background:var(--sh-ns);color:var(--sh-sheet)}
+@media (max-width:640px){
+  .brand span,.tools{display:none}
+  .levels{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:8px}
+  .lvl small{display:none}
+}
 
 /* two panes */
 .split{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;max-width:1720px;margin:0 auto;padding-block:14px 64px}
-.form{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:6px}
-.views{flex:1 1 520px;min-width:0;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:14px;padding:16px}
-@media (max-width:1180px){.views{position:static;max-height:none}}
-.formhead{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.form{flex:3 1 560px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.views{flex:2 1 600px;min-width:0;position:sticky;top:calc(var(--head-h) + 12px);max-height:calc(100vh - var(--head-h) - 24px);overflow:auto;background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:14px;padding:16px}
+@media (max-width:1209px){.views{position:static;max-height:none}}
+.formhead{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
 .formhead .k{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-accent-ink)}
 .formhead h1{font-weight:780;font-size:clamp(24px,2.6vw,30px);line-height:1.08}
 .formhead p{color:var(--sh-ink-2);font-size:13.5px;max-width:74ch}
-.legend{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:2px}
+.frow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.phone-tools{display:none}
+@media (max-width:640px){.phone-tools{display:flex}}
 .banner{border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600}
+.banner.warn{background:var(--sh-wd-soft);color:var(--sh-wd);font-weight:500}
 .banner.ok{background:var(--sh-ok-soft);color:var(--sh-ok)} .banner.no{background:var(--sh-ns-soft);color:var(--sh-ns)} .banner.draft{background:var(--sh-tbd-soft);color:var(--sh-tbd)}
-.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-ink-3);padding:10px 0 2px}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-ink-3);padding:8px 0 0}
 
-/* records and fields */
-.rec{background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:11px;padding:6px 10px;display:flex;flex-direction:column;gap:6px;scroll-margin-top:130px}
+/* records: a card, then what's inside it on a rail */
+.blk{display:flex;flex-direction:column}
+.rec{background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:12px;display:flex;flex-direction:column;scroll-margin-top:calc(var(--head-h) + 16px);overflow:hidden}
 .rec.ok{background:var(--sh-ok-bg);border-color:var(--sh-ok-line)}
 .rec.no{background:var(--sh-ns-bg);border-color:var(--sh-ns-line)}
 .rec.sel{border-color:var(--sh-accent);box-shadow:0 0 0 3px var(--sh-accent-soft)}
 .rec.over{outline:2px dashed var(--sh-accent);outline-offset:2px}
-.rh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-.exp{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:4px 2px;cursor:pointer;text-align:left;min-height:36px;min-width:0}
-.car{width:12px;color:var(--sh-ink-3);font-size:12px;flex:none}
+.rec.open{border-color:var(--sh-accent-line)}
+.rh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px}
+.tgl{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--sh-accent);background:var(--sh-sheet);color:var(--sh-accent-ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.tgl svg{width:16px;height:16px;transition:transform .15s ease}
+.tgl[aria-expanded="true"]{background:var(--sh-accent);color:var(--sh-sheet)}
+.tgl[aria-expanded="true"] svg{transform:rotate(90deg)}
+.ttl{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:4px 2px;cursor:pointer;text-align:left;min-height:32px;min-width:0}
 .et{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--sh-accent-ink);background:var(--sh-accent-soft);border-radius:5px;padding:2px 6px;white-space:nowrap}
-.exp b{font-size:15px;overflow-wrap:anywhere}
+.ttl b{font-size:15px;overflow-wrap:anywhere}
 .badge{font-size:11px;color:var(--sh-prop);background:var(--sh-prop-soft);border-radius:999px;padding:2px 9px}
-.rs{font-size:12.5px;color:var(--sh-ink-3);flex:1 1 180px;min-width:0}
+.rt{flex:1 1 240px;min-width:0;display:flex;flex-direction:column}
+.rt1{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.rs{font-size:12.5px;color:var(--sh-ink-3);padding:0 2px 3px;overflow-wrap:anywhere}
 .ctl{display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
 .grip{cursor:grab;color:var(--sh-ink-3);font-weight:700;user-select:none;padding:0 2px;letter-spacing:-1px}
+.more{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-top:1px dashed var(--sh-accent-line);background:var(--sh-accent-soft);color:var(--sh-accent-ink);font-weight:650;font-size:12.5px;padding:7px 10px;cursor:pointer;min-height:34px}
+.more:hover{filter:brightness(.97)}
+.more svg{width:14px;height:14px;transform:rotate(90deg)}
+.kids{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px 16px;padding-left:16px;border-left:2px solid var(--sh-accent-line)}
 .mini{border:1px solid var(--sh-rule-2);background:var(--sh-sheet);border-radius:7px;min-width:32px;height:32px;font-size:12.5px;cursor:pointer;color:var(--sh-ink-2);padding:0 8px}
 .mini:disabled{opacity:.4;cursor:default}
 .mini.warn{color:var(--sh-ns)}
@@ -139,7 +168,8 @@ a{color:var(--sh-accent-ink)}
 .yn .n.on{background:var(--sh-ns-soft);color:var(--sh-ns)}
 .yn .c{font-weight:500}
 .yn .c.on{background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
-.cmt{display:flex;flex-direction:column;gap:4px}
+.cmt{display:flex;flex-direction:column;gap:4px;padding:0 10px 10px}
+.fld .cmt,.cr .cmt{padding:0}
 .cl{font-size:11.5px;font-weight:650;color:var(--sh-ink-2)}
 .ta{width:100%;min-height:54px;border:1px solid var(--sh-rule-2);border-radius:8px;padding:7px 9px;font-size:13px;resize:vertical;background:var(--sh-sheet)}
 .fld{background:var(--sh-sheet);border:1px solid var(--sh-rule-3);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
@@ -154,29 +184,31 @@ a{color:var(--sh-accent-ink)}
 .chips{display:inline-flex;flex-wrap:wrap;gap:4px;flex:1 1 220px}
 .chip{border:1px solid var(--sh-rule-2);background:var(--sh-sheet);border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--sh-ink-2);cursor:pointer;min-height:32px}
 .chip.on{background:var(--sh-accent);border-color:var(--sh-accent);color:var(--sh-sheet)}
-.chip.new{border-style:dashed;color:var(--sh-accent-ink)}
 .fnote{font-size:12px;color:var(--sh-tbd)}
-.tag{font-size:10.5px;font-weight:650;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tag{font-size:10.5px;font-weight:650;border-radius:999px;padding:2px 8px;white-space:nowrap;cursor:help}
 .tag.doc{background:var(--sh-sheet-3);color:var(--sh-ink-2)}
-.tag.draft{background:var(--sh-tbd-soft);color:var(--sh-tbd);box-shadow:inset 0 0 0 1px var(--sh-tbd-line);border:0}
+.tag.draft{background:var(--sh-tbd-soft);color:var(--sh-tbd);box-shadow:inset 0 0 0 1px var(--sh-tbd-line)}
 .tag.new{background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
+.tag.changed{background:var(--sh-chg-soft);color:var(--sh-chg)}
 .tag.tbc{background:var(--sh-tbd-soft);color:var(--sh-tbd)}
 .tag.pend{background:var(--sh-tbd-soft);color:var(--sh-tbd);box-shadow:inset 0 0 0 1px var(--sh-tbd-line)}
 .tag.prop{background:var(--sh-prop-soft);color:var(--sh-prop)}
 .tag.calc{background:var(--sh-sheet-2);color:var(--sh-ink-3);box-shadow:inset 0 0 0 1px var(--sh-rule)}
 .tag.yes{background:var(--sh-ok-soft);color:var(--sh-ok)}
 .tag.no{background:var(--sh-ns-soft);color:var(--sh-ns)}
-.nrow{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--sh-ink-2);background:var(--sh-sheet-2);border:1px dashed var(--sh-rule-2);border-radius:9px;padding:7px 10px}
+.nrow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--sh-ink-2);background:var(--sh-sheet-2);border:1px dashed var(--sh-rule-2);border-radius:9px;padding:7px 10px}
 .nrow.warn{border-color:var(--sh-tbd-line);background:var(--sh-tbd-soft);color:var(--sh-tbd)}
+.nrow > span:nth-child(2){flex:1 1 220px;min-width:0}
 .ni{flex:none;width:18px;height:18px;border-radius:50%;background:var(--sh-accent-soft);color:var(--sh-accent-ink);font-weight:700;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
-.nrow .lbtn{margin-left:auto}
 .lrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:var(--sh-ink-2);border:1px dashed var(--sh-accent-line);border-radius:9px;padding:7px 10px;background:var(--sh-sheet)}
+.lrow > span{flex:1 1 220px;min-width:0}
 .lbtn,.abtn{border:1px solid var(--sh-accent);color:var(--sh-accent-ink);background:var(--sh-sheet);border-radius:8px;padding:5px 12px;font-size:12.5px;font-weight:650;cursor:pointer;min-height:32px}
+.abtn:disabled{opacity:.5;cursor:default}
 .arow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .crit{background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;overflow-x:auto}
 .ch,.cr{display:grid;grid-template-columns:34px minmax(170px,1.4fr) minmax(150px,1.1fr) 62px auto;gap:6px;align-items:center;min-width:660px}
 .ch{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sh-ink-3);padding:3px 0}
-.cr{padding:5px 0;border-top:1px solid var(--sh-rule-3);scroll-margin-top:130px}
+.cr{padding:5px 0;border-top:1px solid var(--sh-rule-3);scroll-margin-top:calc(var(--head-h) + 16px)}
 .cr.ok{background:var(--sh-ok-bg)} .cr.no{background:var(--sh-ns-bg)} .cr.sel{box-shadow:inset 0 0 0 2px var(--sh-accent)}
 .co{font-family:var(--sh-f-mono);font-size:12px;color:var(--sh-ink-3);text-align:center}
 .cr .in{padding:5px 7px;font-size:12.5px;width:100%}
@@ -184,10 +216,23 @@ a{color:var(--sh-accent-ink)}
 .cnote{font-size:11.5px;color:var(--sh-tbd);padding-left:40px}
 .cr .cmt{padding:0 4px 4px 40px}
 
+/* search dropdown */
+.combo{position:relative;display:flex;flex:1 1 220px;min-width:0}
+.combo .in{padding-right:36px;width:100%}
+.cb-btn{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:6px;background:none;color:var(--sh-ink-3);cursor:pointer;font-size:13px}
+.cb-btn:hover{background:var(--sh-sheet-2)}
+.cb-list{position:fixed;z-index:80;background:var(--sh-sheet);border:1px solid var(--sh-rule-2);border-radius:10px;box-shadow:0 12px 28px rgba(10,20,30,.18);padding:4px;overflow:auto}
+.cbo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 9px;border-radius:7px;cursor:pointer;font-size:13px}
+.cbo small{font-size:11px;color:var(--sh-ink-3);white-space:nowrap}
+.cbo.act{background:var(--sh-accent-soft)}
+.cbo.cur{font-weight:700}
+.cbo.add{color:var(--sh-accent-ink);font-weight:650;border-top:1px dashed var(--sh-rule-2);margin-top:2px}
+.cb-empty{padding:8px 9px;font-size:12.5px;color:var(--sh-ink-3)}
+
 /* the final answer */
-.final{background:var(--sh-sheet);border:1.5px solid var(--sh-accent);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:14px;scroll-margin-top:130px}
+.final{background:var(--sh-sheet);border:1.5px solid var(--sh-accent);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:14px;scroll-margin-top:calc(var(--head-h) + 16px)}
 .final h2{font-size:21px;font-weight:770}
-.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px}
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
 .box{border:1px solid var(--sh-rule);border-radius:9px;padding:9px 11px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--sh-ink-2);min-width:0}
 .box b{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--sh-ink-3)}
 .box ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:2px}
@@ -207,8 +252,8 @@ a{color:var(--sh-accent-ink)}
 .vh b{font-family:var(--sh-f-display);font-weight:760;font-stretch:90%;font-size:17px}
 .vh span{font-size:12.5px;color:var(--sh-ink-2)}
 .vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.vtabs{display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule)}
-.vt{border:0;background:none;border-radius:8px;padding:6px 16px;font-weight:650;font-size:13px;color:var(--sh-ink-2);cursor:pointer;min-height:34px}
+.vtabs{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:10px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule)}
+.vt{border:0;background:none;border-radius:8px;padding:6px 14px;font-weight:650;font-size:13px;color:var(--sh-ink-2);cursor:pointer;min-height:34px}
 .vt[aria-pressed="true"]{background:var(--sh-accent);color:var(--sh-sheet)}
 .chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cp{display:flex;flex-direction:column;align-items:flex-start;border:1px solid var(--sh-rule-2);background:var(--sh-sheet);border-radius:9px;padding:5px 10px;cursor:pointer;text-align:left;min-height:44px}
@@ -234,6 +279,12 @@ a{color:var(--sh-accent-ink)}
 .ex.hold{background:var(--sh-tbd-soft);color:var(--sh-tbd)} .ex.wl{background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
 .wd{margin-top:12px;font-size:12px;color:var(--sh-wd);background:var(--sh-wd-soft);border-radius:8px;padding:6px 10px}
 .fnote2{margin-top:8px;font-size:11.5px;color:var(--sh-ink-3)}
+.dwrap{border:1px solid var(--sh-rule);border-radius:10px;overflow:auto;background:var(--sh-sheet)}
+.dwrap svg{display:block;max-width:none;height:auto}
+.ovl-body svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.dg .hit{cursor:pointer}
+.dg .hit:hover rect.bx,.dg .hit:focus-visible rect.bx{stroke-width:2.6}
+.dg .hit:focus{outline:none}
 .stabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .stab{border:1px solid var(--sh-rule);background:var(--sh-sheet-2);border-radius:7px;padding:5px 9px;font-size:12px;cursor:pointer;color:var(--sh-ink-2);min-height:32px}
 .stab.lk{border-style:dashed}
@@ -243,28 +294,38 @@ a{color:var(--sh-accent-ink)}
 .sw{overflow-x:auto;border:1px solid var(--sh-rule);border-radius:8px}
 .sr{display:grid;border-top:1px solid var(--sh-rule-3)}
 .sr.hd{border-top:0;background:var(--sh-sheet-3)}
-.sr.mine{background:var(--sh-accent-soft)}
 .sc{padding:6px 8px;font-size:12px;border-left:1px solid var(--sh-rule-3);font-family:var(--sh-f-mono);overflow-wrap:anywhere;min-width:0}
 .sc:first-child{border-left:0}
 .sr.hd .sc{font-family:var(--sh-f-body);font-weight:650;color:var(--sh-ink-2)}
 .sc.empty{color:var(--sh-ink-3)} .sc.yes{color:var(--sh-ok)} .sc.no{color:var(--sh-ns)}
 .sempty{font-size:12.5px;color:var(--sh-ink-3);padding:12px}
 
-/* gate, toast */
+/* full-screen flowchart */
+.ovl{position:fixed;inset:0;z-index:85;background:rgba(10,16,22,.55);display:flex;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.ovl[hidden]{display:none}
+.ovl-in{margin:auto;width:min(1080px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--sh-sheet);border-radius:14px;overflow:hidden}
+.ovl-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--sh-rule)}
+.ovl-bar b{font-family:var(--sh-f-display);font-stretch:90%;font-size:16px;margin-right:auto}
+.ovl-body{overflow:auto;padding:14px}
+
+/* tooltip, gate, toast */
+.tip{position:fixed;z-index:95;max-width:280px;background:var(--sh-tip);color:var(--sh-tip-ink);font-size:12px;line-height:1.4;padding:7px 10px;border-radius:8px;pointer-events:none;box-shadow:0 6px 18px rgba(10,20,30,.18)}
+.tip[hidden]{display:none}
 .gate{max-width:420px;margin:12vh auto 0;display:flex;flex-direction:column;gap:14px;background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:16px;padding:22px}
 .gate h1{font-size:28px;font-weight:780;font-stretch:84%}
 .gate input{border:1px solid var(--sh-rule-2);border-radius:9px;padding:9px 11px;background:var(--sh-sheet);font-size:15px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sh-ink);color:var(--sh-paper);padding:9px 14px;border-radius:10px;font-size:13px;z-index:90}
 .loading{max-width:1720px;margin:20vh auto;text-align:center;color:var(--sh-ink-3)}
 .foot{max-width:1720px;margin:0 auto;padding-bottom:28px;font-size:12px;color:var(--sh-ink-3)}
-@media (max-width:560px){.bar{position:static}.tools{margin-left:0}.views{top:0}html{scroll-padding-top:16px}.rec,.cr,.final{scroll-margin-top:16px}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="bar wrap" id="bar" hidden></header>
-<nav class="levels wrap" id="levels" aria-label="Setup levels, in order" hidden></nav>
+<div class="head wrap" id="head" hidden><header id="bar"></header><nav class="levels" id="levels" aria-label="Setup levels, in order"></nav></div>
 <main class="wrap" id="app"><p class="loading">Loading…</p></main>
+<div class="cb-list" id="cb-list" role="listbox" hidden></div>
+<div class="ovl" id="ovl" hidden></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
 (() => {
@@ -290,24 +351,39 @@ const UI_KEY = 'bitsetup:v1:ui';
 let toastTimer = null;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2400); }
 const fmtDate = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'}); };
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /* ============================================================ the model, from the schema */
 let SEED = null, E = null;                 // seed and its schema's entities
 let CFG = null;                            // {programs, cohorts, pws, workflows, stages, rubrics, crit}
-let LOOK = {};                             // shared lists: {name: {headers, rows}}
+let LOOK = {};                             // option lists: {name: {headers, rows}}
 let ANS = {};                              // key -> {v: 'yes'|'no'|'', c, at, program}
-const S = {code: '', sheet: '', state: 'idle', error: '', savedAt: '', log: {}, deleted: {}};
-let ui = Object.assign({pid: '', view: 'flow', tab: 'Workflow Stage', sheetAll: false}, LS.get(UI_KEY) || {});
+let ORIG = {};                             // 'type:id|field' -> the drafted value, to show what changed
+const S = {code: '', sheet: '', state: 'idle', error: '', savedAt: '', log: {}, deleted: {}, newOpts: {}, lookMissing: {}};
+let ui = Object.assign({pid: '', view: 'detail', tab: 'Workflow Stage', sheetAll: false}, LS.get(UI_KEY) || {});
 ui.sel = null; ui.open = {}; ui.cmt = null; ui.arm = null; ui.menu = false; ui.cf = {name: '', role: '', note: ''}; ui.dragId = null;
 const saveUi = () => LS.set(UI_KEY, {view: ui.view, tab: ui.tab, sheetAll: ui.sheetAll, pid: ui.pid});
 
-const TAG = {doc: 'From the handbook', draft: 'From the check-in draft', new: 'Added here', tbc: 'To confirm', pend: 'Pending Chandra',
+const TAG = {doc: 'From the handbook', draft: 'From the check-in draft', new: 'Added here', changed: 'Changed', tbc: 'To confirm', pend: 'Pending Chandra',
   prop: 'Proposed field', calc: 'Calculated', yes: 'BiT said yes', no: 'BiT said no'};
+const TAG_TIP = {
+  doc: 'This value comes from the Intake & Review Handbook (Nov 19).',
+  draft: 'Converted from the check-in draft. Nobody has checked it against the data model yet.',
+  new: 'Added on this page. It wasn’t in the handbook or the drafts.',
+  tbc: 'The sources disagree, or the value isn’t set yet. Ask BiT.',
+  pend: 'Waiting on Chandra (Salesforce) to confirm.',
+  prop: 'A field the data model doesn’t have yet. Proposed in the Nov 30 review.',
+  calc: 'Worked out from other fields. Nobody types it in.',
+  yes: 'BiT confirmed this. Press Yes again to clear the answer.',
+  no: 'BiT said this isn’t right. Press No again to clear the answer.'
+};
 const ANS_HEADERS = ['Answer ID', 'Program', 'Record Type', 'Record Key', 'Record', 'Field', 'BiT Said', 'Comment', 'Answered At'];
 const listOf = t => CFG[E[t].list];
 const split = key => { const i = key.indexOf(':'); return {t: key.slice(0, i), id: key.slice(i + 1)}; };
 const byId = (t, id) => listOf(t).find(x => x.id === id);
 const objOf = key => { const k = split(key); return E[k.t] ? byId(k.t, k.id) : null; };
+const fieldOf = (t, key) => E[t].fields.find(f => f.key === key);
 const srcOf = key => (SEED.source[key] === 'handbook' ? 'doc' : SEED.source[key] === 'draft' ? 'draft' : 'new');
 const stagesOf = wf => CFG.stages.filter(x => x.workflow === wf);
 const critOf = rid => CFG.crit.filter(x => x.rubric === rid);
@@ -318,7 +394,8 @@ const pwTitle = pw => pw.cohort ? (nameOf('cohort', pw.cohort) || 'A cohort') + 
 const recTitle = key => { const k = split(key), o = objOf(key); if (!o) return key; if (k.t === 'pw') return pwTitle(o); if (k.t === 'crit') return '#' + (critOf(o.rubric).indexOf(o) + 1) + ' ' + (o.name || '(no name yet)'); return o.name || '(no name yet)'; };
 const stageTypeRow = v => ((LOOK['Stage Type'] || {rows: []}).rows.find(r => r[0] === v) || []);
 const rollupOf = type => stageTypeRow(type)[1] || '—';
-const lookupValues = name => ((LOOK[name] || {rows: []}).rows).map(r => String(r[0])).filter(Boolean);
+const usersOf = wfId => CFG.pws.filter(p => p.workflow === wfId).map(p => ({p, prog: programOf(p.program)}));
+const shown = (t, f, val) => f.ref ? (val ? nameOf(f.ref, val) || val : (f.ref === 'cohort' ? 'Program default' : f.ref === 'rubric' ? 'None' : '')) : val;
 
 function calcVal(t, o, key) {
   if (t === 'pw' && key === 'applies') return o.cohort ? 'Cohort override' : 'Program default';
@@ -329,6 +406,13 @@ function calcVal(t, o, key) {
   if (t === 'crit' && key === 'order') return String(critOf(o.rubric).indexOf(o) + 1);
   return '';
 }
+function buildOrig() {
+  ORIG = {};
+  SEED.schema.order.forEach(t => (SEED.records[E[t].list] || []).forEach(o => E[t].fields.forEach(f => { if (f.type !== 'calc') ORIG[`${t}:${o.id}|${f.key}`] = String(o[f.key] == null ? '' : o[f.key]); })));
+}
+// the sheet may hand a number back as 1 where the draft said 1.00: the same number isn't a change
+const norm = v => { const t = String(v == null ? '' : v).trim(); return t !== '' && isFinite(Number(t)) ? String(Number(t)) : t; };
+const isChanged = (fk, val) => fk in ORIG && norm(ORIG[fk]) !== norm(val);
 
 /* what one program's setup reaches: the rows a save writes, and the answers that go with them */
 function scopeOf(pid) {
@@ -357,7 +441,14 @@ function answerRows(keys) {
     return [k, a.program || ui.pid, l.type, l.rk, l.rec, l.field, a.v === 'yes' ? 'Yes' : a.v === 'no' ? 'No' : '', a.c || '', a.at || ''];
   });
 }
-function lookupTabs() { return Object.keys(LOOK).map(n => ({name: n, headers: LOOK[n].headers, rows: LOOK[n].rows, onlyIfEmpty: true})); }
+function lookupTabs() {
+  const out = [];
+  Object.keys(LOOK).forEach(n => {
+    if (S.lookMissing[n]) out.push({name: n, headers: LOOK[n].headers, rows: LOOK[n].rows, onlyIfEmpty: true});
+    if ((S.newOpts[n] || []).length) out.push({name: n, headers: LOOK[n].headers, rows: S.newOpts[n], addOnly: true});
+  });
+  return out;
+}
 function payloadFor(pid, kind) {
   const sc = scopeOf(pid), p = programOf(pid) || {name: pid}, gone = Object.keys(S.deleted[pid] || {});
   const tabs = [tabOf('program', sc.programs),
@@ -372,7 +463,7 @@ function payloadFor(pid, kind) {
   return {kind, at: now(), programId: pid, programName: p.name, seedVersion: SEED.version, tabs};
 }
 function seedPayload() {
-  const tabs = SEED.schema.order.map(t => tabOf(t, listOf(t))).concat(lookupTabs());
+  const tabs = SEED.schema.order.map(t => tabOf(t, listOf(t))).concat(Object.keys(LOOK).map(n => ({name: n, headers: LOOK[n].headers, rows: LOOK[n].rows, onlyIfEmpty: true})));
   return {kind: 'setup-seed', at: now(), seedVersion: SEED.version, tabs};
 }
 
@@ -411,7 +502,7 @@ function answersFrom(tab) {
 /* ============================================================ saving */
 const dirty = new Set();
 let saveTimer = null, busy = false;
-function buffer(synced) { LS.set(BUF_KEY, {cfg: CFG, ans: ANS, deleted: S.deleted, dirty: [...dirty], synced: !!synced, at: now(), seed: SEED.version}); }
+function buffer(synced) { LS.set(BUF_KEY, {cfg: CFG, ans: ANS, look: LOOK, newOpts: S.newOpts, deleted: S.deleted, dirty: [...dirty], synced: !!synced, at: now(), seed: SEED.version}); }
 function touch(pid) {
   dirty.add(pid || ui.pid); buffer(false);
   setSave(S.sheet === 'ok' ? 'pending' : 'local');
@@ -433,8 +524,10 @@ async function flush() {
   dirty.clear(); busy = true; setSave('busy');
   let err = '';
   for (const pid of pids) {
+    const sentOpts = clone(S.newOpts);
     const r = await post(payloadFor(pid, 'setup-save'));
-    if (r.ok) delete S.deleted[pid]; else { err = r.error; dirty.add(pid); }
+    if (r.ok) { delete S.deleted[pid]; S.lookMissing = {}; Object.keys(sentOpts).forEach(n => { S.newOpts[n] = (S.newOpts[n] || []).slice(sentOpts[n].length); }); }
+    else { err = r.error; dirty.add(pid); }
   }
   busy = false;
   if (!err) { S.savedAt = now(); setSave('saved'); buffer(!dirty.size); }
@@ -463,13 +556,12 @@ function setAns(key, v) {
   if (nv === 'no') ui.cmt = key;
   touch();
 }
-function editYes(key) { ANS[key] = Object.assign({c: ''}, ANS[key] || {}, {v: 'yes', at: now(), program: ui.pid}); }
 function dropAnswers(recKey) {
   Object.keys(ANS).forEach(k => { if (k === recKey || k.indexOf(recKey + '|') === 0) delete ANS[k]; });
   (S.deleted[ui.pid] = S.deleted[ui.pid] || {})[recKey] = true;
 }
 
-/* ============================================================ rendering: bar, levels */
+/* ============================================================ rendering: header */
 function statusOf(pid) {
   const l = S.log[pid];
   if (l) return /^Not yet/.test(l.answer) ? 'declined' : 'confirmed';
@@ -477,27 +569,26 @@ function statusOf(pid) {
   return Object.keys(ANS).some(k => keys.includes(k.split('|')[0]) && (ANS[k].v || ANS[k].c)) ? 'progress' : 'draft';
 }
 const STATUS_WORD = {confirmed: 'Confirmed', declined: 'Not yet', progress: 'In progress', draft: 'Not started'};
+const toolsHTML = () => `<a class="tg" href="/#${esc(ui.pid)}" target="_blank" rel="noopener" data-tip="Open the check-in form for this program in a new tab, to compare the two.">Compare: check-in form ↗</a>
+  <button type="button" class="tg" data-act="copy-json" data-tip="Copy this program’s whole setup as JSON: each tab’s rows, BiT’s answers and the flowchart. For the data dictionary.">Copy setup as JSON</button>`;
 function renderBar() {
   const p = programOf(ui.pid) || {name: ''}, show = SEED.showcase;
   const opt = q => `<button type="button" class="opt" role="option" data-act="pick-program" data-id="${esc(q.id)}" aria-selected="${q.id === ui.pid}"><span class="dot ${statusOf(q.id)}"></span><span><b>${esc(q.name)}</b><small>${esc(q.type || '')}</small></span><em>${STATUS_WORD[statusOf(q.id)]}</em></button>`;
   const others = CFG.programs.filter(q => q.id !== show);
-  $('#bar').hidden = false;
+  $('#head').hidden = false;
   $('#bar').innerHTML = `<div class="in1">
     <div class="brand"><b>Program setup</b><span>Build in Tulsa</span></div>
-    <span class="phase">${esc(SEED.phase)}</span>
+    <span class="phase" data-tip="This page covers the Intake & Review phase. The other phases stay on the check-in form until their data models exist.">${esc(SEED.phase)}</span>
     <div class="picker">
-      <button type="button" class="pick" data-act="menu" aria-haspopup="listbox" aria-expanded="${ui.menu}"><span class="dot ${statusOf(ui.pid)}"></span>${esc(p.name)}<small>▾</small></button>
+      <button type="button" class="pick" data-act="menu" aria-haspopup="listbox" aria-expanded="${ui.menu}" data-tip="Switch program. W.E. Build is filled in from the handbook; the others are drafts from the check-in."><span class="dot ${statusOf(ui.pid)}"></span>${esc(p.name)}<small>▾</small></button>
       <div class="panel" role="listbox" aria-label="Programs" ${ui.menu ? '' : 'hidden'}>
         <div class="ph">Reviewed against the handbook</div>${programOf(show) ? opt(programOf(show)) : ''}
         <div class="ph">Drafts from the check-in · not reviewed yet</div>${others.map(opt).join('')}
       </div>
     </div>
-    <span class="save" id="save" role="status"></span>
-    <div class="tools">
-      <a class="tg" href="/#${esc(ui.pid)}" target="_blank" rel="noopener">Compare: check-in form ↗</a>
-      <button type="button" class="tg" data-act="copy-json">Copy this setup as JSON</button>
-    </div>
-  </div>${S.sheet !== 'ok' ? `<div class="notice">${esc(SHEET_WHY[S.sheet] || SHEET_WHY.unreachable)}</div>` : ''}`;
+    <span class="save" id="save" role="status" data-tip="Every change saves to the team sheet about a second after you stop. This shows the last save."></span>
+    <div class="tools">${toolsHTML()}</div>
+  </div>`;
   renderSave();
 }
 function levelKeys(pid) {
@@ -507,23 +598,22 @@ function levelKeys(pid) {
     ['Rubric Criterion', sc.crit.map(o => 'crit:' + o.id)]];
 }
 function renderLevels() {
-  const el = $('#levels'); el.hidden = false;
-  el.innerHTML = levelKeys(ui.pid).map(([name, keys], i) => {
+  $('#levels').innerHTML = levelKeys(ui.pid).map(([name, keys], i) => {
     const yes = keys.filter(k => (ANS[k] || {}).v === 'yes').length, no = keys.filter(k => (ANS[k] || {}).v === 'no').length;
     const cls = no ? 'hasno' : keys.length && yes === keys.length ? 'done' : '';
-    return `<button type="button" class="lvl ${cls}" data-act="jump" data-k="${esc(keys[0] || '')}"${keys.length ? '' : ' disabled'}><span class="n">${i + 1}</span><span class="t"><b>${esc(name)}</b><small>${keys.length ? `${yes} of ${keys.length} said yes${no ? ' · ' + no + ' no' : ''}` : 'none yet'}</small></span></button>`;
+    const tip = keys.length ? `Level ${i + 1}: ${name}. Jump to the first one in the form. ${yes} of ${keys.length} have a Yes from BiT${no ? `, ${no} a No` : ''}.` : `Level ${i + 1}: ${name}. None yet.`;
+    return `<button type="button" class="lvl ${cls}" data-act="jump" data-k="${esc(keys[0] || '')}" data-tip="${esc(tip)}"${keys.length ? '' : ' disabled'}><span class="n">${i + 1}</span><span class="t"><b>${esc(name)}</b><small>${keys.length ? `${yes} of ${keys.length} said yes${no ? ' · ' + no + ' no' : ''}` : 'none yet'}</small></span></button>`;
   }).join('');
 }
 
 /* ============================================================ rendering: the nested form */
-const ind = d => `margin-left:${d * 22}px`;
 const vcls = v => v === 'yes' ? 'ok' : v === 'no' ? 'no' : '';
 function ynHTML(key, label) {
   const a = ANS[key] || {}, v = a.v || '', open = ui.cmt === key || v === 'no' || !!a.c;
   return `<span class="yn" role="group" aria-label="${esc(label)}: is this right?">
-    <button type="button" class="y ${v === 'yes' ? 'on' : ''}" aria-pressed="${v === 'yes'}" data-act="yn" data-k="${esc(key)}" data-v="yes">${v === 'yes' ? '✓ Yes' : 'Yes'}</button>
-    <button type="button" class="n ${v === 'no' ? 'on' : ''}" aria-pressed="${v === 'no'}" data-act="yn" data-k="${esc(key)}" data-v="no">${v === 'no' ? '✕ No' : 'No'}</button>
-    <button type="button" class="c ${open ? 'on' : ''}" aria-pressed="${open}" data-act="cmt" data-k="${esc(key)}">Comment</button></span>`;
+    <button type="button" class="y ${v === 'yes' ? 'on' : ''}" aria-pressed="${v === 'yes'}" data-act="yn" data-k="${esc(key)}" data-v="yes" data-tip="${v === 'yes' ? 'BiT said yes. Press again to clear it.' : 'Yes: BiT confirms this is right as shown.'}">${v === 'yes' ? '✓ Yes' : 'Yes'}</button>
+    <button type="button" class="n ${v === 'no' ? 'on' : ''}" aria-pressed="${v === 'no'}" data-act="yn" data-k="${esc(key)}" data-v="no" data-tip="${v === 'no' ? 'BiT said no. Press again to clear it.' : 'No: BiT says this isn’t right. A box opens to note what is.'}">${v === 'no' ? '✕ No' : 'No'}</button>
+    <button type="button" class="c ${open ? 'on' : ''}" aria-pressed="${open}" data-act="cmt" data-k="${esc(key)}" data-tip="Add a note without changing the answer.">Comment</button></span>`;
 }
 function cmtHTML(key) {
   const a = ANS[key] || {}, v = a.v || '';
@@ -531,46 +621,57 @@ function cmtHTML(key) {
   return `<div class="cmt"><label class="cl" for="cm-${safeId(key)}">${v === 'no' ? 'What isn’t right?' : 'Comment'}</label>
     <textarea id="cm-${safeId(key)}" class="ta" data-bind="c|${esc(key)}" placeholder="${v === 'no' ? 'What BiT does instead (asked for, not required)' : 'Anything to note'}">${esc(a.c || '')}</textarea></div>`;
 }
-function tagHTML(tag) { return `<span class="tag ${tag}">${esc(TAG[tag] || tag)}</span>`; }
-function optionsFor(t, o, f) {
-  if (f.options) return f.options.map(v => ({t: v, v}));
-  if (f.lookup) return lookupValues(f.lookup).map(v => ({t: v, v}));
-  if (f.ref === 'cohort') return [{t: 'Blank: program default', v: ''}].concat(CFG.cohorts.filter(c => c.program === o.program).map(c => ({t: c.name || '(no name yet)', v: c.id})));
-  if (f.ref === 'workflow') return CFG.workflows.map(w => ({t: w.name + (w.status && w.status !== 'Active' ? ` (${w.status.toLowerCase()})` : ''), v: w.id})).concat([{t: '+ New workflow', v: '__new', isNew: true}]);
-  if (f.ref === 'rubric') return [{t: 'None', v: ''}].concat(CFG.rubrics.map(r => ({t: r.name || '(no name yet)', v: r.id})), [{t: '+ New rubric', v: '__new', isNew: true}]);
-  return [];
-}
-function fieldHTML(t, rk, o, f, d) {
+function tagHTML(tag, tip) { return `<span class="tag ${tag}" tabindex="0" data-tip="${esc(tip || TAG_TIP[tag] || '')}">${esc(TAG[tag] || tag)}</span>`; }
+const isCombo = f => !!(f.lookup || f.ref);
+function fieldHTML(t, rk, o, f) {
   const k = rk + '|' + f.key, a = ANS[k] || {}, v = a.v || '', note = SEED.notes[k], isCalc = f.type === 'calc';
-  const tag = v === 'yes' ? 'yes' : v === 'no' ? 'no' : note ? note[0] : isCalc ? 'calc' : f.tag || srcOf(rk);
   const val = isCalc ? calcVal(t, o, f.key) : (o[f.key] == null ? '' : String(o[f.key]));
+  const changed = !isCalc && isChanged(k, val);
+  const tag = v === 'yes' ? 'yes' : v === 'no' ? 'no' : changed ? 'changed' : note ? note[0] : isCalc ? 'calc' : f.tag || srcOf(rk);
+  const tip = tag === 'changed' ? `Changed on this page. The draft said: ${ORIG[k] ? '“' + shown(t, f, ORIG[k]) + '”' : 'nothing'}. Not an answer from BiT: press Yes or No for that.` : '';
   const id = 'f-' + safeId(k);
   let ctrl;
   if (isCalc) ctrl = `<span class="cval" id="${id}">${esc(val || '—')}</span>`;
-  else if (f.type === 'text') ctrl = `<input class="in" type="text" id="${id}" data-bind="f|${esc(rk)}|${esc(f.key)}" value="${esc(val)}" autocomplete="off">`;
-  else ctrl = `<span class="chips" role="group" aria-labelledby="${id}-l">${optionsFor(t, o, f).map(op => `<button type="button" class="chip ${op.isNew ? 'new' : ''} ${!op.isNew && String(op.v) === val ? 'on' : ''}" aria-pressed="${!op.isNew && String(op.v) === val}" data-act="pick" data-k="${esc(rk)}" data-f="${esc(f.key)}" data-v="${esc(op.v)}">${esc(op.t)}</button>`).join('')}</span>`;
-  return `<div class="fld ${vcls(v)}" style="${ind(d)}" data-row="${esc(k)}">
-    <div class="fl"><${isCalc || f.type !== 'text' ? 'span' : 'label'} class="lb" id="${id}-l"${f.type === 'text' && !isCalc ? ` for="${id}"` : ''}>${esc(f.label)}</${isCalc || f.type !== 'text' ? 'span' : 'label'}>${tagHTML(tag)}</div>
+  else if (isCombo(f)) ctrl = `<div class="combo"><input class="in" type="text" id="${id}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cb-list" data-combo="${esc(k)}" value="${esc(shown(t, f, val))}" placeholder="Search or add…" autocomplete="off" spellcheck="false"><button type="button" class="cb-btn" tabindex="-1" data-act="combo-open" data-k="${esc(k)}" aria-label="Show ${esc(f.label)} options" data-tip="Show every option. Type to search; if it isn’t there, add it.">▾</button></div>`;
+  else if (f.type === 'text') ctrl = `<input class="in" type="text" id="${id}" data-bind="f|${esc(rk)}|${esc(f.key)}" value="${esc(val)}" autocomplete="off"${f.num ? ' inputmode="decimal"' : ''}>`;
+  else ctrl = `<span class="chips" role="group" aria-labelledby="${id}-l">${(f.options || []).map(op => `<button type="button" class="chip ${op === val ? 'on' : ''}" aria-pressed="${op === val}" data-act="pick" data-k="${esc(rk)}" data-f="${esc(f.key)}" data-v="${esc(op)}" data-tip="Set ${esc(f.label)} to ${esc(op)}.">${esc(op)}</button>`).join('')}</span>`;
+  const isLabel = !isCalc && (f.type === 'text' || isCombo(f));
+  return `<div class="fld ${vcls(v)}" data-row="${esc(k)}">
+    <div class="fl"><${isLabel ? 'label' : 'span'} class="lb" id="${id}-l"${isLabel ? ` for="${id}"` : ''}>${esc(f.label)}</${isLabel ? 'label' : 'span'}>${tagHTML(tag, tip)}</div>
     ${f.help ? `<span class="hp">${esc(f.help)}</span>` : ''}
     <div class="fv">${ctrl}${isCalc ? '' : ynHTML(k, f.label)}</div>
     ${note && note[1] ? `<span class="fnote">${esc(note[1])}</span>` : ''}
     ${cmtHTML(k)}</div>`;
 }
-function recHTML(key, d, sub, opts) {
-  opts = opts || {};
-  const k = split(key), e = E[k.t], a = ANS[key] || {}, open = !!ui.open[key];
-  return `<div class="rec ${vcls(a.v)} ${ui.sel === key ? 'sel' : ''}" id="rec-${safeId(key)}" style="${ind(d)}"${opts.drag ? ` draggable="true" data-drag="${esc(k.id)}"` : ''}>
-    <div class="rh">${opts.drag ? '<span class="grip" aria-hidden="true" title="Drag to reorder">⋮⋮</span>' : ''}
-      <button type="button" class="exp" data-act="toggle" data-k="${esc(key)}" aria-expanded="${open}"><span class="car" aria-hidden="true">${open ? '▾' : '▸'}</span><span class="et">${esc(e.label)}</span><b>${esc(opts.title || recTitle(key))}</b></button>
-      ${opts.badge ? `<span class="badge">${esc(opts.badge)}</span>` : ''}<span class="rs">${esc(sub || '')}</span>
-      <span class="ctl">${ynHTML(key, e.label + ' ' + recTitle(key))}${opts.ctl || ''}</span></div>
-    ${cmtHTML(key)}</div>`;
+function childSummary(key) {
+  const k = split(key), o = objOf(key); if (!o) return '';
+  const nf = E[k.t].fields.filter(f => !(f.notFirst && k.t === 'stage' && stagesOf(o.workflow)[0] === o)).length, parts = [plural(nf, 'field', 'fields')];
+  if (k.t === 'program') parts.push(plural(CFG.cohorts.filter(x => x.program === k.id).length, 'cohort', 'cohorts'), plural(CFG.pws.filter(x => x.program === k.id).length, 'workflow row', 'workflow rows'));
+  if (k.t === 'pw' && o.workflow) parts.push('its workflow');
+  if (k.t === 'workflow') parts.push(plural(stagesOf(k.id).length, 'stage', 'stages'));
+  if (k.t === 'stage' && o.rubric) parts.push('its rubric');
+  if (k.t === 'rubric') parts.push(plural(critOf(k.id).length, 'criterion', 'criteria'));
+  return parts.join(' · ');
 }
-const note = (d, text, cls, btn) => `<div class="nrow ${cls || ''}" style="${ind(d)}"><span class="ni" aria-hidden="true">i</span><span>${esc(text)}</span>${btn || ''}</div>`;
-const sec = (d, text) => `<div class="sec" style="${ind(d)}">${esc(text)}</div>`;
-const addBtn = (d, text, act, attrs) => `<div class="arow" style="${ind(d)}"><button type="button" class="abtn" data-act="${act}" ${attrs || ''}>${esc(text)}</button></div>`;
-const fields = (t, rk, o, d) => E[t].fields.filter(f => !(f.notFirst && t === 'stage' && stagesOf(o.workflow)[0] === o)).map(f => fieldHTML(t, rk, o, f, d)).join('');
-const usersOf = wfId => CFG.pws.filter(p => p.workflow === wfId).map(p => ({p, prog: programOf(p.program)}));
+function recHTML(key, sub, opts) {
+  opts = opts || {};
+  const k = split(key), e = E[k.t], a = ANS[key] || {}, open = !!ui.open[key], title = opts.title || recTitle(key), what = `${e.label.toLowerCase()} ${title}`;
+  const tipT = open ? `Close this ${e.label}: hide its fields and the levels inside it.` : `Open this ${e.label}: ${childSummary(key)}.`;
+  return `<div class="rec ${vcls(a.v)} ${open ? 'open' : ''} ${ui.sel === key ? 'sel' : ''}" id="rec-${safeId(key)}"${opts.drag ? ` draggable="true" data-drag="${esc(k.id)}"` : ''}>
+    <div class="rh">${opts.drag ? '<span class="grip" aria-hidden="true" data-tip="Drag to change the order. Sequence, the flowchart and the sheet follow.">⋮⋮</span>' : ''}
+      <button type="button" class="tgl" data-act="toggle" data-k="${esc(key)}" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${esc(what)}" data-tip="${esc(tipT)}">${CHEV}</button>
+      <span class="rt"><span class="rt1"><button type="button" class="ttl" data-act="toggle" data-k="${esc(key)}" aria-expanded="${open}" data-tip="${esc(tipT)}"><span class="et">${esc(e.label)}</span><b>${esc(title)}</b></button>
+        ${opts.badge ? `<span class="badge" tabindex="0" data-tip="${esc(opts.badgeTip || '')}">${esc(opts.badge)}</span>` : ''}</span>${sub ? `<span class="rs">${esc(sub)}</span>` : ''}</span>
+      <span class="ctl">${ynHTML(key, e.label + ' ' + title)}${opts.ctl || ''}</span></div>
+    ${cmtHTML(key)}
+    ${open ? '' : `<button type="button" class="more" data-act="toggle" data-k="${esc(key)}" aria-expanded="false" data-tip="${esc(tipT)}">Show ${esc(childSummary(key))} ${CHEV}</button>`}</div>`;
+}
+const block = (key, sub, opts, inner) => `<div class="blk">${recHTML(key, sub, opts)}${ui.open[key] ? `<div class="kids">${inner()}</div>` : ''}</div>`;
+const note = (text, cls, btn) => `<div class="nrow ${cls || ''}"><span class="ni" aria-hidden="true">i</span><span>${esc(text)}</span>${btn || ''}</div>`;
+const sec = text => `<div class="sec">${esc(text)}</div>`;
+const addBtn = (text, act, attrs, tip, hint) => `<div class="arow"><button type="button" class="abtn" data-act="${act}" ${attrs || ''} data-tip="${esc(tip)}">${esc(text)}</button>${hint ? `<span class="status">${esc(hint)}</span>` : ''}</div>`;
+const delBtn = (key, what) => `<button type="button" class="mini warn" data-act="del" data-k="${esc(key)}" aria-label="Remove this ${esc(what)}" data-tip="${ui.arm === 'del:' + key ? 'Press again to remove it.' : `Remove this ${esc(what)}. Press twice to confirm.`}">${ui.arm === 'del:' + key ? 'Remove?' : '✕'}</button>`;
+const fields = (t, rk, o) => E[t].fields.filter(f => !(f.notFirst && t === 'stage' && stagesOf(o.workflow)[0] === o)).map(f => fieldHTML(t, rk, o, f)).join('');
 
 function formHTML() {
   const pid = ui.pid, P = programOf(pid);
@@ -582,38 +683,37 @@ function formHTML() {
   const log = S.log[pid];
   out.push(`<div class="formhead"><span class="k">${esc(SEED.phase)} · ${SEED.source[pk] === 'handbook' ? 'from the handbook' : 'drafted from the check-in'}</span>
     <h1>${esc(P.name)} setup</h1>
-    <p>Each level opens inside the one above it, in setup order: program, cohort, which workflow it uses, the workflow’s stages, and what each stage scores. Stop at any level; every change saves on its own. Every record and every field has Yes, No and Comment.</p>
-    <div class="legend">${['doc', 'draft', 'tbc', 'pend', 'prop', 'calc', 'yes', 'no'].map(tagHTML).join('')}</div></div>`);
+    <p>Each level opens inside the one above it, in setup order: the program, its cohorts, which workflow each cohort uses, that workflow’s stages, and what each stage scores. Open a level with its round button. Stop at any level; every change saves on its own. Changing a value doesn’t answer for BiT: use Yes, No and Comment for that.</p>
+    <div class="legend">${['doc', 'draft', 'changed', 'tbc', 'pend', 'prop', 'calc', 'yes', 'no'].map(t => tagHTML(t, t === 'changed' ? 'Changed on this page from the drafted value. Hover a Changed tag on a field to see what the draft said.' : '')).join('')}</div>
+    <div class="frow"><button type="button" class="tg" data-act="open-all" data-tip="Open every level, all the way down to the rubric criteria.">Open every level</button><button type="button" class="tg" data-act="close-all" data-tip="Close everything below the program.">Close every level</button><span class="phone-tools frow">${toolsHTML()}</span></div></div>`);
+  if (S.sheet !== 'ok') out.push(`<div class="banner warn" role="note">${esc(SHEET_WHY[S.sheet] || SHEET_WHY.unreachable)}</div>`);
   if (log) out.push(`<div class="banner ${/^Not yet/.test(log.answer) ? 'no' : 'ok'}">${/^Not yet/.test(log.answer) ? '✕ Not yet' : '✓ Confirmed'}: ${esc(log.by)}${log.role ? ', ' + esc(log.role) : ''}, ${esc(fmtDate(log.at))}${log.note ? ` · “${esc(log.note)}”` : ''}</div>`);
   else if (SEED.source[pk] !== 'handbook') out.push(`<div class="banner draft">This program’s setup was converted from the check-in draft and hasn’t been reviewed against the data model yet.</div>`);
 
-  out.push(recHTML(pk, 0, [P.type, P.cadence, P.status].filter(Boolean).join(' · ')));
-  if (ui.open[pk]) {
-    out.push(fields('program', pk, P, 1));
-    out.push(sec(1, 'Cohorts'));
-    if (!myCohorts.length) out.push(note(1, 'No cohorts yet.'));
+  out.push(block(pk, [P.type, P.cadence, P.status].filter(Boolean).join(' · '), {}, () => {
+    const o = [fields('program', pk, P), sec('Cohorts')];
+    if (!myCohorts.length) o.push(note('No cohorts yet.'));
     myCohorts.forEach(c => {
-      const k = 'cohort:' + c.id, arm = ui.arm === 'del:' + k;
-      out.push(recHTML(k, 1, [c.deadline && 'Deadline ' + c.deadline, c.capacity && 'Capacity ' + c.capacity].filter(Boolean).join(' · ') || 'No dates yet',
-        {ctl: `<button type="button" class="mini warn" data-act="del" data-k="${esc(k)}" aria-label="Remove this cohort">${arm ? 'Remove?' : '✕'}</button>`}));
-      if (ui.open[k]) out.push(fields('cohort', k, c, 2));
+      const k = 'cohort:' + c.id;
+      o.push(block(k, [c.status, c.deadline && 'Deadline ' + c.deadline, c.capacity && 'Capacity ' + c.capacity].filter(Boolean).join(' · ') || 'No dates yet', {ctl: delBtn(k, 'cohort')}, () => fields('cohort', k, c)));
     });
-    out.push(addBtn(1, '+ Add cohort', 'add-cohort'));
-    out.push(sec(1, 'Program Workflow · which workflow each cohort uses'));
-    out.push(note(1, resolveText(pid)));
+    o.push(addBtn('+ Add cohort', 'add-cohort', '', `Add a cohort to ${P.name}.`));
+    o.push(sec('Program Workflow · which workflow each cohort uses'));
+    o.push(note(resolveText(pid)));
     myPws.forEach(pw => {
-      const k = 'pw:' + pw.id, wf = byId('workflow', pw.workflow), arm = ui.arm === 'del:' + k;
-      out.push(recHTML(k, 1, '→ ' + (wf ? wf.name + ' (v' + (wf.version || '?') + ')' : 'no workflow') + (pw.active === 'No' ? ' · inactive' : ''),
-        {ctl: pw.cohort ? `<button type="button" class="mini warn" data-act="del" data-k="${esc(k)}" aria-label="Remove this override">${arm ? 'Remove?' : '✕'}</button>` : ''}));
-      if (!ui.open[k]) return;
-      out.push(fields('pw', k, pw, 2));
-      if (!wf) return;
-      if (firstMine(wf.id) !== pw) { out.push(`<div class="lrow" style="${ind(2)}"><span>Uses the same workflow as the ${esc(pwTitle(firstMine(wf.id)).toLowerCase())} row: ${esc(wf.name)}.</span><button type="button" class="lbtn" data-act="jump" data-k="workflow:${esc(wf.id)}">Go to it</button></div>`); return; }
-      out.push(workflowHTML(wf, 2, pid, firstStageMine));
+      const k = 'pw:' + pw.id, wf = byId('workflow', pw.workflow);
+      o.push(block(k, '→ ' + (wf ? wf.name + ' (v' + (wf.version || '?') + ')' : 'no workflow') + (pw.active === 'No' ? ' · inactive' : ''), {ctl: pw.cohort ? delBtn(k, 'override') : ''}, () => {
+        const q = [fields('pw', k, pw)];
+        if (!wf) return q.join('');
+        if (firstMine(wf.id) !== pw) q.push(`<div class="lrow"><span>Uses the same workflow as the ${esc(pwTitle(firstMine(wf.id)).toLowerCase())} row: ${esc(wf.name)}.</span><button type="button" class="lbtn" data-act="jump" data-k="workflow:${esc(wf.id)}" data-tip="Open that workflow, where it’s filled in.">Go to it</button></div>`);
+        else q.push(workflowHTML(wf, pid, firstStageMine));
+        return q.join('');
+      }));
     });
     const free = myCohorts.find(c => !myPws.some(p => p.cohort === c.id));
-    out.push(addBtn(1, '+ Add cohort override', 'add-pw', free ? '' : 'disabled title="Every cohort already has its own row"') .replace('</div>', `<span class="status">Only for a cohort that runs differently.</span></div>`));
-  }
+    o.push(addBtn('+ Add cohort override', 'add-pw', free ? '' : 'disabled', free ? 'Add a row for a cohort that follows a different workflow than the program default.' : 'Every cohort already has its own row.', 'Only for a cohort that runs differently.'));
+    return o.join('');
+  }));
   out.push(finalHTML(pid));
   return out.join('');
 }
@@ -625,54 +725,54 @@ function resolveText(pid) {
   if (own) return `${c.name} has its own row, so it uses ${wfn(own.workflow)}.`;
   return def ? `${c.name} has no row of its own, so it uses the program default: ${wfn(def.workflow)}.` : `${c.name} has no row of its own and there is no active program default, so it has no workflow.`;
 }
-function workflowHTML(wf, d, pid, firstStageMine) {
+function workflowHTML(wf, pid, firstStageMine) {
   const k = 'workflow:' + wf.id, st = stagesOf(wf.id), users = usersOf(wf.id);
   const others = uniq(users.filter(u => u.p.program !== pid).map(u => u.prog ? u.prog.name : u.p.program));
-  const out = [recHTML(k, d, ['v' + (wf.version || '?'), wf.status, st.length + (st.length === 1 ? ' stage' : ' stages')].filter(Boolean).join(' · '),
-    {badge: 'Library · used by ' + uniq(users.map(u => (u.prog ? u.prog.name : u.p.program) + (u.p.cohort ? ' ' + nameOf('cohort', u.p.cohort) : ''))).join(', ')})];
-  if (!ui.open[k]) return out.join('');
-  if (others.length) out.push(note(d + 1, `Shared with ${others.join(', ')}. Changes here change it for them too. To change it only for ${programOf(pid).name}, make a copy.`, 'warn',
-    `<button type="button" class="lbtn" data-act="copy-wf" data-k="${esc(wf.id)}">Make a copy for ${esc(programOf(pid).name)}</button>`));
-  out.push(fields('workflow', k, wf, d + 1));
-  out.push(sec(d + 1, 'Workflow Stages · drag to reorder'));
-  if (!st.length) out.push(note(d + 1, wf.status === 'Retired' ? 'No stages are recorded for this retired workflow.' : 'No stages yet.'));
-  st.forEach((x, i) => {
-    const sk = 'stage:' + x.id, arm = ui.arm === 'del:' + sk;
-    const sub = [x.type || 'no type', x.rubric ? nameOf('rubric', x.rubric) : 'no rubric', x.reviewers ? x.reviewers + ' reviewers' : '', x.active === 'No' ? 'inactive' : ''].filter(Boolean).join(' · ');
-    out.push(recHTML(sk, d + 1, sub, {drag: true, title: (i + 1) + '. ' + (x.name || '(no name yet)'), ctl:
-      `<button type="button" class="mini" data-act="move" data-k="${esc(x.id)}" data-v="-1" aria-label="Move this stage earlier"${i === 0 ? ' disabled' : ''}>↑</button>` +
-      `<button type="button" class="mini" data-act="move" data-k="${esc(x.id)}" data-v="1" aria-label="Move this stage later"${i === st.length - 1 ? ' disabled' : ''}>↓</button>` +
-      `<button type="button" class="mini warn" data-act="del" data-k="${esc(sk)}" aria-label="Remove this stage">${arm ? 'Remove?' : '✕'}</button>`}));
-    if (!ui.open[sk]) return;
-    out.push(fields('stage', sk, x, d + 2));
-    const r = byId('rubric', x.rubric);
-    if (!r) out.push(note(d + 2, 'No rubric on this stage.'));
-    else if (firstStageMine(r.id) === x) out.push(rubricHTML(r, d + 2));
-    else { const fs = firstStageMine(r.id); out.push(`<div class="lrow" style="${ind(d + 2)}"><span>Same rubric as stage ${seqOf(fs)}, ${esc(fs.name)}: ${esc(r.name)}. One rubric, not a copy.</span><button type="button" class="lbtn" data-act="jump" data-k="rubric:${esc(r.id)}">Go to it</button></div>`); }
+  const userNames = uniq(users.map(u => (u.prog ? u.prog.name : u.p.program) + (u.p.cohort ? ' ' + nameOf('cohort', u.p.cohort) : '')));
+  return block(k, ['v' + (wf.version || '?'), wf.status, plural(st.length, 'stage', 'stages')].filter(Boolean).join(' · '),
+    {badge: 'Library · used by ' + userNames.join(', '), badgeTip: 'Workflows are shared. Every program or cohort listed here follows this same workflow.'}, () => {
+    const o = [];
+    if (others.length) o.push(note(`Shared with ${others.join(', ')}. Changes here change it for them too. To change it only for ${programOf(pid).name}, make a copy.`, 'warn',
+      `<button type="button" class="lbtn" data-act="copy-wf" data-k="${esc(wf.id)}" data-tip="Make a copy that only ${esc(programOf(pid).name)} uses, so changes don’t affect ${esc(others.join(', '))}.">Make a copy for ${esc(programOf(pid).name)}</button>`));
+    o.push(fields('workflow', k, wf));
+    o.push(sec('Workflow Stages · drag to reorder'));
+    if (!st.length) o.push(note(wf.status === 'Retired' ? 'No stages are recorded for this retired workflow.' : 'No stages yet.'));
+    st.forEach((x, i) => {
+      const sk = 'stage:' + x.id;
+      const sub = [x.type || 'no type', x.rubric ? nameOf('rubric', x.rubric) : 'no rubric', x.reviewers ? x.reviewers + ' reviewers' : '', x.active === 'No' ? 'inactive' : ''].filter(Boolean).join(' · ');
+      o.push(block(sk, sub, {drag: true, title: (i + 1) + '. ' + (x.name || '(no name yet)'), ctl:
+        `<button type="button" class="mini" data-act="move" data-k="${esc(x.id)}" data-v="-1" aria-label="Move this stage earlier" data-tip="Move this stage one place earlier."${i === 0 ? ' disabled' : ''}>↑</button>` +
+        `<button type="button" class="mini" data-act="move" data-k="${esc(x.id)}" data-v="1" aria-label="Move this stage later" data-tip="Move this stage one place later."${i === st.length - 1 ? ' disabled' : ''}>↓</button>` + delBtn(sk, 'stage')}, () => {
+        const q = [fields('stage', sk, x)];
+        const r = byId('rubric', x.rubric);
+        if (!r) q.push(note('No rubric on this stage.'));
+        else if (firstStageMine(r.id) === x) q.push(rubricHTML(r));
+        else { const fs = firstStageMine(r.id); q.push(`<div class="lrow"><span>Same rubric as stage ${seqOf(fs)}, ${esc(fs.name)}: ${esc(r.name)}. One rubric, not a copy.</span><button type="button" class="lbtn" data-act="jump" data-k="rubric:${esc(r.id)}" data-tip="Open that rubric, where its criteria are.">Go to it</button></div>`); }
+        return q.join('');
+      }));
+    });
+    o.push(addBtn('+ Add workflow stage', 'add-stage', `data-k="${esc(wf.id)}"`, 'Add a stage at the end of this workflow. Drag it into place afterwards.'));
+    if (SEED.recNotes[k]) o.push(note(SEED.recNotes[k]));
+    return o.join('');
   });
-  out.push(addBtn(d + 1, '+ Add workflow stage', 'add-stage', `data-k="${esc(wf.id)}"`));
-  if (SEED.recNotes[k]) out.push(note(d + 1, SEED.recNotes[k]));
-  return out.join('');
 }
-function rubricHTML(r, d) {
-  const k = 'rubric:' + r.id, cr = critOf(r.id);
-  const users = CFG.stages.filter(x => x.rubric === r.id);
-  const out = [recHTML(k, d, cr.length + ' criteria · scored 1 to ' + (r.max || '?'), {badge: users.length > 1 ? 'Shared · used by ' + users.length + ' stages' : ''})];
-  if (!ui.open[k]) return out.join('');
-  out.push(fields('rubric', k, r, d + 1));
-  out.push(sec(d + 1, 'Rubric Criteria'));
-  out.push(`<div class="crit" style="${ind(d + 1)}"><div class="ch"><span>Order</span><span>Criterion Name</span><span>What Each Score Means</span><span>Weight</span><span>BiT said</span></div>` +
+function rubricHTML(r) {
+  const k = 'rubric:' + r.id, cr = critOf(r.id), users = CFG.stages.filter(x => x.rubric === r.id);
+  return block(k, plural(cr.length, 'criterion', 'criteria') + ' · scored 1 to ' + (r.max || '?'),
+    {badge: users.length > 1 ? 'Shared · used by ' + users.length + ' stages' : '', badgeTip: 'Rubrics are shared. Every stage that uses this rubric scores the same criteria.'}, () => [
+    fields('rubric', k, r), sec('Rubric Criteria'),
+    `<div class="crit"><div class="ch"><span>Order</span><span>Criterion Name</span><span>What Each Score Means</span><span>Weight</span><span>BiT said</span></div>` +
     cr.map((y, j) => {
-      const ck = 'crit:' + y.id, a = ANS[ck] || {}, nt = SEED.notes[ck + '|name'], arm = ui.arm === 'del:' + ck;
+      const ck = 'crit:' + y.id, a = ANS[ck] || {}, nt = SEED.notes[ck + '|name'];
       return `<div class="cr ${vcls(a.v)} ${ui.sel === ck ? 'sel' : ''}" id="rec-${safeId(ck)}"><span class="co">${j + 1}</span>
         <input class="in" type="text" aria-label="Criterion Name, number ${j + 1}" data-bind="f|${esc(ck)}|name" value="${esc(y.name)}" autocomplete="off">
         <input class="in" type="text" aria-label="What each score means, number ${j + 1}" data-bind="f|${esc(ck)}|means" value="${esc(y.means)}" placeholder="[What 1 to ${esc(r.max || '4')} mean]" autocomplete="off">
-        <input class="in" type="text" aria-label="Weight, number ${j + 1}" data-bind="f|${esc(ck)}|weight" value="${esc(y.weight)}" autocomplete="off">
-        <span class="ctl">${ynHTML(ck, 'Criterion ' + (j + 1))}<button type="button" class="mini warn" data-act="del" data-k="${esc(ck)}" aria-label="Remove criterion ${j + 1}">${arm ? 'Remove?' : '✕'}</button></span>
+        <input class="in" type="text" aria-label="Weight, number ${j + 1}" data-bind="f|${esc(ck)}|weight" value="${esc(y.weight)}" autocomplete="off" inputmode="decimal">
+        <span class="ctl">${ynHTML(ck, 'Criterion ' + (j + 1))}${delBtn(ck, 'criterion')}</span>
         ${nt ? `<span class="cnote">${esc(nt[1])}</span>` : ''}${cmtHTML(ck)}</div>`;
-    }).join('') + (cr.length ? '' : '<p class="sempty">No criteria yet.</p>') + '</div>');
-  out.push(addBtn(d + 1, '+ Add criterion', 'add-crit', `data-k="${esc(r.id)}"`));
-  return out.join('');
+    }).join('') + (cr.length ? '' : '<p class="sempty">No criteria yet.</p>') + '</div>',
+    addBtn('+ Add criterion', 'add-crit', `data-k="${esc(r.id)}"`, 'Add a criterion at the end of this rubric.')
+  ].join(''));
 }
 
 /* the final answer for this program's setup */
@@ -694,34 +794,128 @@ function remarks(pid) {
     return {no: a.v === 'no', text: `${l.type} · ${l.rec}${l.field !== '(whole record)' ? ' · ' + l.field : ''}${a.c ? ': “' + a.c + '”' : ''}`};
   });
 }
+function changes(pid) {
+  const sc = scopeOf(pid), out = [];
+  sc.keys.forEach(rk => {
+    const k = split(rk), o = objOf(rk);
+    if (srcOf(rk) === 'new') { out.push(`Added: ${E[k.t].label} ${recTitle(rk)}`); return; }
+    E[k.t].fields.forEach(f => { const fk = rk + '|' + f.key; if (f.type !== 'calc' && isChanged(fk, o[f.key])) out.push(`${recTitle(rk)} · ${f.label}: “${shown(k.t, f, ORIG[fk]) || '—'}” → “${shown(k.t, f, o[f.key]) || '—'}”`); });
+  });
+  return out;
+}
 function finalHTML(pid) {
-  const P = programOf(pid), op = stillOpen(pid), rm = remarks(pid), lv = levelKeys(pid);
+  const P = programOf(pid), op = stillOpen(pid), rm = remarks(pid), ch = changes(pid), lv = levelKeys(pid);
   const all = [].concat(...lv.map(l => l[1])), yes = all.filter(k => (ANS[k] || {}).v === 'yes').length, no = all.filter(k => (ANS[k] || {}).v === 'no').length;
   const box = (title, items, empty, fmt) => `<div class="box"><b>${esc(title)} · ${items.length}</b>${items.length ? `<ul>${items.slice(0, 8).map(fmt).join('')}${items.length > 8 ? `<li>and ${items.length - 8} more</li>` : ''}</ul>` : `<span>${esc(empty)}</span>`}</div>`;
   return `<section class="final" id="final" aria-label="The final answer">
     <h2>Is ${esc(P.name)}’s setup right?</h2>
     <p class="status">${yes} of ${all.length} records said yes${no ? ` · ${no} said no` : ''}. You can answer with items still open; they stay open.</p>
-    <div class="boxes">${box('BiT said no, or commented', rm, 'Nothing yet.', r => `<li>${r.no ? '<span class="x">No</span> ' : ''}${esc(r.text)}</li>`)}${box('Still to confirm', op, 'Nothing flagged.', x => `<li>${esc(x)}</li>`)}</div>
+    <div class="boxes">${box('BiT said no, or commented', rm, 'Nothing yet.', r => `<li>${r.no ? '<span class="x">No</span> ' : ''}${esc(r.text)}</li>`)}${box('Changed on this page', ch, 'Nothing changed from the draft.', x => `<li>${esc(x)}</li>`)}${box('Still to confirm', op, 'Nothing flagged.', x => `<li>${esc(x)}</li>`)}</div>
     <div class="g2"><label class="f" for="cf-name"><span>Name</span><input class="in" type="text" id="cf-name" data-bind="cf|name" value="${esc(ui.cf.name)}" placeholder="Who is answering" autocomplete="name"></label>
       <label class="f" for="cf-role"><span>Their role</span><input class="in" type="text" id="cf-role" data-bind="cf|role" value="${esc(ui.cf.role)}" placeholder="Program director"></label></div>
     <label class="f" for="cf-note"><span>Comment for the record (asked for when the answer is No)</span><textarea class="ta" id="cf-note" data-bind="cf|note" placeholder="Anything to note about this setup">${esc(ui.cf.note)}</textarea></label>
-    <div class="cfrow"><button type="button" class="btn pri" data-act="confirm" data-v="yes">Yes, this setup is right</button><button type="button" class="btn nob" data-act="confirm" data-v="no">${ui.arm === 'decline' ? 'No: record it without a comment' : 'No, not yet'}</button><span class="status" id="cf-status" role="status"></span></div>
+    <div class="cfrow"><button type="button" class="btn pri" data-act="confirm" data-v="yes" data-tip="Record that BiT says this whole setup is right. Anything nobody answered becomes a Yes; answers of No stay No.">Yes, this setup is right</button><button type="button" class="btn nob" data-act="confirm" data-v="no" data-tip="Record that the setup isn’t right yet. It asks for a comment first.">${ui.arm === 'decline' ? 'No: record it without a comment' : 'No, not yet'}</button><span class="status" id="cf-status" role="status"></span></div>
   </section>`;
 }
 
-/* ============================================================ rendering: flowchart, sheet */
+/* ============================================================ search dropdowns */
+const CB = {k: '', input: null, items: [], act: -1};
+function comboField(k) { const i = k.lastIndexOf('|'), rk = k.slice(0, i), fkey = k.slice(i + 1), t = split(rk).t; return {rk, fkey, t, f: fieldOf(t, fkey), o: objOf(rk)}; }
+function lookupStatusCol(L) { const h = L.headers; return h.indexOf('Status') >= 0 ? h.indexOf('Status') : h.indexOf('In use'); }
+function comboItems(k, q) {
+  const {t, f, o} = comboField(k); if (!f || !o) return [];
+  const cur = String(o[f.key] == null ? '' : o[f.key]);
+  let items = [];
+  if (f.lookup) {
+    const L = LOOK[f.lookup] || {headers: ['Value'], rows: []}, si = lookupStatusCol(L);
+    items = L.rows.filter(r => String(r[0] || '').trim()).filter(r => si < 0 || String(r[si]) !== 'Retired' || String(r[0]) === cur)
+      .map(r => {
+        const st = si >= 0 ? String(r[si] || '') : '', flag = st && !/^(Yes|Active)$/i.test(st) ? st.toLowerCase() : '';
+        return {v: String(r[0]), label: String(r[0]), note: [f.lookup === 'Stage Type' && r[1] ? 'status: ' + r[1] : '', flag].filter(Boolean).join(' · ')};
+      });
+    if (cur && !items.some(i => i.v === cur)) items.unshift({v: cur, label: cur, note: 'not in the list'});
+    if (cur) items.push({v: '', label: 'Leave it blank', note: ''});
+  } else if (f.ref === 'workflow') items = CFG.workflows.map(w => ({v: w.id, label: w.name || '(no name yet)', note: [w.status, plural(usersOf(w.id).length, 'user', 'users')].filter(Boolean).join(' · ')}));
+  else if (f.ref === 'rubric') items = [{v: '', label: 'None', note: 'no rubric'}].concat(CFG.rubrics.map(r => ({v: r.id, label: r.name || '(no name yet)', note: plural(critOf(r.id).length, 'criterion', 'criteria')})));
+  else if (f.ref === 'cohort') items = [{v: '', label: 'Program default', note: 'every cohort without its own row'}].concat(CFG.cohorts.filter(c => c.program === o.program).map(c => ({v: c.id, label: c.name || '(no name yet)', note: c.year || ''})));
+  items.forEach(i => { i.cur = i.v === cur; });
+  const qq = q.trim().toLowerCase();
+  let list = qq ? items.filter(i => i.label.toLowerCase().includes(qq)) : items;
+  if (qq && !items.some(i => i.label.toLowerCase() === qq)) {
+    const label = f.lookup ? `Add “${q.trim()}” as a new ${f.label} option` : f.ref === 'workflow' ? `Create a new workflow “${q.trim()}”` : f.ref === 'rubric' ? `Create a new rubric “${q.trim()}”` : `Add a new cohort “${q.trim()}”`;
+    list = list.concat([{add: true, v: q.trim(), label}]);
+  }
+  return list;
+}
+function comboOpen(input, q) {
+  CB.k = input.dataset.combo; CB.input = input;
+  CB.items = comboItems(CB.k, q || '');
+  CB.act = q ? (CB.items.length ? 0 : -1) : Math.max(0, CB.items.findIndex(i => i.cur));
+  input.setAttribute('aria-expanded', 'true');
+  comboDraw(); comboPlace();
+}
+function comboDraw() {
+  const L = $('#cb-list');
+  L.innerHTML = CB.items.length ? CB.items.map((it, i) => `<div class="cbo ${i === CB.act ? 'act' : ''} ${it.add ? 'add' : ''} ${it.cur ? 'cur' : ''}" role="option" id="cbo-${i}" aria-selected="${i === CB.act}" data-i="${i}"><span>${esc(it.label)}${it.cur ? ' ✓' : ''}</span>${it.note ? `<small>${esc(it.note)}</small>` : ''}</div>`).join('') : '<div class="cb-empty">Type to add an option.</div>';
+  L.hidden = false;
+  if (CB.input) CB.input.setAttribute('aria-activedescendant', CB.act >= 0 ? 'cbo-' + CB.act : '');
+  const a = L.querySelector('.cbo.act'); if (a) a.scrollIntoView({block: 'nearest'});
+}
+function comboPlace() {
+  const L = $('#cb-list'); if (!CB.input || L.hidden) return;
+  const r = CB.input.getBoundingClientRect(), below = innerHeight - r.bottom - 12, above = r.top - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-h') || 0) - 12;
+  L.style.left = Math.max(8, Math.min(r.left, innerWidth - Math.max(r.width, 240) - 8)) + 'px'; L.style.width = Math.max(r.width, 240) + 'px';
+  if (below >= 180 || below >= above) { L.style.top = (r.bottom + 4) + 'px'; L.style.bottom = ''; L.style.maxHeight = Math.max(120, Math.min(320, below)) + 'px'; }
+  else { L.style.top = ''; L.style.bottom = (innerHeight - r.top + 4) + 'px'; L.style.maxHeight = Math.max(120, Math.min(320, above)) + 'px'; }
+}
+function comboClose(restore) {
+  const L = $('#cb-list'); L.hidden = true; L.innerHTML = '';
+  if (CB.input) {
+    CB.input.setAttribute('aria-expanded', 'false'); CB.input.removeAttribute('aria-activedescendant');
+    if (restore) { const {t, f, o} = comboField(CB.k); if (f && o) CB.input.value = shown(t, f, o[f.key] == null ? '' : String(o[f.key])); }
+  }
+  CB.k = ''; CB.input = null; CB.items = []; CB.act = -1;
+}
+function comboChoose(i, refocus) {
+  const it = CB.items[i]; if (!it) return;
+  const k = CB.k, {rk, t, f, o} = comboField(k);
+  comboClose(false);
+  if (!f || !o) return;
+  let v = it.v;
+  if (it.add && f.lookup) {
+    const L = LOOK[f.lookup] = LOOK[f.lookup] || {headers: ['Value', 'Status', 'Note'], rows: []};
+    if (!L.rows.some(r => String(r[0]).toLowerCase() === v.toLowerCase())) {
+      const row = L.headers.map((h, j) => j === 0 ? v : /^(Status|In use)$/.test(h) ? 'Proposed' : h === 'Note' ? 'Added on the setup page, ' + fmtDate(now()) : '');
+      L.rows.push(row); (S.newOpts[f.lookup] = S.newOpts[f.lookup] || []).push(row);
+      toast(`“${v}” added to ${f.lookup}. It shows as Proposed in the sheet.`);
+    }
+  } else if (it.add && f.ref === 'workflow') {
+    const w = {id: uid('wf'), name: v, desc: '', status: 'Draft', version: '1', prev: ''}; CFG.workflows.push(w); v = w.id; ui.open['workflow:' + w.id] = true; ui.open[rk] = true;
+  } else if (it.add && f.ref === 'rubric') {
+    const r = {id: uid('rub'), name: v, max: '4', status: 'Draft', version: '1', prev: ''}; CFG.rubrics.push(r); v = r.id; ui.open['rubric:' + r.id] = true;
+  } else if (it.add && f.ref === 'cohort') {
+    const c = {id: uid(o.program), program: o.program, name: v, number: '', year: '', status: '', open: '', deadline: '', start: '', capacity: '', form: ''}; CFG.cohorts.unshift(c); v = c.id;
+  }
+  if (String(o[f.key] == null ? '' : o[f.key]) !== String(v)) { o[f.key] = v; touch(); }
+  if (t === 'pw' && f.key === 'workflow' && v) ui.open['workflow:' + v] = true;
+  renderAllButBar();
+  if (refocus) { const el = document.getElementById('f-' + safeId(k)); if (el) { CB.quiet = true; el.focus(); CB.quiet = false; } }
+}
+
+/* ============================================================ rendering: flowchart, detailed flowchart, sheet */
 function resolvedWorkflow(pid) {
   const cohorts = CFG.cohorts.filter(x => x.program === pid), pws = CFG.pws.filter(x => x.program === pid && x.active !== 'No');
   const c = cohorts[0], own = c && pws.find(x => x.cohort === c.id), pw = own || pws.find(x => !x.cohort);
   return {cohort: c, pw, wf: pw ? byId('workflow', pw.workflow) : null};
 }
-function unsettled(sk) { return ['reviewers', 'rubric', 'type'].some(f => { const n = SEED.notes[sk + '|' + f], fd = E.stage.fields.find(x => x.key === f), t = n ? n[0] : fd.tag; return (t === 'pend' || t === 'tbc') && !(ANS[sk + '|' + f] || {}).v; }); }
+function unsettled(sk) { return ['reviewers', 'rubric', 'type'].some(f => { const n = SEED.notes[sk + '|' + f], fd = fieldOf('stage', f), t = n ? n[0] : fd.tag; return (t === 'pend' || t === 'tbc') && !(ANS[sk + '|' + f] || {}).v; }); }
 function flowModel(pid) {
   const r = resolvedWorkflow(pid), st = r.wf ? stagesOf(r.wf.id) : [];
   return {r, nodes: st.map((x, i) => {
     const k = 'stage:' + x.id, v = (ANS[k] || {}).v, fieldNo = Object.keys(ANS).some(a => a.indexOf(k + '|') === 0 && ANS[a].v === 'no');
     const exits = [{d: 'Decline', t: 'Not Selected', cls: ''}].concat(x.type === 'Committee' ? [{d: 'Waitlist', t: 'Waitlisted', cls: 'wl'}] : [{d: 'Hold', t: 'On Hold', cls: 'hold'}]);
-    return {k, x, i, exits, cls: [v === 'no' || fieldNo ? 'no' : v === 'yes' ? 'ok' : unsettled(k) ? 'tbc' : '', x.active === 'No' ? 'off' : '', ui.sel === k ? 'sel' : ''].join(' '),
+    const tone = v === 'no' || fieldNo ? 'no' : v === 'yes' ? 'ok' : unsettled(k) ? 'tbc' : '';
+    return {k, x, i, exits, tone, cls: [tone, x.active === 'No' ? 'off' : '', ui.sel === k ? 'sel' : ''].join(' '),
       inLabel: i === 0 ? 'enters review' : x.starts === 'Alongside the previous stage' ? 'alongside the previous stage' : 'Advance'};
   })};
 }
@@ -730,11 +924,11 @@ function flowHTML(pid) {
   const cls = k => [(ANS[k] || {}).v === 'yes' ? 'ok' : (ANS[k] || {}).v === 'no' ? 'no' : '', ui.sel === k ? 'sel' : ''].join(' ');
   const chain = [['Program', P.name, 'program:' + pid], ['Cohort', r.cohort ? r.cohort.name : 'none yet', r.cohort ? 'cohort:' + r.cohort.id : ''],
     ['Program Workflow', r.pw ? pwTitle(r.pw) : 'none', r.pw ? 'pw:' + r.pw.id : ''], ['Workflow', r.wf ? `${r.wf.name} (v${r.wf.version || '?'})` : 'none', r.wf ? 'workflow:' + r.wf.id : '']];
-  return `<div class="chain">${chain.map((c, i) => `<button type="button" class="cp ${c[2] ? cls(c[2]) : ''}" data-act="jump" data-k="${esc(c[2])}"${c[2] ? '' : ' disabled'}><small>${esc(c[0])}</small><b>${esc(c[1])}</b></button>${i < chain.length - 1 ? '<span class="carr" aria-hidden="true">→</span>' : ''}`).join('')}</div>
+  return `<div class="chain">${chain.map((c, i) => `<button type="button" class="cp ${c[2] ? cls(c[2]) : ''}" data-act="jump" data-k="${esc(c[2])}" data-tip="Open this ${esc(c[0])} in the form."${c[2] ? '' : ' disabled'}><small>${esc(c[0])}</small><b>${esc(c[1])}</b></button>${i < chain.length - 1 ? '<span class="carr" aria-hidden="true">→</span>' : ''}`).join('')}</div>
     <div class="resolve">${esc(resolveText(pid))}</div>
     ${m.nodes.length ? `<div class="fx"><div class="ov">Submitted<small>Incomplete before that</small></div>
       ${m.nodes.map(n => `<div class="conn">${esc(n.inLabel)}</div><div class="fr">
-        <button type="button" class="node ${n.cls}" data-act="jump" data-k="${esc(n.k)}"><span class="nk">Stage ${n.i + 1} · ${esc(n.x.type || 'no type')}${n.x.active === 'No' ? ' · inactive' : ''}</span><b>${esc(n.x.name || '(no name yet)')}</b>
+        <button type="button" class="node ${n.cls}" data-act="jump" data-k="${esc(n.k)}" data-tip="Open stage ${n.i + 1} in the form."><span class="nk">Stage ${n.i + 1} · ${esc(n.x.type || 'no type')}${n.x.active === 'No' ? ' · inactive' : ''}</span><b>${esc(n.x.name || '(no name yet)')}</b>
           <span class="nm">${esc([n.x.rubric ? 'Rubric: ' + nameOf('rubric', n.x.rubric) : 'No rubric', n.x.reviewers ? n.x.reviewers + ' reviewers per application' : 'Reviewers not set'].join(' · '))}</span>
           <span class="ns">Application Status: ${esc(rollupOf(n.x.type))}</span></button>
         <div class="exits">${n.exits.map(x => `<span class="ex ${x.cls}"><b>${x.d}</b> → ${x.t}</span>`).join('')}</div></div>`).join('')}
@@ -756,15 +950,188 @@ function mermaidOf(pid) {
   });
   L.push('  SEL(["Selected"])', `  ${prev} -->|"Advance"| SEL`, '  CON(["Confirmed"])', '  SEL --> CON');
   L.push('  classDef ok fill:#dcf1e4,stroke:#1f7a46,color:#1f7a46;', '  classDef no fill:#fbe3e0,stroke:#b83427,color:#7a1f16;', '  classDef tbc fill:#fff3d6,stroke:#c9952f,stroke-dasharray:4 3;', '  classDef exit fill:#fbe3e0,stroke:#b83427,color:#7a1f16;');
-  ['ok', 'no', 'tbc'].forEach(c => { const ids = m.nodes.filter(n => n.cls.split(' ').includes(c)).map(n => 'N' + (n.i + 1)); if (ids.length) L.push(`  class ${ids.join(',')} ${c};`); });
+  ['ok', 'no', 'tbc'].forEach(c => { const ids = m.nodes.filter(n => n.tone === c).map(n => 'N' + (n.i + 1)); if (ids.length) L.push(`  class ${ids.join(',')} ${c};`); });
   const xs = [].concat(...m.nodes.map(n => n.exits.map((x, j) => `X${n.i + 1}_${j}`))); if (xs.length) L.push(`  class ${xs.join(',')} exit;`);
   L.push('  class SEL,CON ok;');
   return L.join('\n');
 }
+
+/* the detailed flowchart: three lanes (status, review, where it can go), a decision after every stage, drawn as SVG */
+const PAL = {
+  screen: {ink: 'var(--sh-ink)', ink2: 'var(--sh-ink-2)', ink3: 'var(--sh-ink-3)', bg: 'var(--sh-sheet)', card: 'var(--sh-sheet)', lane: 'var(--sh-sheet-2)', rule: 'var(--sh-rule)', rule2: 'var(--sh-rule-2)',
+    acc: 'var(--sh-accent)', accInk: 'var(--sh-accent-ink)', accSoft: 'var(--sh-accent-soft)', ok: 'var(--sh-ok)', okSoft: 'var(--sh-ok-soft)', okBg: 'var(--sh-ok-bg)', ns: 'var(--sh-ns)', nsSoft: 'var(--sh-ns-soft)', nsBg: 'var(--sh-ns-bg)',
+    tbd: 'var(--sh-tbd)', tbdSoft: 'var(--sh-tbd-soft)', tbdEdge: 'var(--sh-tbd-edge)', wd: 'var(--sh-wd)', wdSoft: 'var(--sh-wd-soft)', font: '"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif'},
+  file: {ink: '#141d27', ink2: '#44515e', ink3: '#5c6875', bg: '#ffffff', card: '#ffffff', lane: '#f5f7f9', rule: '#d7dde4', rule2: '#c1cad4',
+    acc: '#2f58c9', accInk: '#2347a6', accSoft: '#e3e9fa', ok: '#1f7a46', okSoft: '#dcf1e4', okBg: '#f3faf6', ns: '#b83427', nsSoft: '#fbe3e0', nsBg: '#fdf3f1',
+    tbd: '#7a4c00', tbdSoft: '#fff3d6', tbdEdge: '#c9952f', wd: '#7d4900', wdSoft: '#fbecd5', font: 'DM Sans, Helvetica, Arial, sans-serif'}
+};
+let MC = null, svgSeq = 0;
+function textW(t, size, weight) { MC = MC || document.createElement('canvas').getContext('2d'); MC.font = `${weight || 400} ${size}px "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif`; return MC.measureText(String(t)).width * 1.04; }
+function wrapT(t, maxW, size, weight) {
+  const words = String(t || '').split(/\s+/).filter(Boolean), out = []; let line = '';
+  words.forEach(w => { const test = line ? line + ' ' + w : w; if (!line || textW(test, size, weight) <= maxW) line = test; else { out.push(line); line = w; } });
+  if (line) out.push(line);
+  return out.length ? out : [''];
+}
+function detailSVG(pid, mode, Wd) {
+  const pal = PAL[mode], live = mode === 'screen', id = 'dg' + (++svgSeq), m = flowModel(pid), r = m.r, P = programOf(pid);
+  // drawn at the size it's shown, so the text stays at its real size: the pane's width, the full-screen width, or 760 for a file
+  const W = Math.round(Math.max(540, Math.min(1000, Wd || 760))), PAD = 18, slw = W < 620 ? 100 : 120, olw = Math.max(150, Math.min(230, Math.round(W * 0.25)));
+  const SL = {x: PAD, w: slw}, ML = {x: PAD + slw + 14, w: W - 2 * PAD - slw - olw - 30}, OL = {x: 0, w: olw};
+  OL.x = ML.x + ML.w + 16;
+  const cx = ML.x + ML.w / 2, busX = OL.x - 8;
+  const T = (x, y, s, o) => { o = o || {}; return `<text x="${x}" y="${y}" font-family='${pal.font}' font-size="${o.s || 12}" font-weight="${o.w || 400}" fill="${o.c || pal.ink}"${o.a ? ` text-anchor="${o.a}"` : ''}${o.ls ? ` letter-spacing="${o.ls}"` : ''}>${esc(s)}</text>`; };
+  const TL = (x, y, arr, o, lh) => arr.map((l, i) => T(x, y + i * lh, l, o)).join('');
+  const TONE = {
+    '': {stroke: pal.acc, fill: pal.card, dash: '', ink: pal.accInk}, ok: {stroke: pal.ok, fill: pal.okBg, dash: '', ink: pal.ok},
+    no: {stroke: pal.ns, fill: pal.nsBg, dash: '', ink: pal.ns}, tbc: {stroke: pal.tbdEdge, fill: pal.card, dash: '6 4', ink: pal.tbd}, off: {stroke: pal.rule2, fill: pal.lane, dash: '4 4', ink: pal.ink3}
+  };
+  const markers = {g: pal.ink3, r: pal.ns, a: pal.tbdEdge, b: pal.accInk, k: pal.ok};
+  const defs = Object.keys(markers).map(c => `<marker id="${id}-${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${markers[c]}"/></marker>`).join('');
+  const line = (pts, c, o) => { o = o || {}; return `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ')}" fill="none" stroke="${markers[c] || c}" stroke-width="${o.w || 1.6}"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${o.head === false ? '' : ` marker-end="url(#${id}-${c})"`}/>`; };
+  const pill = (L, cy, text, fill, ink) => { const w = L.w - 16, x = L.x + 8, ls = wrapT(text, w - 14, 11.5, 700), h = Math.max(26, ls.length * 14 + 12); return `<rect x="${x}" y="${cy - h / 2}" width="${w}" height="${h}" rx="13" fill="${fill}"/>` + TL(x + w / 2, cy + 4 - (ls.length - 1) * 7, ls, {s: 11.5, w: 700, c: ink, a: 'middle'}, 14); };
+  // a box in the right-hand lane: a small kicker, the outcome, and an optional note; its height follows the wrapped text
+  const outBox = (kick, main, sub, f, ink) => {
+    const kl = wrapT(kick, OL.w - 34, 9, 700), ml = wrapT(main, OL.w - 20, 12, 700), sl = sub ? wrapT(sub, OL.w - 20, 10.5, 400) : [];
+    const h = 15 + (kl.length - 1) * 12 + 15 + (ml.length - 1) * 15 + sl.length * 14 + 9;
+    return {h, at: top => `<rect x="${OL.x}" y="${top}" width="${OL.w}" height="${h}" rx="8" fill="${f}"/>` + TL(OL.x + 10, top + 15, kl, {s: 9, w: 700, c: ink, ls: '0.5'}, 12) +
+      TL(OL.x + 10, top + 15 + (kl.length - 1) * 12 + 15, ml, {s: 12, w: 700, c: ink}, 15) + TL(OL.x + 10, top + 15 + (kl.length - 1) * 12 + 15 + (ml.length - 1) * 15 + 14, sl, {s: 10.5, c: ink}, 14)};
+  };
+  let body = '', y = PAD;
+  // title
+  const tl = wrapT(`${P.name} · Intake & Review`, W - PAD * 2, 17, 700);
+  body += TL(PAD, y + 16, tl, {s: 17, w: 700}, 22); y += tl.length * 22 + 2;
+  const sl = wrapT((r.wf ? `Workflow: ${r.wf.name} (v${r.wf.version || '?'})${r.wf.status ? ', ' + r.wf.status : ''}. ` : '') + resolveText(pid), W - PAD * 2, 12.5, 400);
+  body += TL(PAD, y + 14, sl, {s: 12.5, c: pal.ink2}, 17); y += sl.length * 17 + 14;
+  const laneTop = y;
+  [[['APPLICATION', 'STATUS'], SL], [['REVIEW'], ML], [['WHERE IT CAN GO'], OL]].forEach(([t, L]) => { t.forEach((l, i) => { body += T(L.x + 10, y + 19 + i * 13, l, {s: 10, w: 700, c: pal.ink3, ls: '0.8'}); }); });
+  y += 40;
+  const vArrow = (y1, y2, label, c) => line([[cx, y1], [cx, y2 - 1]], c || 'g') + (label ? T(cx + 9, (y1 + y2) / 2 + 4, label, {s: 11, c: pal.ink3}) : '');
+  const oval = (cy, text, tone) => { const w = 210, h = 38, t = tone === 'ok' ? {f: pal.okSoft, s: pal.ok, i: pal.ok} : {f: pal.lane, s: pal.rule2, i: pal.ink}; return `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${t.f}" stroke="${t.s}" stroke-width="1.4"/>` + T(cx, cy + 4.5, text, {s: 13, w: 700, c: t.i, a: 'middle'}); };
+  // start
+  let cy = y + 19;
+  body += oval(cy, 'Application submitted');
+  body += pill(SL, cy, 'Submitted', pal.accSoft, pal.accInk);
+  let prevBottom = cy + 19;
+  y = prevBottom;
+  // the knock-out check, when no stage is a knock-out
+  if (r.wf && !m.nodes.some(n => n.x.type === 'Knock-out')) {
+    const kl = wrapT('Knock-out answers are checked as the application comes in. A failed answer opens a knock-out review. It isn’t a stage (decided Nov 19).', ML.w - 28, 11.5, 400);
+    const kh = kl.length * 15 + 16, top = y + 26;
+    body += vArrow(prevBottom, top);
+    body += `<rect x="${ML.x + 4}" y="${top}" width="${ML.w - 8}" height="${kh}" rx="8" fill="${pal.bg}" stroke="${pal.rule2}" stroke-dasharray="4 4"/>` + TL(ML.x + 18, top + 19, kl, {s: 11.5, c: pal.ink2}, 15);
+    const ky = top + kh / 2;
+    body += line([[ML.x + ML.w - 4, ky], [busX, ky], [busX, ky], [OL.x, ky]], 'r', {dash: '4 3'});
+    const kb = outBox('FAILED KNOCK-OUT, IF UPHELD', 'Not Selected', '', pal.nsSoft, pal.ns);
+    body += kb.at(ky - kb.h / 2);
+    prevBottom = top + kh; y = Math.max(prevBottom, ky + kb.h / 2);
+  }
+  // stages, grouped when one runs alongside the one before it
+  const groups = [];
+  m.nodes.forEach(n => { if (n.i > 0 && n.x.starts === 'Alongside the previous stage' && groups.length) groups[groups.length - 1].push(n); else groups.push([n]); });
+  groups.forEach((g, gi) => {
+    const gap = 12, bw = (ML.w - gap * (g.length - 1)) / g.length;
+    const lay = g.map(n => {
+      const s = n.x, rb = byId('rubric', s.rubric);
+      const head = `STAGE ${n.i + 1} · ${(s.type || 'no type').toUpperCase()}${s.active === 'No' ? ' · INACTIVE' : ''}`;
+      const nameL = wrapT(s.name || '(no name yet)', bw - 24, 14, 700);
+      const rubL = wrapT(rb ? `Rubric: ${rb.name}, ${plural(critOf(rb.id).length, 'criterion', 'criteria')}, scored 1–${rb.max || '?'}` : 'No rubric', bw - 24, 11.5, 400);
+      const revL = wrapT(s.reviewers ? `${s.reviewers} reviewers per application` : 'Reviewers per application: not set', bw - 24, 11.5, 400);
+      return {n, head, nameL, rubL, revL, h: 14 + 12 + 6 + nameL.length * 18 + 4 + rubL.length * 15 + revL.length * 15 + 12};
+    });
+    const bh = Math.max(...lay.map(l => l.h)), top = y + (g.length > 1 ? 46 : 30), into = gi === 0 ? 'enters review' : 'Advance';
+    if (g.length > 1) {          // stages that run alongside each other: the arrow splits and both start together
+      const sy = top - 14, xs = lay.map((l, j) => ML.x + j * (bw + gap) + bw / 2);
+      body += line([[cx, prevBottom], [cx, sy]], 'g', {head: false}) + T(cx + 9, prevBottom + 18, into + ' · start together', {s: 11, c: pal.ink3});
+      body += line([[xs[0], sy], [xs[xs.length - 1], sy]], 'g', {head: false}) + xs.map(x => line([[x, sy], [x, top - 1]], 'g')).join('');
+    } else body += vArrow(prevBottom, top, into);
+    lay.forEach((l, j) => {
+      const x = ML.x + j * (bw + gap), tn = TONE[l.n.x.active === 'No' ? 'off' : l.n.tone] || TONE[''];
+      let g2 = `<rect class="bx" x="${x}" y="${top}" width="${bw}" height="${bh}" rx="10" fill="${tn.fill}" stroke="${tn.stroke}" stroke-width="1.6"${tn.dash ? ` stroke-dasharray="${tn.dash}"` : ''}/>`;
+      g2 += T(x + 12, top + 20, l.head, {s: 9.5, w: 700, c: tn.ink, ls: '0.6'});
+      g2 += TL(x + 12, top + 40, l.nameL, {s: 14, w: 700}, 18);
+      let ty = top + 40 + l.nameL.length * 18;
+      g2 += TL(x + 12, ty, l.rubL, {s: 11.5, c: pal.ink2}, 15); ty += l.rubL.length * 15;
+      g2 += TL(x + 12, ty, l.revL, {s: 11.5, c: pal.ink2}, 15);
+      if (l.n.tone === 'ok' || l.n.tone === 'no') g2 += T(x + bw - 12, top + 20, l.n.tone === 'ok' ? '✓ BiT said yes' : '✕ BiT said no', {s: 10, w: 700, c: tn.ink, a: 'end'});
+      body += live ? `<g class="hit" role="button" tabindex="0" data-act="jump" data-k="${esc(l.n.k)}" aria-label="Open stage ${l.n.i + 1}, ${esc(l.n.x.name)}, in the form" data-tip="Open stage ${l.n.i + 1} in the form.">${g2}</g>` : g2;
+    });
+    const statuses = uniq(g.map(n => rollupOf(n.x.type)));
+    body += pill(SL, top + bh / 2, statuses.join(' / '), pal.accSoft, pal.accInk);
+    // the decision
+    const dTop = top + bh + 22, dw = 176, dh = 64, dy = dTop + dh / 2;
+    body += g.length > 1 ? lay.map((l, j) => { const bx = ML.x + j * (bw + gap) + bw / 2; return line([[bx, top + bh], [bx, dTop - 10], [cx, dTop - 10], [cx, dTop - 1]], 'g', {head: j === 0}); }).join('') : vArrow(top + bh, dTop);
+    body += `<polygon points="${cx},${dTop} ${cx + dw / 2},${dy} ${cx},${dTop + dh} ${cx - dw / 2},${dy}" fill="${pal.bg}" stroke="${pal.ink3}" stroke-width="1.4"/>`;
+    body += T(cx, dy - 1, 'Decision', {s: 12.5, w: 700, a: 'middle'}) + T(cx, dy + 13, 'for each application', {s: 9.5, c: pal.ink3, a: 'middle'});
+    // where else it can go
+    const ex = [].concat(...g.map(n => n.exits)).filter((e, i, a) => a.findIndex(z => z.d === e.d) === i);
+    const boxes = ex.map(e => { const c = e.cls === 'wl' ? {f: pal.accSoft, i: pal.accInk, m: 'b'} : e.cls === 'hold' ? {f: pal.tbdSoft, i: pal.tbd, m: 'a'} : {f: pal.nsSoft, i: pal.ns, m: 'r'}; return Object.assign(outBox(e.d.toUpperCase(), e.t, e.cls === 'hold' ? 'Stays in this stage' : '', c.f, c.i), {c}); });
+    const egap = 8, tot = boxes.reduce((a, x) => a + x.h, 0) + (boxes.length - 1) * egap;
+    body += line([[cx + dw / 2, dy], [busX, dy]], 'g', {head: false});
+    let acc = dy - tot / 2; const etop = boxes.map(x => { const t = acc; acc += x.h + egap; return t; }), ecy = boxes.map((x, i) => etop[i] + x.h / 2);
+    body += line([[busX, Math.min(dy, ecy[0])], [busX, Math.max(dy, ecy[ecy.length - 1])]], 'g', {head: false});
+    boxes.forEach((x, i) => { body += line([[busX, ecy[i]], [OL.x - 1, ecy[i]]], x.c.m) + x.at(etop[i]); });
+    prevBottom = dTop + dh; y = Math.max(prevBottom, acc - egap);
+  });
+  // the end
+  if (m.nodes.length) {
+    cy = y + 30 + 19;
+    body += vArrow(prevBottom, cy - 19, 'Advance', 'k');
+    body += oval(cy, 'Selected', 'ok') + pill(SL, cy, 'Selected', pal.okSoft, pal.ok);
+    const cy2 = cy + 19 + 30 + 19;
+    body += vArrow(cy + 19, cy2 - 19, 'offer accepted', 'k');
+    body += oval(cy2, 'Confirmed', 'ok') + pill(SL, cy2, 'Confirmed', pal.okSoft, pal.ok);
+    // withdrawn, from anywhere
+    const wb = outBox('THE APPLICANT WITHDRAWS', 'Withdrawn', 'From any open status, at any stage', pal.wdSoft, pal.wd);
+    body += wb.at(cy - 19) + pill(SL, cy2 + 46, 'Withdrawn', pal.wdSoft, pal.wd);
+    y = Math.max(cy2 + 46 + 13, cy - 19 + wb.h);
+  } else {
+    body += T(cx, y + 40, 'No stages yet. Add one in the form.', {s: 12.5, c: pal.ink3, a: 'middle'}); y += 60;
+  }
+  const laneBottom = y + 16;
+  const lanes = [SL, ML, OL].map(L => `<rect x="${L.x - (L === ML ? 8 : 0)}" y="${laneTop}" width="${L.w + (L === ML ? 16 : 0)}" height="${laneBottom - laneTop}" rx="10" fill="${pal.lane}"/>`).join('');
+  // legend
+  y = laneBottom + 22;
+  const leg = [['From the setup', pal.acc, ''], ['Still to confirm', pal.tbdEdge, '6 4'], ['BiT said yes', pal.ok, ''], ['BiT said no', pal.ns, ''], ['Inactive', pal.rule2, '4 4']];
+  let lx = PAD, legend = '';
+  leg.forEach(([t, c, d]) => { const w = 22 + textW(t, 11, 400) + 18; if (lx + w > W - PAD) { lx = PAD; y += 20; } legend += `<rect x="${lx}" y="${y - 9}" width="16" height="11" rx="3" fill="${pal.bg}" stroke="${c}" stroke-width="1.6"${d ? ` stroke-dasharray="${d}"` : ''}/>` + T(lx + 22, y, t, {s: 11, c: pal.ink2}); lx += w; });
+  const H = Math.ceil(y + 16);
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`Detailed flowchart for ${P.name}: ${m.nodes.length} stages`)}"><defs>${defs}</defs><rect width="${W}" height="${H}" fill="${pal.bg}"/>${lanes}${body}${legend}</svg>`;
+}
+let lastPaneW = 0;
+const paneW = () => { const v = $('#views'); return v ? v.clientWidth - 34 : 760; };
+const fullW = () => { const b = $('#ovl .ovl-body'); return b ? b.clientWidth - 28 : 760; };
+function detailHTML(pid) {
+  return `<div class="vbar"><button type="button" class="tg" data-act="dg-full" data-tip="Open the detailed flowchart full screen.">Full screen</button>
+    <button type="button" class="tg" data-act="dg-png" data-tip="Download the detailed flowchart as a PNG image.">Download PNG</button>
+    <button type="button" class="tg" data-act="dg-svg" data-tip="Download it as an SVG, which stays sharp at any size and opens in a browser.">Download SVG</button></div>
+    <div class="dwrap">${detailSVG(pid, 'screen', paneW())}</div>
+    <p class="fnote2">Click a stage to open it in the form. Decisions and status values are still to confirm: see the Stage Decision and Application Status tabs under Sheet.</p>`;
+}
+function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+const dgName = ext => `${ui.pid}-detailed-flowchart-${new Date().toISOString().slice(0, 10)}.${ext}`;
+function downloadSVG() { download(dgName('svg'), new Blob([detailSVG(ui.pid, 'file')], {type: 'image/svg+xml'})); toast('SVG downloaded'); }
+function downloadPNG() {
+  const svg = detailSVG(ui.pid, 'file'), m = svg.match(/viewBox="0 0 (\d+) (\d+)"/), W = +m[1], H = +m[2], img = new Image();
+  img.onload = () => { const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const x = c.getContext('2d'); x.scale(2, 2); x.drawImage(img, 0, 0); c.toBlob(b => { if (b) { download(dgName('png'), b); toast('PNG downloaded'); } }, 'image/png'); };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+let ovlReturn = null;
+function openFull() {
+  ovlReturn = document.activeElement;
+  const o = $('#ovl'); o.hidden = false;
+  o.innerHTML = `<div class="ovl-in" role="dialog" aria-modal="true" aria-label="Detailed flowchart"><div class="ovl-bar"><b>${esc(programOf(ui.pid).name)} · detailed flowchart</b>
+    <button type="button" class="tg" data-act="dg-png" data-tip="Download as a PNG image.">Download PNG</button><button type="button" class="tg" data-act="dg-svg" data-tip="Download as an SVG.">Download SVG</button>
+    <button type="button" class="tg" data-act="dg-close" data-tip="Close the full-screen view (Esc).">Close</button></div><div class="ovl-body"></div></div>`;
+  o.querySelector('.ovl-body').innerHTML = detailSVG(ui.pid, 'screen', fullW());
+  o.querySelector('[data-act="dg-close"]').focus();
+}
+function closeFull() { const o = $('#ovl'); if (o.hidden) return; o.hidden = true; o.innerHTML = ''; if (ovlReturn && ovlReturn.focus) ovlReturn.focus(); }
+
 function sheetTabs(pid) {
   const sc = ui.sheetAll ? null : scopeOf(pid), T = {};
   SEED.schema.order.forEach(t => { const e = E[t], rows = sc ? sc[e.list] : listOf(t); T[e.tab] = Object.assign(tabOf(t, rows), {note: e.note}); });
-  Object.keys(LOOK).forEach(n => { T[n] = {name: n, headers: LOOK[n].headers, rows: LOOK[n].rows, lk: true, note: 'A shared list. Add a row in the team sheet to add an option.'}; });
+  Object.keys(LOOK).forEach(n => { T[n] = {name: n, headers: LOOK[n].headers, rows: LOOK[n].rows, lk: true, note: 'An option list. The search dropdowns read it; options added on the page arrive as Proposed. In the sheet, set Status to Active once agreed, or Retired to hide one.'}; });
   T['BiT Answers'] = {name: 'BiT Answers', headers: ANS_HEADERS, rows: sc ? answerRows(sc.keys) : answerRows(Object.keys(ANS).map(k => k.split('|')[0])), note: 'Every Yes, No and comment. Not part of the data model: the review log beside it.'};
   return T;
 }
@@ -772,9 +1139,9 @@ function sheetHTML(pid) {
   const T = sheetTabs(pid), cur = T[ui.tab] || T['Workflow Stage'], n = cur.headers.length;
   const grid = `grid-template-columns:repeat(${n},minmax(140px,1fr))`, minW = n * 140;
   return `<div class="vbar"><div class="vtabs" role="group" aria-label="Rows to show">
-      <button type="button" class="vt" aria-pressed="${!ui.sheetAll}" data-act="sheet-all" data-v="0">This program</button>
-      <button type="button" class="vt" aria-pressed="${ui.sheetAll}" data-act="sheet-all" data-v="1">All programs</button></div></div>
-    <div class="stabs">${Object.keys(T).map(name => `<button type="button" class="stab ${T[name].lk ? 'lk' : ''}" aria-pressed="${cur === T[name]}" data-act="tab" data-v="${esc(name)}">${esc(name)}<small>${T[name].rows.length}</small></button>`).join('')}</div>
+      <button type="button" class="vt" aria-pressed="${!ui.sheetAll}" data-act="sheet-all" data-v="0" data-tip="Only the rows this program’s setup reaches.">This program</button>
+      <button type="button" class="vt" aria-pressed="${ui.sheetAll}" data-act="sheet-all" data-v="1" data-tip="Every program’s rows, as they are in the team sheet.">All programs</button></div></div>
+    <div class="stabs">${Object.keys(T).map(name => `<button type="button" class="stab ${T[name].lk ? 'lk' : ''}" aria-pressed="${cur === T[name]}" data-act="tab" data-v="${esc(name)}" data-tip="${esc(T[name].note || '')}">${esc(name)}<small>${T[name].rows.length}</small></button>`).join('')}</div>
     <div class="snote">${esc(cur.note || '')}</div>
     <div class="sw"><div style="min-width:${minW}px">
       <div class="sr hd" style="${grid}">${cur.headers.map(h => `<span class="sc">${esc(h)}</span>`).join('')}</div>
@@ -782,18 +1149,24 @@ function sheetHTML(pid) {
       ${cur.rows.length ? '' : '<div class="sempty">Nothing here yet.</div>'}
     </div></div>`;
 }
+const VIEWS = [['detail', 'Detailed flowchart', 'The full flowchart: each stage, the decision after it, where applications can go and the status they show. With downloads.'],
+  ['flow', 'Flowchart', 'A quick view of the stages in order and where applications can go.'], ['sheet', 'Sheet', 'Each tab exactly as the page writes it to the team sheet.']];
 function renderViews() {
   const el = $('#views'); if (!el) return;
-  el.innerHTML = `<div class="vh"><b>Same setup, other views</b><span>Change anything in the form and these follow. Click a box to open it in the form.</span></div>
-    <div class="vbar"><div class="vtabs" role="group" aria-label="View"><button type="button" class="vt" aria-pressed="${ui.view === 'flow'}" data-act="view" data-v="flow">Flowchart</button><button type="button" class="vt" aria-pressed="${ui.view === 'sheet'}" data-act="view" data-v="sheet">Sheet</button></div>
-    ${ui.view === 'flow' ? '<button type="button" class="tg" data-act="copy-mmd">Copy as Mermaid</button>' : ''}</div>
-    ${ui.view === 'flow' ? flowHTML(ui.pid) : sheetHTML(ui.pid)}`;
+  if (!VIEWS.some(v => v[0] === ui.view)) ui.view = 'detail';
+  el.innerHTML = `<div class="vh"><b>Same setup, other views</b><span>Change anything in the form and these follow. Click a stage to open it in the form.</span></div>
+    <div class="vbar"><div class="vtabs" role="group" aria-label="View">${VIEWS.map(v => `<button type="button" class="vt" aria-pressed="${ui.view === v[0]}" data-act="view" data-v="${v[0]}" data-tip="${esc(v[2])}">${esc(v[1])}</button>`).join('')}</div>
+    ${ui.view === 'flow' ? '<button type="button" class="tg" data-act="copy-mmd" data-tip="Copy this flowchart as Mermaid, to paste into Confluence or GitHub.">Copy as Mermaid</button>' : ''}</div>
+    ${ui.view === 'detail' ? detailHTML(ui.pid) : ui.view === 'flow' ? flowHTML(ui.pid) : sheetHTML(ui.pid)}`;
+  if (!$('#ovl').hidden) { const b = $('#ovl .ovl-body'); if (b) b.innerHTML = detailSVG(ui.pid, 'screen', fullW()); }
+  lastPaneW = paneW();
 }
 function renderForm() {
   const form = $('#form'); if (!form) return;
-  const ae = document.activeElement, bind = ae && ae.dataset ? ae.dataset.bind : null, selS = ae && 'selectionStart' in ae ? ae.selectionStart : null, selE = ae && 'selectionEnd' in ae ? ae.selectionEnd : null;
+  const ae = document.activeElement, bind = ae && ae.dataset ? (ae.dataset.bind || ae.dataset.combo) : null, attr = ae && ae.dataset && ae.dataset.combo ? 'data-combo' : 'data-bind';
+  const selS = ae && 'selectionStart' in ae ? ae.selectionStart : null, selE = ae && 'selectionEnd' in ae ? ae.selectionEnd : null;
   form.innerHTML = formHTML();
-  if (bind) { const el = form.querySelector(`[data-bind="${CSS.escape(bind)}"]`); if (el) { el.focus({preventScroll: true}); try { if (selS != null) el.setSelectionRange(selS, selE); } catch (e) {} } }
+  if (bind) { const el = form.querySelector(`[${attr}="${CSS.escape(bind)}"]`); if (el) { CB.quiet = true; el.focus({preventScroll: true}); CB.quiet = false; try { if (selS != null) el.setSelectionRange(selS, selE); } catch (e) {} } }
 }
 function render() {
   renderBar(); renderLevels();
@@ -802,6 +1175,36 @@ function render() {
   renderForm(); renderViews();
 }
 function renderAllButBar() { renderLevels(); renderForm(); renderViews(); const pk = $('#bar .pick .dot'); if (pk) pk.className = 'dot ' + statusOf(ui.pid); }
+
+/* ============================================================ tooltips */
+let tipTimer = null, tipFor = null;
+function showTip(el) {
+  const s = el.getAttribute('data-tip'); if (!s) return;
+  const t = $('#tip'); t.textContent = s; t.hidden = false; tipFor = el; el.setAttribute('aria-describedby', 'tip');
+  const r = el.getBoundingClientRect(), tw = t.offsetWidth, th = t.offsetHeight, top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-h')) || 0;
+  let x = r.left + r.width / 2 - tw / 2; x = Math.max(8, Math.min(x, innerWidth - tw - 8));
+  let y = r.top - th - 8; if (y < (el.closest('.head') ? 4 : top + 4)) y = r.bottom + 8;
+  t.style.left = x + 'px'; t.style.top = y + 'px';
+}
+function hideTip() { clearTimeout(tipTimer); const t = $('#tip'); t.hidden = true; if (tipFor) tipFor.removeAttribute('aria-describedby'); tipFor = null; }
+document.addEventListener('pointerover', e => {
+  if (e.pointerType === 'touch') return;
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if (el === tipFor) return;
+  clearTimeout(tipTimer);
+  if (!el) { hideTip(); return; }
+  if (tipFor) hideTip();
+  tipTimer = setTimeout(() => { if (el.isConnected && el.matches(':hover')) showTip(el); }, 380);
+});
+document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el && el.matches(':focus-visible')) showTip(el); else hideTip(); });
+document.addEventListener('focusout', hideTip);
+document.addEventListener('pointerdown', hideTip);
+window.addEventListener('scroll', () => { if (tipFor) hideTip(); comboPlace(); }, true);   // a tip still waiting shows once scrolling stops, if the pointer is still on it
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  hideTip(); comboPlace(); clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (!CFG) return; if (ui.view === 'detail' && Math.abs(paneW() - lastPaneW) > 8) renderViews(); else if (!$('#ovl').hidden) { const b = $('#ovl .ovl-body'); if (b) b.innerHTML = detailSVG(ui.pid, 'screen', fullW()); } }, 160);
+});
 
 /* ============================================================ actions */
 function openPath(key) {
@@ -820,27 +1223,12 @@ function openPath(key) {
 }
 function jump(key) {
   if (!key) return;
+  closeFull();
   ui.sel = key; openPath(key); renderAllButBar();
   const el = document.getElementById('rec-' + safeId(key));
   if (el) el.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 }
-function setField(rk, f, val) {
-  const o = objOf(rk); if (!o) return;
-  o[f] = val;
-  editYes(split(rk).t === 'crit' ? rk : rk + '|' + f);
-}
-function pick(rk, f, v) {
-  const o = objOf(rk), k = split(rk); if (!o) return;
-  if (v === '__new' && f === 'workflow') {
-    const w = {id: uid('wf'), name: 'New workflow', desc: '', status: 'Draft', version: '1', prev: ''};
-    CFG.workflows.push(w); v = w.id; ui.open['workflow:' + w.id] = true;
-  } else if (v === '__new' && f === 'rubric') {
-    const r = {id: uid('rub'), name: 'New rubric', max: '4', status: 'Draft', version: '1', prev: ''};
-    CFG.rubrics.push(r); v = r.id; ui.open['rubric:' + r.id] = true;
-  }
-  setField(rk, f, v);
-  if (k.t === 'pw' && f === 'workflow') ui.open['workflow:' + v] = true;
-}
+function setField(rk, f, val) { const o = objOf(rk); if (o) o[f] = val; }   // a change is not an answer: BiT's Yes and No stay as they were
 function moveStage(id, d) {
   const a = CFG.stages, i = a.findIndex(x => x.id === id); if (i < 0) return;
   let j = i + d; while (j >= 0 && j < a.length && a[j].workflow !== a[i].workflow) j += d;
@@ -868,7 +1256,7 @@ function copyWorkflow(wfId) {
   const nw = Object.assign(clone(w), {id: uid('wf'), name: w.name + ' (copy for ' + programOf(pid).name + ')', status: 'Draft', version: '1', prev: '', desc: 'Copied from ' + w.name + '.'});
   CFG.workflows.push(nw);
   stagesOf(wfId).forEach(s => CFG.stages.push(Object.assign(clone(s), {id: uid('ws'), workflow: nw.id})));
-  CFG.pws.filter(p => p.program === pid && p.workflow === wfId).forEach(p => { p.workflow = nw.id; editYes('pw:' + p.id + '|workflow'); });
+  CFG.pws.filter(p => p.program === pid && p.workflow === wfId).forEach(p => { p.workflow = nw.id; });
   ui.open['workflow:' + nw.id] = true; ui.sel = 'workflow:' + nw.id;
   touch(); renderAllButBar(); toast('Copied. Only ' + programOf(pid).name + ' uses the copy.');
 }
@@ -880,6 +1268,7 @@ function exportOf(pid) {
   const sc = scopeOf(pid), out = {program: pid, phase: SEED.phase, seedVersion: SEED.version, exportedAt: now()};
   SEED.schema.order.forEach(t => { const tb = tabOf(t, sc[E[t].list]); out[E[t].tab] = tb.rows.map(r => Object.fromEntries(tb.headers.map((h, i) => [h, r[i]]))); });
   out['BiT Answers'] = answerRows(sc.keys).map(r => Object.fromEntries(ANS_HEADERS.map((h, i) => [h, r[i]])));
+  out.changedOnThePage = changes(pid);
   out.flowchartMermaid = mermaidOf(pid);
   return out;
 }
@@ -894,7 +1283,7 @@ async function confirm(v) {
   if (v === 'yes') scopeOf(pid).keys.forEach(k => { if (!(ANS[k] || {}).v) ANS[k] = Object.assign({c: ''}, ANS[k] || {}, {v: 'yes', at: now(), program: pid}); });
   const p = Object.assign(payloadFor(pid, 'setup-confirm'), {answer: v, confirmedBy: name, role: ui.cf.role.trim(), note,
     summary: `${programOf(pid).name}: ${resolveText(pid)} ${flowModel(pid).nodes.map(n => `${n.i + 1}. ${n.x.name} (${n.x.type})`).join('; ')}`,
-    open: stillOpen(pid), comments: remarks(pid).map(r => (r.no ? 'No: ' : '') + r.text), export: exportOf(pid)});
+    open: stillOpen(pid), comments: remarks(pid).map(r => (r.no ? 'No: ' : '') + r.text), changes: changes(pid), export: exportOf(pid)});
   st.textContent = 'Saving…'; st.className = 'status';
   buffer(false);
   if (S.sheet !== 'ok') { S.log[pid] = {at: now(), answer: v === 'yes' ? 'Confirmed' : 'Not yet', by: name, role: ui.cf.role, note}; renderAllButBar(); $('#cf-status').textContent = 'Saved in this browser only: the team sheet isn’t connected.'; return; }
@@ -902,7 +1291,7 @@ async function confirm(v) {
   const r = await post(p);
   if (r.ok) {
     S.log[pid] = {at: now(), answer: v === 'yes' ? 'Confirmed' : 'Not yet (BiT said no)', by: name, role: ui.cf.role.trim(), note};
-    delete S.deleted[pid]; ui.cf.note = ''; S.savedAt = now(); setSave('saved'); buffer(!dirty.size);
+    delete S.deleted[pid]; S.newOpts = {}; ui.cf.note = ''; S.savedAt = now(); setSave('saved'); buffer(!dirty.size);
     renderBar(); renderAllButBar(); toast(v === 'yes' ? `${programOf(pid).name} setup confirmed` : 'Recorded: not yet');
     const s3 = $('#cf-status'); if (s3) s3.textContent = v === 'yes' ? 'Confirmed and saved.' : 'Recorded as not yet, and saved.';
   } else { dirty.add(pid); setSave('error', r.error); const s3 = $('#cf-status'); if (s3) { s3.textContent = 'Not saved yet. Try again in a moment.'; s3.className = 'status err'; } }
@@ -917,66 +1306,116 @@ function pickProgram(id) {
   try { history.replaceState(null, '', '#' + id); } catch (e) {}
   render(); window.scrollTo(0, 0);
 }
+function setAll(open) {
+  const sc = scopeOf(ui.pid);
+  ui.open = {['program:' + ui.pid]: true};
+  if (open) ['cohorts', 'pws', 'workflows', 'stages', 'rubrics'].forEach(l => sc[l].forEach(o => { ui.open[{cohorts: 'cohort', pws: 'pw', workflows: 'workflow', stages: 'stage', rubrics: 'rubric'}[l] + ':' + o.id] = true; }));
+  renderAllButBar();
+}
 const ACT = {
   menu() { ui.menu = !ui.menu; renderBar(); },
   'pick-program'(t) { pickProgram(t.dataset.id); },
-  toggle(t) { const k = t.dataset.k; ui.open[k] = !ui.open[k]; ui.sel = k; renderAllButBar(); },
+  toggle(t) { const k = t.dataset.k; ui.open[k] = !ui.open[k]; ui.sel = k; renderAllButBar(); const b = document.querySelector(`#rec-${safeId(k)} .tgl`); if (b) b.focus({preventScroll: true}); },
   jump(t) { jump(t.dataset.k); },
   yn(t) { setAns(t.dataset.k, t.dataset.v); renderAllButBar(); if ((ANS[t.dataset.k] || {}).v === 'no') { const el = document.getElementById('cm-' + safeId(t.dataset.k)); if (el) el.focus(); } },
   cmt(t) { const k = t.dataset.k; ui.cmt = ui.cmt === k ? null : k; renderForm(); const el = document.getElementById('cm-' + safeId(k)); if (el && ui.cmt === k) el.focus(); },
-  pick(t) { pick(t.dataset.k, t.dataset.f, t.dataset.v); touch(); renderAllButBar(); },
+  pick(t) { setField(t.dataset.k, t.dataset.f, t.dataset.v); touch(); renderAllButBar(); },
+  'combo-open'(t) { const el = document.getElementById('f-' + safeId(t.dataset.k)); if (!el) return; if (CB.input === el) { comboClose(true); return; } CB.quiet = true; el.focus(); CB.quiet = false; comboOpen(el, ''); },
   move(t) { moveStage(t.dataset.k, Number(t.dataset.v)); touch(); renderAllButBar(); },
   del(t) { del(t.dataset.k); },
-  'add-cohort'() { const c = {id: uid(ui.pid), program: ui.pid, name: 'New cohort', number: '', year: '', status: '', open: '', deadline: '', start: '', capacity: '', form: ''}; CFG.cohorts.unshift(c); ui.open['cohort:' + c.id] = true; ui.sel = 'cohort:' + c.id; editYes('cohort:' + c.id); touch(); renderAllButBar(); },
-  'add-pw'() { const mine = CFG.pws.filter(p => p.program === ui.pid), c = CFG.cohorts.find(x => x.program === ui.pid && !mine.some(p => p.cohort === x.id)); if (!c) return; const def = mine.find(p => !p.cohort); const pw = {id: uid('pw'), program: ui.pid, cohort: c.id, workflow: def ? def.workflow : '', active: 'Yes', from: '', notes: ''}; CFG.pws.push(pw); ui.open['pw:' + pw.id] = true; ui.sel = 'pw:' + pw.id; editYes('pw:' + pw.id); touch(); renderAllButBar(); },
-  'add-stage'(t) { const s = {id: uid('ws'), workflow: t.dataset.k, name: 'New stage', type: 'Interview', rubric: '', reviewers: '', active: 'Yes', starts: 'After the previous stage'}; CFG.stages.push(s); ui.open['stage:' + s.id] = true; ui.sel = 'stage:' + s.id; editYes('stage:' + s.id); touch(); renderAllButBar(); const el = document.getElementById('f-' + safeId('stage:' + s.id + '|name')); if (el) { el.focus(); el.select(); } },
-  'add-crit'(t) { const c = {id: uid('rc'), rubric: t.dataset.k, name: '', means: '', weight: '1.00'}; CFG.crit.push(c); ui.sel = 'crit:' + c.id; editYes('crit:' + c.id); touch(); renderAllButBar(); const el = document.querySelector(`[data-bind="${CSS.escape('f|crit:' + c.id + '|name')}"]`); if (el) el.focus(); },
+  'open-all'() { setAll(true); },
+  'close-all'() { setAll(false); },
+  'add-cohort'() { const c = {id: uid(ui.pid), program: ui.pid, name: 'New cohort', number: '', year: '', status: '', open: '', deadline: '', start: '', capacity: '', form: ''}; CFG.cohorts.unshift(c); ui.open['cohort:' + c.id] = true; ui.sel = 'cohort:' + c.id; touch(); renderAllButBar(); const el = document.getElementById('f-' + safeId('cohort:' + c.id + '|name')); if (el) { el.focus(); el.select(); } },
+  'add-pw'() { const mine = CFG.pws.filter(p => p.program === ui.pid), c = CFG.cohorts.find(x => x.program === ui.pid && !mine.some(p => p.cohort === x.id)); if (!c) return; const def = mine.find(p => !p.cohort); const pw = {id: uid('pw'), program: ui.pid, cohort: c.id, workflow: def ? def.workflow : '', active: 'Yes', from: '', notes: ''}; CFG.pws.push(pw); ui.open['pw:' + pw.id] = true; ui.sel = 'pw:' + pw.id; touch(); renderAllButBar(); },
+  'add-stage'(t) { const s = {id: uid('ws'), workflow: t.dataset.k, name: 'New stage', type: 'Interview', rubric: '', reviewers: '', active: 'Yes', starts: 'After the previous stage'}; CFG.stages.push(s); ui.open['stage:' + s.id] = true; ui.sel = 'stage:' + s.id; touch(); renderAllButBar(); const el = document.getElementById('f-' + safeId('stage:' + s.id + '|name')); if (el) { el.focus(); el.select(); } },
+  'add-crit'(t) { const c = {id: uid('rc'), rubric: t.dataset.k, name: '', means: '', weight: '1.00'}; CFG.crit.push(c); ui.sel = 'crit:' + c.id; touch(); renderAllButBar(); const el = document.querySelector(`[data-bind="${CSS.escape('f|crit:' + c.id + '|name')}"]`); if (el) el.focus(); },
   'copy-wf'(t) { copyWorkflow(t.dataset.k); },
   view(t) { ui.view = t.dataset.v; saveUi(); renderViews(); },
   tab(t) { ui.tab = t.dataset.v; saveUi(); renderViews(); },
   'sheet-all'(t) { ui.sheetAll = t.dataset.v === '1'; saveUi(); renderViews(); },
   'copy-mmd'() { copyText(mermaidOf(ui.pid), 'Mermaid copied'); },
   'copy-json'() { copyText(JSON.stringify(exportOf(ui.pid), null, 2), 'JSON copied'); },
+  'dg-full'() { openFull(); },
+  'dg-close'() { closeFull(); },
+  'dg-png'() { downloadPNG(); },
+  'dg-svg'() { downloadSVG(); },
   confirm(t) { confirm(t.dataset.v); }
 };
 function bindInput(t, live) {
   const b = t.dataset.bind, i = b.indexOf('|'), type = b.slice(0, i), rest = b.slice(i + 1);
   if (type === 'cf') { ui.cf[rest] = t.value; if (rest === 'note' && ui.arm === 'decline') ui.arm = null; return; }
-  if (type === 'c') { if (!live) return; const a = ANS[rest] || {v: ''}; ANS[rest] = Object.assign({}, a, {c: t.value, at: now(), program: ui.pid}); touch(); renderViews(); return; }
-  if (type === 'f') {
-    const j = rest.lastIndexOf('|'), rk = rest.slice(0, j), f = rest.slice(j + 1);
-    if (live) {
-      setField(rk, f, t.value); touch();
-      const row = t.closest('.fld, .cr');
-      if (row) { row.classList.remove('no'); row.classList.add('ok'); const tg = row.querySelector('.tag'); if (tg && row.classList.contains('fld')) { tg.className = 'tag yes'; tg.textContent = TAG.yes; } const y = row.querySelector('.yn .y'); if (y) { y.classList.add('on'); y.setAttribute('aria-pressed', 'true'); y.textContent = '✓ Yes'; } const n = row.querySelector('.yn .n'); if (n) { n.classList.remove('on'); n.setAttribute('aria-pressed', 'false'); n.textContent = 'No'; } }
-      if (f === 'name') { const h = document.querySelector(`#rec-${safeId(rk)} .exp b`); if (h) h.textContent = (split(rk).t === 'stage' ? (seqOf(objOf(rk))) + '. ' : '') + (t.value || '(no name yet)'); }
-      renderViews(); renderLevels();
-    }
-    // No redraw when a field loses focus: it would swallow the click that moved the focus. The next click redraws.
+  if (type === 'c') { if (!live) return; const a = ANS[rest] || {v: ''}; ANS[rest] = Object.assign({}, a, {c: t.value, at: now(), program: ui.pid}); touch(); if (ui.view === 'sheet') renderViews(); return; }
+  if (type === 'f' && live) {
+    const j = rest.lastIndexOf('|'), rk = rest.slice(0, j), f = rest.slice(j + 1), kt = split(rk).t;
+    setField(rk, f, t.value); touch();
+    const row = t.closest('.fld');
+    if (row && !(ANS[rest] || {}).v) { const tg = row.querySelector('.tag'); const ch = isChanged(rest, t.value), fd = fieldOf(kt, f), n = SEED.notes[rest]; const tag = ch ? 'changed' : n ? n[0] : fd.tag || srcOf(rk); if (tg) { tg.className = 'tag ' + tag; tg.textContent = TAG[tag]; tg.setAttribute('data-tip', ch ? `Changed on this page. The draft said: ${ORIG[rest] ? '“' + ORIG[rest] + '”' : 'nothing'}. Not an answer from BiT: press Yes or No for that.` : TAG_TIP[tag]); } }
+    if (f === 'name') { const h = document.querySelector(`#rec-${safeId(rk)} .ttl b`); if (h) h.textContent = (kt === 'stage' ? seqOf(objOf(rk)) + '. ' : '') + (t.value || '(no name yet)'); }
+    renderViews();
   }
+  // No redraw when a field loses focus: it would swallow the click that moved the focus. The next click redraws.
 }
 
 /* ============================================================ events */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
   if (ui.menu && !e.target.closest('.picker')) { ui.menu = false; renderBar(); }
+  const ci = e.target.closest('[data-combo]'); if (ci && CB.input !== ci) { comboOpen(ci, ''); return; }
+  if (e.target.closest('#ovl') && !e.target.closest('.ovl-in')) { closeFull(); return; }
   if (!t || t.disabled) return;
   const f = ACT[t.dataset.act]; if (f) { e.preventDefault(); f(t, e); }
 });
-document.addEventListener('input', e => { const t = e.target.closest('[data-bind]'); if (t) bindInput(t, true); });
+document.addEventListener('input', e => {
+  const c = e.target.closest('[data-combo]'); if (c) { comboOpen(c, c.value); return; }
+  const t = e.target.closest('[data-bind]'); if (t) bindInput(t, true);
+});
 document.addEventListener('change', e => { const t = e.target.closest('[data-bind]'); if (t) bindInput(t, false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.menu) { ui.menu = false; renderBar(); const p = $('#bar .pick'); if (p) p.focus(); } });
-document.addEventListener('dragstart', e => { const r = e.target.closest && e.target.closest('[data-drag]'); if (!r) return; ui.dragId = r.dataset.drag; try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ui.dragId); } catch (x) {} });
+document.addEventListener('focusin', e => { const c = e.target.closest && e.target.closest('[data-combo]'); if (c && !CB.quiet && CB.input !== c) { comboOpen(c, ''); c.select(); } });
+document.addEventListener('focusout', e => {
+  const c = e.target.closest && e.target.closest('[data-combo]'); if (!c || CB.input !== c) return;
+  // leaving the box: text that matches an option exactly is taken as that option; anything else goes back to what was there
+  const k = CB.k, q = c.value.trim(), {t, f, o} = comboField(k), cur = f && o ? shown(t, f, o[f.key] == null ? '' : String(o[f.key])) : '';
+  const hit = q && q !== cur ? CB.items.find(i => !i.add && i.label.toLowerCase() === q.toLowerCase()) : null;
+  comboClose(!hit);
+  if (hit) { c.value = hit.label; if (String(o[f.key] == null ? '' : o[f.key]) !== hit.v) { o[f.key] = hit.v; touch(); afterPointer(renderAllButBar); } }
+  else if (q && q !== cur) toast(`“${q}” wasn’t kept. Pick it from the list, or choose “Add”.`);
+});
+let ptrDown = false;
+document.addEventListener('pointerdown', () => { ptrDown = true; }, true);
+document.addEventListener('pointerup', () => { ptrDown = false; }, true);
+document.addEventListener('pointercancel', () => { ptrDown = false; }, true);
+// redraw only after the click that moved the focus has landed, so the redraw can't swallow it
+function afterPointer(fn) { if (ptrDown) document.addEventListener('pointerup', () => setTimeout(fn, 0), {once: true, capture: true}); else setTimeout(fn, 0); }
+$('#cb-list').addEventListener('mousedown', e => e.preventDefault());
+$('#cb-list').addEventListener('click', e => { const o = e.target.closest('[data-i]'); if (o) comboChoose(+o.dataset.i, false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { hideTip(); if (!$('#ovl').hidden) { closeFull(); return; } if (ui.menu) { ui.menu = false; renderBar(); const p = $('#bar .pick'); if (p) p.focus(); return; } }
+  const c = e.target.closest && e.target.closest('[data-combo]');
+  if (c) {
+    if (CB.input !== c && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { comboOpen(c, ''); e.preventDefault(); return; }
+    if (CB.input !== c) return;
+    if (e.key === 'ArrowDown') { CB.act = Math.min(CB.items.length - 1, CB.act + 1); comboDraw(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { CB.act = Math.max(0, CB.act - 1); comboDraw(); e.preventDefault(); }
+    else if (e.key === 'Enter') { if (CB.act >= 0) comboChoose(CB.act, true); e.preventDefault(); }
+    else if (e.key === 'Escape') { comboClose(true); e.preventDefault(); }
+    return;
+  }
+  const rb = e.target.closest && e.target.closest('[role="button"]');
+  if (rb && rb.tagName !== 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); rb.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
+  if (!$('#ovl').hidden && e.key === 'Tab') { const f = [...$('#ovl').querySelectorAll('button,[tabindex="0"]')]; if (f.length) { const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { f[f.length - 1].focus(); e.preventDefault(); } else if (!e.shiftKey && i === f.length - 1) { f[0].focus(); e.preventDefault(); } } }
+});
+document.addEventListener('dragstart', e => { const r = e.target.closest && e.target.closest('[data-drag]'); if (!r) return; ui.dragId = r.dataset.drag; hideTip(); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ui.dragId); } catch (x) {} });
 document.addEventListener('dragover', e => { const r = e.target.closest && e.target.closest('[data-drag]'); if (!r || !ui.dragId) return; e.preventDefault(); document.querySelectorAll('.rec.over').forEach(x => x !== r && x.classList.remove('over')); r.classList.add('over'); });
 document.addEventListener('dragleave', e => { const r = e.target.closest && e.target.closest('[data-drag]'); if (r && !r.contains(e.relatedTarget)) r.classList.remove('over'); });
 document.addEventListener('drop', e => { const r = e.target.closest && e.target.closest('[data-drag]'); if (!r || !ui.dragId) return; e.preventDefault(); moveStageTo(ui.dragId, r.dataset.drag); ui.dragId = null; touch(); renderAllButBar(); });
 document.addEventListener('dragend', () => { ui.dragId = null; document.querySelectorAll('.rec.over').forEach(x => x.classList.remove('over')); });
 window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (CFG && id && id !== ui.pid && programOf(id)) pickProgram(id); });
 window.addEventListener('beforeunload', e => { if (dirty.size && S.sheet === 'ok') { flush(); e.preventDefault(); e.returnValue = ''; } });
+if ('ResizeObserver' in window) new ResizeObserver(() => { const h = $('#head'); if (!h.hidden) document.documentElement.style.setProperty('--head-h', h.offsetHeight + 'px'); }).observe($('#head'));
 
 /* ============================================================ boot */
 function gate(msg) {
-  $('#bar').hidden = true; $('#levels').hidden = true;
+  $('#head').hidden = true;
   $('#app').innerHTML = `<form class="gate" id="gate"><p style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--sh-accent-ink);font-weight:650">Build in Tulsa · Program setup</p><h1>Enter the passcode</h1>
     <p style="font-size:13px;color:var(--sh-ink-3)">The same passcode as the check-in form. Ask Chris or Gabe for it.</p>
     <label class="f" for="passcode"><span>Passcode</span><input type="password" id="passcode" autocomplete="current-password" required></label>
@@ -991,22 +1430,27 @@ async function boot(code) {
   if (!r || r.status === 401 || !r.ok || !j || !j.seed) { SS.del(CODE_KEY); gate(!r ? 'The page could not load. Check your connection.' : r.status === 401 ? 'That passcode did not work.' : 'The page could not load its data. Try again in a minute.'); return; }
   S.code = code; SS.set(CODE_KEY, code);
   SEED = j.seed; E = SEED.schema.entities; S.sheet = j.sheet || ''; S.log = j.log || {};
+  buildOrig();
   const tabs = j.tabs || {}, haveSheet = S.sheet === 'ok' && tabs.Program && tabs.Program.rows.length;
-  LOOK = {};
-  Object.keys(SEED.lookups).forEach(n => { LOOK[n] = tabs[n] && tabs[n].rows.length ? {headers: tabs[n].headers, rows: tabs[n].rows} : clone(SEED.lookups[n]); });
+  LOOK = {}; S.lookMissing = {};
+  Object.keys(SEED.lookups).forEach(n => {
+    if (tabs[n] && tabs[n].rows.length) LOOK[n] = {headers: tabs[n].headers, rows: tabs[n].rows};
+    else { LOOK[n] = clone(SEED.lookups[n]); if (haveSheet) S.lookMissing[n] = true; }
+  });
   CFG = haveSheet ? fromTabs(tabs) : clone(SEED.records);
   ANS = haveSheet ? answersFrom(tabs['BiT Answers']) : {};
   const buf = LS.get(BUF_KEY);
   if (buf && buf.cfg && !buf.synced) {          // edits this browser made that never reached the sheet win
-    CFG = buf.cfg; ANS = buf.ans || {}; S.deleted = buf.deleted || {}; (buf.dirty || []).forEach(p => dirty.add(p));
-  } else if (buf && buf.cfg && S.sheet !== 'ok') { CFG = buf.cfg; ANS = buf.ans || {}; }
+    CFG = buf.cfg; ANS = buf.ans || {}; S.deleted = buf.deleted || {}; S.newOpts = buf.newOpts || {}; (buf.dirty || []).forEach(p => dirty.add(p));
+    Object.keys(S.newOpts).forEach(n => (S.newOpts[n] || []).forEach(row => { if (LOOK[n] && !LOOK[n].rows.some(x => x[0] === row[0])) LOOK[n].rows.push(row); }));
+  } else if (buf && buf.cfg && S.sheet !== 'ok') { CFG = buf.cfg; ANS = buf.ans || {}; if (buf.look) LOOK = buf.look; }
   const want = decodeURIComponent(location.hash.slice(1));
   pickProgram(programOf(want) ? want : programOf(ui.pid) ? ui.pid : SEED.showcase);
   if (S.sheet === 'ok' && !haveSheet) {           // first visit: write every program's drafts into the empty tabs once
     setSave('busy');
     const s = await post(seedPayload());
     if (s.ok) { S.savedAt = now(); setSave('saved'); toast('The setup tabs were added to the team sheet'); } else setSave('error', s.error);
-  }
+  } else if (Object.keys(S.lookMissing).some(n => S.lookMissing[n])) dirty.add(ui.pid);   // new option lists: write them once
   if (dirty.size) { setSave('pending'); saveTimer = setTimeout(flush, 600); } else if (S.state === 'idle') renderSave();
 }
 boot(SS.get(CODE_KEY) || '');

@@ -30,23 +30,26 @@
      {
       "key": "type",
       "label": "Program Type",
-      "type": "text",
+      "type": "pick",
       "help": "",
-      "col": "Program Type"
+      "col": "Program Type",
+      "lookup": "Program Type"
      },
      {
       "key": "cadence",
       "label": "Cadence",
-      "type": "text",
+      "type": "pick",
       "help": "How often a new cohort starts.",
-      "col": "Cadence"
+      "col": "Cadence",
+      "lookup": "Cadence"
      },
      {
       "key": "status",
       "label": "Status",
-      "type": "text",
+      "type": "pick",
       "help": "",
-      "col": "Status"
+      "col": "Status",
+      "lookup": "Program Status"
      }
     ]
    },
@@ -73,21 +76,24 @@
       "label": "Cohort Number",
       "type": "text",
       "help": "",
-      "col": "Cohort Number"
+      "col": "Cohort Number",
+      "num": true
      },
      {
       "key": "year",
       "label": "Year",
       "type": "text",
       "help": "",
-      "col": "Year"
+      "col": "Year",
+      "num": true
      },
      {
       "key": "status",
       "label": "Status",
-      "type": "text",
+      "type": "pick",
       "help": "",
-      "col": "Status"
+      "col": "Status",
+      "lookup": "Cohort Status"
      },
      {
       "key": "open",
@@ -115,7 +121,8 @@
       "label": "Capacity",
       "type": "text",
       "help": "How many people the cohort takes.",
-      "col": "Capacity"
+      "col": "Capacity",
+      "num": true
      },
      {
       "key": "form",
@@ -221,7 +228,8 @@
       "label": "Version",
       "type": "text",
       "help": "Adding, removing or reordering stages makes a new version.",
-      "col": "Version"
+      "col": "Version",
+      "num": true
      },
      {
       "key": "prev",
@@ -293,7 +301,8 @@
       "type": "text",
       "help": "A target, not a cap.",
       "tag": "pend",
-      "col": "Reviewers per Application"
+      "col": "Reviewers per Application",
+      "num": true
      },
      {
       "key": "active",
@@ -340,21 +349,24 @@
       "label": "Score Scale Maximum",
       "type": "text",
       "help": "Each criterion is scored from 1 to this.",
-      "col": "Score Scale Maximum"
+      "col": "Score Scale Maximum",
+      "num": true
      },
      {
       "key": "status",
       "label": "Status",
-      "type": "text",
+      "type": "pick",
       "help": "",
-      "col": "Status"
+      "col": "Status",
+      "lookup": "Rubric Status"
      },
      {
       "key": "version",
       "label": "Version",
       "type": "text",
       "help": "",
-      "col": "Version"
+      "col": "Version",
+      "num": true
      },
      {
       "key": "prev",
@@ -416,6 +428,136 @@
   }
  },
  "lookups": {
+  "Program Type": {
+   "headers": [
+    "Value",
+    "Status",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Accelerator",
+     "Active",
+     "From the check-in drafts"
+    ],
+    [
+     "Award",
+     "Active",
+     "From the check-in drafts"
+    ],
+    [
+     "Market",
+     "Active",
+     "From the check-in drafts"
+    ],
+    [
+     "Pitch program",
+     "Active",
+     "From the check-in drafts"
+    ],
+    [
+     "Post-accelerator",
+     "Active",
+     "From the check-in drafts"
+    ],
+    [
+     "Pre-accelerator",
+     "Active",
+     "From the check-in drafts"
+    ],
+    [
+     "Scholarship",
+     "Active",
+     "From the check-in drafts"
+    ],
+    [
+     "Service",
+     "Active",
+     "From the check-in drafts"
+    ],
+    [
+     "Youth camp",
+     "Active",
+     "From the check-in drafts"
+    ]
+   ]
+  },
+  "Cadence": {
+   "headers": [
+    "Value",
+    "Status",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Annual",
+     "Active",
+     ""
+    ],
+    [
+     "Monthly",
+     "Active",
+     ""
+    ],
+    [
+     "Rolling",
+     "Active",
+     "Applications any time"
+    ]
+   ]
+  },
+  "Program Status": {
+   "headers": [
+    "Value",
+    "Status",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Active",
+     "Active",
+     "From the handbook"
+    ]
+   ]
+  },
+  "Cohort Status": {
+   "headers": [
+    "Value",
+    "Status",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Applications Open",
+     "Active",
+     "From the handbook"
+    ]
+   ]
+  },
+  "Rubric Status": {
+   "headers": [
+    "Value",
+    "Status",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Draft",
+     "Active",
+     "Being set up"
+    ],
+    [
+     "Active",
+     "Active",
+     "In use"
+    ],
+    [
+     "Retired",
+     "Active",
+     "Kept for history"
+    ]
+   ]
+  },
   "Stage Type": {
    "headers": [
     "Value",
@@ -465,20 +607,28 @@
   "Workflow Status": {
    "headers": [
     "Value",
-    "Meaning"
+    "Meaning",
+    "Status",
+    "Note"
    ],
    "rows": [
     [
      "Draft",
-     "Being set up"
+     "Being set up",
+     "Active",
+     ""
     ],
     [
      "Active",
-     "In use"
+     "In use",
+     "Active",
+     ""
     ],
     [
      "Retired",
-     "Kept for history"
+     "Kept for history",
+     "Active",
+     ""
     ]
    ]
   },
@@ -584,42 +734,42 @@
     "id": "build-up",
     "name": "BUILD UP",
     "type": "Pre-accelerator",
-    "cadence": "once a year",
+    "cadence": "Annual",
     "status": ""
    },
    {
     "id": "ffpn",
     "name": "Female Founders Pitch Night",
     "type": "Pitch program",
-    "cadence": "once a year (it has run up to three times a year before)",
+    "cadence": "Annual",
     "status": ""
    },
    {
     "id": "ppn",
     "name": "Product Pitch Night",
     "type": "Pitch program",
-    "cadence": "once a year",
+    "cadence": "Annual",
     "status": ""
    },
    {
     "id": "award-1921",
     "name": "1921 Award",
     "type": "Award",
-    "cadence": "once a year",
+    "cadence": "Annual",
     "status": ""
    },
    {
     "id": "first-friday",
     "name": "First Friday Founders Market",
     "type": "Market",
-    "cadence": "monthly, on a rolling basis (five dates are published for 2026)",
+    "cadence": "Monthly",
     "status": ""
    },
    {
     "id": "future-ceo",
     "name": "Future CEO Camp",
     "type": "Youth camp",
-    "cadence": "once a year, in July",
+    "cadence": "Annual",
     "status": ""
    },
    {
@@ -640,14 +790,14 @@
     "id": "afrotech",
     "name": "AfroTech Scholarship",
     "type": "Scholarship",
-    "cadence": "once a year",
+    "cadence": "Annual",
     "status": ""
    },
    {
     "id": "business-coaching",
     "name": "Business Coaching",
     "type": "Service",
-    "cadence": "any time (rolling)",
+    "cadence": "Rolling",
     "status": ""
    },
    {
@@ -665,7 +815,7 @@
     "name": "W.E. Build C5 (2027)",
     "number": "5",
     "year": "2027",
-    "status": "Applications open from Jan 12",
+    "status": "Applications Open",
     "open": "Jan 12, 2027",
     "deadline": "Mar 26, 2027",
     "start": "August 2027",
@@ -1611,6 +1761,22 @@
   "crit:rc-webs-09|name": [
    "tbc",
    "Not scored in C4. Whether to score it is open (#35)."
+  ],
+  "program:ffpn|cadence": [
+   "tbc",
+   "The check-in draft says: once a year (it has run up to three times a year before)."
+  ],
+  "program:first-friday|cadence": [
+   "tbc",
+   "The check-in draft says: monthly, on a rolling basis (five dates are published for 2026)."
+  ],
+  "program:future-ceo|cadence": [
+   "tbc",
+   "The check-in draft says: once a year, in July."
+  ],
+  "program:business-coaching|cadence": [
+   "tbc",
+   "The check-in draft says: any time (rolling)."
   ],
   "stage:ws-knock-out-interview-committee-build-up-1|type": [
    "tbc",

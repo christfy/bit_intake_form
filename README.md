@@ -37,11 +37,14 @@ It follows Gabe's Workflow Intake Form: the form on the left, the picture BiT se
 
 A second page at `/setup`, next to the check-in at `/`, so the two can be compared. It follows Gabe's Nov 30 feedback: the form uses the data model's own names and nesting, in setup order, and saves one tab per model object.
 
-- **One nested form, in setup order:** Program › Cohort › Program Workflow (which workflow each cohort uses, with a line saying which one the newest cohort ends up on) › Workflow › Workflow Stage › Rubric › Rubric Criterion. Labels are the model's field names (Stage Name, Sequence, Stage Type, Reviewers per Application, Score Scale Maximum, What Each Score Means…), with one line of plain help under each. Stop at any level: every change autosaves.
-- **Yes, No and Comment on every record, every field and every criterion.** No turns it red and asks what isn't right. Editing a value counts as a Yes. The strip under the bar counts Yes answers per level.
+- **One nested form, in setup order:** Program › Cohort › Program Workflow (which workflow each cohort uses, with a line saying which one the newest cohort ends up on) › Workflow › Workflow Stage › Rubric › Rubric Criterion. Each level sits inside the one above it on a blue rail. Every record has a round open/close button and, when closed, a **Show 9 fields · 4 stages** bar; **Open every level** and **Close every level** sit at the top. Labels are the model's field names (Stage Name, Sequence, Stage Type, Reviewers per Application, Score Scale Maximum, What Each Score Means…), with one line of plain help under each. Stop at any level: every change autosaves.
+- **Yes, No and Comment on every record, every field and every criterion.** No turns it red and asks what isn't right. Editing a value is **not** an answer: the field gets a **Changed** tag (hover it to see what the draft said), and the final panel lists every change. The strip under the bar counts Yes answers per level.
+- **Help on everything:** every button, tag, level and flowchart box has a tooltip (on hover, or on keyboard focus).
+- **Sticky header:** the program picker, save state and the seven levels stay at the top while scrolling, on phones too.
+- **Search dropdowns** on every field with a known set of values (Program Type, Cadence, Status, Stage Type, Cohort, Workflow, Rubric): type to filter, arrow keys and Enter to pick, and **Add “…” as a new option** when it isn't there (or **Create a new workflow / rubric**). Yes/No fields stay as buttons; number fields bring up the number keyboard on phones.
 - **Shared, not copied.** Workflows and rubrics are a library. W.E. Build and ARCH use the same "Accelerator · 4-stage" workflow, and its two interview stages share one rubric. Editing a shared workflow warns who else uses it and offers **Make a copy for this program**. Pick an existing workflow or rubric, or make a new one.
 - **Stages:** drag to reorder (or use the arrows); Sequence, the flowchart and the sheet follow. Add or remove stages and criteria.
-- **Same data, three views:** the form, a **Flowchart** (click a box to open it in the form; **Copy as Mermaid**), and **Sheet**, which shows each tab exactly as it is written, for this program or all programs.
+- **Same data, other views:** the form, a **Detailed flowchart** (the default: three lanes for Application Status, review and where an application can go, a Decision after every stage with Decline, Hold and Waitlist, stages that run alongside each other side by side, colored by BiT's answers; click a stage to open it in the form; **Full screen**, **Download PNG**, **Download SVG**), the original **Flowchart** (**Copy as Mermaid**), and **Sheet**, which shows each tab exactly as it is written, for this program or all programs.
 - **The final answer:** at the bottom, a Yes or No on the whole setup with a name, role and comment. Yes turns everything nobody answered into a Yes; Nos stay. It's logged in **Setup Log**.
 - **All programs in one sheet, W.E. Build first.** W.E. Build opens by default and is filled in from the Intake & Review Handbook (Nov 19). The other 11 programs are listed under "Drafts from the check-in", converted from the check-in drafts; programs with the same stages and rubrics share one workflow (12 programs, 6 workflows in use). The first visit writes them all into the sheet.
 - Scope for now: Intake & Review only. Participation, Post-participation and Tracking stay on the check-in page until their models exist.
@@ -58,13 +61,22 @@ A second page at `/setup`, next to the check-in at `/`, so the two can be compar
 | Workflow Stage | Workflow Stage ID, Workflow, Stage Name, Sequence, Stage Type, Rubric, Reviewers per Application, Active, Starts (proposed field) |
 | Rubric | Rubric ID, Rubric Name, Score Scale Maximum, Status, Version, Previous Version, Criteria Count |
 | Rubric Criterion | Criterion ID, Rubric, Criterion Name, What Each Score Means, Order, Weight |
-| Stage Type, Workflow Status, Application Status, Stage Decision | The shared lists. Add a row here to add an option on the page. Written once, then left to the team. |
+| Program Type, Cadence, Program Status, Cohort Status, Workflow Status, Rubric Status, Stage Type | The option lists behind the search dropdowns: Value, Status (In use for Stage Type), Note. See below. |
+| Application Status, Stage Decision | Reference lists for the flowchart. Not picked on the page yet. |
 | BiT Answers | Answer ID, Program, Record Type, Record Key, Record, Field, BiT Said, Comment, Answered At |
-| Setup Log | One row per final Yes or No, never overwritten, with the full JSON |
+| Setup Log | One row per final Yes or No, never overwritten: who, still open, BiT's Nos and comments, what was changed on the page, and the full JSON |
 
 Lookups (Program, Workflow, Rubric…) hold the other record's ID. A save writes only the rows that program's setup reaches; rows it removed are removed, and other programs' rows are never touched. Cells are plain text, so dates and IDs stay exactly as typed.
 
-To turn it on: deploy the new `Code.gs` as a new version (the same one the check-in uses). No new Vercel settings.
+**Managing the option lists.** Each list is a tab in the team sheet, written once from the drafts and then left to the team.
+
+- An option added from a search dropdown is appended as a new row with Status **Proposed** and the note "Added on the setup page, <date>". It's usable right away and shows "proposed" in the dropdown.
+- In the sheet, set Status to **Active** once it's agreed, or **Retired** to hide it from the dropdowns (records that already use it keep it). Fix spelling there too. Add a row to add an option.
+- The page only ever adds rows to these tabs; it never changes or removes a row the team edited.
+- Records store the option's text. Renaming an option in the list doesn't rename it on records that already use it: change those on the page.
+- Gabe and Chris own the lists. When the model moves to Salesforce, they become its picklists.
+
+To turn it on: deploy the new `Code.gs` as a new version (the same one the check-in uses). No new Vercel settings. If a Setup Log tab already exists, the new "Changed on the page" column is added on the next final answer.
 
 ## Deploy (about 15 minutes)
 
