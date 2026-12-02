@@ -5,6 +5,7 @@ const {codeOk, sheet, readBody} = require('./_lib');
 const KINDS = new Set(['autosave', 'confirmed', 'declined', 'progress', 'triage']);
 const PHASES = new Set(['intake', 'participation', 'post', 'tracking']);
 const IDS = new Set(data.programs.map(p => p.id));
+const ADDED = /^new-[a-z0-9]{6,24}$/;   // a program added on the check-in page; it isn't in the drafts
 const MAX = 200 * 1024;
 
 module.exports = async (req, res) => {
@@ -14,7 +15,7 @@ module.exports = async (req, res) => {
   const p = readBody(req);
   if (!p || typeof p !== 'object') { res.status(400).json({error: 'bad_json'}); return; }
   if (!KINDS.has(p.kind)) { res.status(400).json({error: 'bad_kind'}); return; }
-  if (p.kind !== 'triage' && !IDS.has(p.programId)) { res.status(400).json({error: 'unknown_program'}); return; }
+  if (p.kind !== 'triage' && !IDS.has(p.programId) && !ADDED.test(String(p.programId || ''))) { res.status(400).json({error: 'unknown_program'}); return; }
   if (p.kind !== 'triage') { p.phase = p.phase || 'intake'; if (!PHASES.has(p.phase)) { res.status(400).json({error: 'unknown_phase'}); return; } }
   if ((p.kind === 'confirmed' || p.kind === 'declined') && !String(p.confirmedBy || '').trim()) { res.status(400).json({error: 'missing_name'}); return; }
   if (JSON.stringify(p).length > MAX) { res.status(413).json({error: 'too_large'}); return; }

@@ -81,6 +81,11 @@ a{color:var(--sh-accent-ink)}
 .opt-p b{display:block;font-size:14px}
 .opt-p small{display:block;font-size:12px;color:var(--sh-ink-3)}
 .opt-p em{font-style:normal;font-size:11.5px;color:var(--sh-ink-3);white-space:nowrap}
+.opt-p.addp{border-top:1px dashed var(--sh-rule-2);border-radius:0 0 8px 8px;margin-top:4px;color:var(--sh-accent-ink)}
+.opt-p .plus{width:12px;text-align:center;font-weight:800;font-size:15px;line-height:1;color:var(--sh-accent)}
+.newp{display:flex;flex-direction:column;gap:10px;margin-top:4px;padding:12px 14px;border:1px dashed var(--sh-accent);border-radius:12px;background:var(--sh-sheet)}
+.newp > p{font-size:13.5px;max-width:none}
+.newp .np-row{display:flex;justify-content:flex-end}
 .sep{height:1px;background:var(--sh-rule);margin:6px 4px}
 .nav2{display:inline-flex;gap:4px}
 .ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--sh-rule-2);background:var(--sh-sheet)}
@@ -496,6 +501,57 @@ const wkey = (pid, phase) => !phase || phase === 'intake' ? pid : pid + ':' + ph
 const splitKey = key => { const i = String(key).indexOf(':'); return i < 0 ? {pid: key, phase: 'intake'} : {pid: key.slice(0, i), phase: key.slice(i + 1)}; };
 const keyValid = key => { const k = splitKey(key); return !!(DATA && draftOf(k.pid) && PHASES[k.phase]); };
 const allKeys = () => DATA.programs.flatMap(d => PHASE_IDS.map(ph => wkey(d.id, ph)));
+/* Programs added on this page. They aren't in our drafts, so each starts blank. This browser keeps a list of them, and every
+   save carries the program's name, kind and line, so other browsers find them in the team sheet (or shared storage).
+   Removing one marks its Intake & Review save as removed, which hides it everywhere. */
+const ADDED_RE = /^new-[a-z0-9]{6,24}$/;
+const isAddedId = id => ADDED_RE.test(String(id || ''));
+const shown = () => DATA.programs.filter(d => !d.removed);
+const visible = id => { const d = draftOf(id); return !!d && !d.removed; };
+const PROG_FIELDS = ['name', 'kind', 'short'];
+function blankDraft(id, o) {
+  const bl = keys => Object.fromEntries(keys.map(k => [k, {v: '', conf: 'unknown', src: []}]));
+  const phases = {};
+  PHASE_IDS.filter(ph => PSPEC[ph]).forEach(ph => { phases[ph] = {basics: bl(Object.keys(PSPEC[ph].basics)), items: Object.fromEntries(Object.keys(PSPEC[ph].lists).map(k => [k, []])), questions: []}; });
+  return {id, name: o.name || 'New program', kind: o.kind || '', short: o.short || '', group: 'added', added: true, removed: !!o.removed,
+    basics: bl(Object.keys(BASICS)), checks: [], steps: [], after: [], today: [], todaySrc: [], questions: [], pattern: '', phases};
+}
+const addedList = () => LS.get(KEY + 'added') || {};
+function registerAdded(id, o) {
+  if (!isAddedId(id)) return null;
+  let d = draftOf(id);
+  if (!d) { d = blankDraft(id, o || {}); DATA.programs.push(d); }
+  else if (o && o.removed) d.removed = true;
+  return d;
+}
+function rememberAdded(d) { const all = addedList(); all[d.id] = {name: d.name, kind: d.kind, short: d.short, removed: !!d.removed, at: (all[d.id] || {}).at || now()}; LS.set(KEY + 'added', all); }
+// what this browser remembers, plus what saved work shows: the team sheet's latest rows, or shared storage
+function noteAdded(key, profile) {
+  const k = splitKey(key); if (!isAddedId(k.pid) || !profile) return false;
+  const had = draftOf(k.pid), d = registerAdded(k.pid, {name: profile.name, kind: profile.kind, short: profile.short});
+  if (d && k.phase === 'intake' && profile.removed && !d.removed) { d.removed = true; return true; }
+  return !had;
+}
+function restoreAdded(latest) {
+  Object.entries(addedList()).forEach(([id, o]) => registerAdded(id, o));
+  Object.entries(latest || {}).forEach(([key, v]) => noteAdded(key, v && v.profile));
+}
+// the newest Intake & Review save holds the program's name; every phase shows the same one
+function syncAdded() {
+  DATA.programs.filter(d => d.added).forEach(d => {
+    const w = WORK[d.id];
+    if (w) { PROG_FIELDS.forEach(f => { if (typeof w.p[f] === 'string') d[f] = w.p[f]; }); if (w.p.removed) d.removed = true; }
+    PHASE_IDS.forEach(ph => { const x = WORK[wkey(d.id, ph)]; if (x) PROG_FIELDS.forEach(f => { x.p[f] = d[f]; }); });
+    rememberAdded(d);
+  });
+}
+function setProg(pid, f, val) {
+  const d = draftOf(pid); if (!d || !d.added || !PROG_FIELDS.includes(f)) return;
+  d[f] = val; rememberAdded(d);
+  const ik = wkey(pid, 'intake');
+  PHASE_IDS.forEach(ph => { const k = wkey(pid, ph), x = WORK[k]; if (!x) return; x.p[f] = val; if (k !== ik && x.meta.status !== 'draft') markDirty(k); });
+  markDirty(ik);
+}
 function phaseDraft(pid, phase) {
   const d = draftOf(pid);
   if (!phase || phase === 'intake') return clone(d);
@@ -762,12 +818,15 @@ const toolButtons = () => `<button type="button" class="tg" data-act="guide" ari
     <a class="tg gd" href="${guideUrl()}" target="_blank" rel="noopener" data-tip="How the check-in works, with pictures. Opens in a new tab.">Guide <span aria-hidden="true">↗</span></a>`;
 function renderBar() {
   if (!DATA) return;
-  const progs = DATA.programs, ph = ui.phase, conf = progs.filter(p => statusOf(wkey(p.id, ph)) === 'confirmed').length;
+  const progs = shown(), ph = ui.phase, conf = progs.filter(p => statusOf(wkey(p.id, ph)) === 'confirmed').length;
   const isP = ui.pid === PORTFOLIO, curP = isP ? null : draftOf(ui.pid);
   const label = isP ? 'Other forms and programs' : (curP ? curP.name : 'Pick a program');
   const st = isP ? 'portfolio' : statusOf(curKey());
   const word = s => s === 'confirmed' ? 'Confirmed' : s === 'declined' ? 'Not yet' : s === 'progress' ? 'In progress' : 'Draft';
-  const list = progs.map(p => { const s = statusOf(wkey(p.id, ph)); return `<button type="button" role="option" class="opt-p" data-act="pick" data-id="${esc(p.id)}" aria-selected="${ui.pid === p.id}"><span class="dot ${s}"></span><span><b>${esc(p.name)}</b><small>${esc(p.kind)}${p.template ? ' · template' : ''}</small></span><em>${word(s)}<span class="pds" aria-label="All four phases">${PHASE_IDS.map(x => `<i class="${statusOf(wkey(p.id, x))}" title="${esc(PHASES[x].label)}: ${word(statusOf(wkey(p.id, x)))}"></i>`).join('')}</span></em></button>`; }).join('');
+  const row = p => { const s = statusOf(wkey(p.id, ph)); return `<button type="button" role="option" class="opt-p" data-act="pick" data-id="${esc(p.id)}" aria-selected="${ui.pid === p.id}"><span class="dot ${s}"></span><span><b>${esc(p.name)}</b><small>${esc(p.kind || (p.added ? 'Kind not set yet' : ''))}${p.template ? ' · template' : ''}</small></span><em>${word(s)}<span class="pds" aria-label="All four phases">${PHASE_IDS.map(x => `<i class="${statusOf(wkey(p.id, x))}" title="${esc(PHASES[x].label)}: ${word(statusOf(wkey(p.id, x)))}"></i>`).join('')}</span></em></button>`; };
+  const mine = progs.filter(p => p.added);
+  const list = progs.filter(p => !p.added).map(row).join('') + (mine.length ? `<div class="ph">Added on this page</div>${mine.map(row).join('')}` : '') +
+    `<button type="button" role="option" class="opt-p addp" data-act="add-prog" aria-selected="false"><span class="plus" aria-hidden="true">+</span><span><b>New program</b><small>Start one from scratch</small></span><em></em></button>`;
   const answered = Object.values(TRI.signups).filter(Boolean).length + Object.values(TRI.dormant).filter(Boolean).length;
   $('#bar').innerHTML = `
     ${hosted() ? `<a class="brand" href="/" aria-label="Home: pick a version" data-tip="Home: pick the check-in form or program setup."><svg viewBox="0 0 30 18" aria-hidden="true"><path d="M1 1h8l6 8-6 8H1l6-8z" fill="var(--sh-accent)" opacity=".45"/><path d="M8 1h8l6 8-6 8H8l6-8z" fill="var(--sh-accent)" opacity=".7"/><path d="M15 1h8l6 8-6 8h-8l6-8z" fill="var(--sh-accent)"/></svg><div><b>Program check-in</b><span>Build in Tulsa</span></div></a>` : `<div class="brand"><svg viewBox="0 0 30 18" aria-hidden="true"><path d="M1 1h8l6 8-6 8H1l6-8z" fill="var(--sh-accent)" opacity=".45"/><path d="M8 1h8l6 8-6 8H8l6-8z" fill="var(--sh-accent)" opacity=".7"/><path d="M15 1h8l6 8-6 8h-8l6-8z" fill="var(--sh-accent)"/></svg><div><b>Program check-in</b><span>Build in Tulsa</span></div></div>`}
@@ -867,8 +926,14 @@ function formHead(w) {
   const p = w.p, d = draftOf(p.id), m = w.meta;
   const pill = m.status === 'confirmed' ? ` <span class="pill ok">Confirmed ${esc(fmtDate(m.at))}</span>` : m.status === 'declined' ? ` <span class="pill ns">Not yet · ${esc(m.confirmedBy || '')}</span>`
     : m.status === 'progress' ? ` <span class="pill prog">${m.wasConfirmed ? 'Changed since confirmed' : 'In progress'}</span>` : '';
-  return `<div class="fhead"><p class="k">${esc(p.kind)} · ${esc(PHASES[p.phase || 'intake'].label)}${d.template ? ' <span class="pill tpl">Template</span>' : ''}${pill}<span id="who-edit" class="who"></span></p>
-    <h1>${esc(p.name)}</h1><p>${esc(p.short)}${p.note && !isPhase(p) ? ' ' + esc(p.note) : ''}</p>
+  const about = d.added ? `<div class="newp">
+      <p><span class="tag chg">Added on this page</span> It isn’t in our drafts, so everything starts blank. Fill it in with BiT like the others. Its name and kind are the same in all four phases.</p>
+      <div class="g2"><label class="f" for="np-name"><span class="lbl">Program name</span><input type="text" id="np-name" data-bind="prog:name" value="${esc(p.name)}" autocomplete="off"></label>
+      <label class="f" for="np-kind"><span class="lbl">Kind of program</span>${comboInput('np-kind', 'prog:kind', p.kind, 'Accelerator, award, pitch program…', true, true)}</label></div>
+      <label class="f" for="np-short"><span class="lbl">What it is, in one line</span><input type="text" id="np-short" data-bind="prog:short" value="${esc(p.short)}" placeholder="For example: a four-week program for first-time founders" autocomplete="off"></label>
+      <div class="np-row"><button type="button" class="btn ${ui.arm === 'delprog' ? 'nobtn' : 'warn'}" data-act="del-prog">${ui.arm === 'delprog' ? 'Press again to remove it' : 'Remove this program'}</button></div></div>` : '';
+  return `<div class="fhead"><p class="k">${esc(p.kind || (d.added ? 'New program' : ''))} · ${esc(PHASES[p.phase || 'intake'].label)}${d.template ? ' <span class="pill tpl">Template</span>' : ''}${pill}<span id="who-edit" class="who"></span></p>
+    <h1>${esc(p.name)}</h1>${d.added ? about : `<p>${esc(p.short)}${p.note && !isPhase(p) ? ' ' + esc(p.note) : ''}</p>`}
     <div class="legend"><span><span class="tag doc">From docs</span> BiT's documents say so</span><span><span class="tag guess">Our guess</span> ask about it</span><span><span class="tag unk">Not found</span> nothing written down</span><span><span class="tag chg">Changed</span> edited here, not answered yet</span><span><span class="tag no">BiT said no</span> needs a fix</span></div>
     <div class="ptools">${toolButtons()}</div></div>`;
 }
@@ -2218,7 +2283,7 @@ function toForm(sec, id) {
   const el = document.getElementById(id ? (ui.phase === 'intake' ? 'row-' + id : 'row-' + id.replace(':', '-')) : 'sec-' + ui.sec);
   if (el) el.scrollIntoView({block: 'start', behavior: 'smooth'});
 }
-function order() { return DATA.programs.map(p => p.id).concat(PORTFOLIO); }
+function order() { return shown().map(p => p.id).concat(PORTFOLIO); }
 function setBasic(w, k, v) {
   const d = (draftOf(w.p.id).basics[k] || {}).v || '';
   const b = w.p.basics[k] = Object.assign(w.p.basics[k] || {conf: 'unknown', src: []}, {v});
@@ -2238,6 +2303,23 @@ const NEW_ITEM = {acts: {kind: 'other', who: [], freq: '', need: 'unknown'}, fin
 const ACT = {
   menu() { ui.menu = !ui.menu; renderBar(); if (ui.menu) { const s = $('#pickpanel [aria-selected="true"]') || $('#pickpanel .opt-p'); s && s.focus(); } },
   pick(t) { go(t.dataset.id); $('#pick') && $('#pick').focus(); },
+  'add-prog'() {
+    const id = 'new-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const d = registerAdded(id, {name: 'New program'}); rememberAdded(d);
+    markDirty(id);
+    go(id, 'form', 'intake');
+    const el = $('#np-name');
+    if (el) { el.focus({preventScroll: true}); el.select(); const r = el.getBoundingClientRect(), top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 0; if (r.top < top || r.bottom > innerHeight) el.scrollIntoView({block: 'center'}); }
+    toast('New program added. Give it a name.');
+  },
+  'del-prog'() {
+    const pid = ui.pid, d = draftOf(pid); if (!d || !d.added) return;
+    if (ui.arm !== 'delprog') { ui.arm = 'delprog'; renderApp(); return; }
+    ui.arm = null; d.removed = true; rememberAdded(d);
+    const k = wkey(pid, 'intake'); getWork(k).p.removed = true; markDirty(k);
+    toast(`Removed ${d.name}.`);
+    go(shown()[0].id, 'form');
+  },
   prev() { const o = order(), i = o.indexOf(ui.pid); go(o[(i - 1 + o.length) % o.length]); },
   next() { const o = order(), i = o.indexOf(ui.pid); go(o[(i + 1) % o.length]); },
   guide() { ui.guide = !ui.guide; saveUi(); render(); },
@@ -2348,6 +2430,10 @@ function comboInput(id, spec, value, ph, free, hasList, aria, mode) {
 function cbSource(spec) {
   const w = cur(); if (!w) return null;
   const [t, a, b, c] = spec.split(':');
+  if (t === 'prog' && a === 'kind') {
+    const kinds = [...new Set(DATA.programs.filter(d => !d.added && d.kind).map(d => d.kind))].sort();
+    return {free: true, cur: w.p.kind || '', items: kinds.map(k => ({v: k, label: k})), set: v => setProg(w.p.id, 'kind', v), hint: 'Not in the list? Just type it. What you type is used.'};
+  }
   if (t === 'basic' || t === 'pbasic') {
     const B = t === 'basic' ? BASICS[a] : PSPEC[w.p.phase].basics[a]; if (!B) return null;
     return {free: true, cur: (w.p.basics[a] || {}).v || '', items: B.opts.map(o => ({v: o, label: o})),
@@ -2457,6 +2543,8 @@ const TIPS = {
   menu: 'Switch program. The dot shows where it stands in this phase; the small dots show all four phases.',
   pick: t => t.dataset.id === PORTFOLIO ? 'Quick checks on forms and programs that may not pick people.' : `Open ${(draftOf(t.dataset.id) || {}).name || 'this program'}.`,
   prev: 'The previous program.', next: 'The next program.',
+  'add-prog': 'Start a program that isn’t in our drafts. It starts blank: name it, then fill it in with BiT like the others.',
+  'del-prog': () => ui.arm === 'delprog' ? 'Press again to remove this program and everything entered for it.' : 'Remove this program, for example if it was added by mistake. Press twice.',
   phase: t => `${(PHASES[t.dataset.v] || {}).label}: this program's answers for that phase. Each phase is confirmed on its own.`,
   guide: () => (ui.guide ? 'Hide' : 'Show') + ' the session notes: what to ask BiT in each section.',
   team: () => (ui.team ? 'Hide' : 'Show') + ' the team view: the data-model names behind each answer, for Gabe and Chandra.',
@@ -2540,6 +2628,11 @@ function bind(e, live) {
   const val = el.type === 'checkbox' ? el.checked : el.value;
   if (type === 'ai') { ui.ai.note = val; if (ui.ai.err) { ui.ai.err = ''; } return; }
   const w = cur(); if (!w) return;
+  if (type === 'prog') {
+    if (live) { setProg(w.p.id, id, val); if (id === 'name') { const h = $('.fhead h1'); if (h) h.textContent = val.trim() || 'New program'; } renderBar(); renderPic(); }
+    else if (id === 'name' && !val.trim()) { setProg(w.p.id, 'name', 'New program'); renderApp(); renderBar(); }
+    return;
+  }
   if (type === 'meta') { w.meta[id === 'name' ? 'pendingName' : id === 'note' ? 'pendingNote' : 'pendingRole'] = val; if (ui.arm === 'decline' && id === 'note') ui.arm = null; return; }
   if (type === 'cmt') { if (!live) return; const [, t, xid, l] = b.split(':'); const x = refOf(t, xid, l); if (!x) return; x.comment = val; markDirty(curKey()); return; }
   if (type === 'pbasic') { if (!live) return; setPBasic(w, id, val.trim()); markDirty(curKey()); renderPic(); return; }
@@ -2572,7 +2665,7 @@ document.addEventListener('input', e => bind(e, true));
 document.addEventListener('change', e => bind(e, false));
 function parseHash() { const [id, ...rest] = decodeURIComponent(location.hash.slice(1)).split('/'); return {id, phase: rest.find(x => PHASES[x]) || 'intake', view: rest.find(x => DIAGRAMS[x]) || 'form'}; }
 window.addEventListener('hashchange', () => {
-  const h = parseHash(); if (!DATA || !h.id || !(h.id === PORTFOLIO || draftOf(h.id))) return;
+  const h = parseHash(); if (!DATA || !h.id || !(h.id === PORTFOLIO || visible(h.id))) return;
   if (h.id !== ui.pid) go(h.id, h.view, h.id === PORTFOLIO ? null : h.phase);
   else if (h.id !== PORTFOLIO && h.phase !== ui.phase) { ui.phase = h.phase; saveUi(); ui.view = h.view; ui.sec = firstSec(h.phase); ui.item = null; ui.step = null; render(); }
   else if (h.view !== ui.view) { ui.view = h.view; renderApp(); }
@@ -2580,8 +2673,8 @@ window.addEventListener('hashchange', () => {
 
 /* ================================================================== boot */
 function startView() {
-  const h = parseHash(), ok = h.id && (h.id === PORTFOLIO || draftOf(h.id));
-  ui.pid = ok ? h.id : DATA.programs[0].id;
+  const h = parseHash(), ok = h.id && (h.id === PORTFOLIO || visible(h.id));
+  ui.pid = ok ? h.id : shown()[0].id;
   if (ok && h.id !== PORTFOLIO) { ui.phase = h.phase; saveUi(); }
   ui.view = ui.pid === PORTFOLIO ? 'form' : h.view; ui.sec = firstSec(ui.phase);
   setHash(); render();
@@ -2589,6 +2682,7 @@ function startView() {
 function loadLocal() {
   allKeys().forEach(k => { const l = LS.get(KEY + 'prog:' + k); if (l && l.p) WORK[k] = {p: withDraftQs(k, l.p), meta: l.meta || {status: 'progress'}}; });
   const t = LS.get(KEY + 'triage'); if (t) TRI = Object.assign({signups: {}, dormant: {}, at: ''}, t);
+  syncAdded();
 }
 function gateHTML(msg) {
   return `<form class="gate" id="gate"><p style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--sh-accent-ink);font-weight:650">Build in Tulsa · Intake &amp; Review</p><h1>Enter the passcode</h1>
@@ -2605,9 +2699,11 @@ async function bootHosted() {
     if (!r || r.status === 401 || !r.ok) { SS.del(KEY + 'code'); $('#app').innerHTML = gateHTML(!r ? 'The page could not load. Check your connection.' : r.status === 401 ? (code ? 'That passcode did not work.' : '') : 'The page could not load its data. Try again in a minute.'); wireGate(); return; }
     const j = await r.json();
     S.code = code; SS.set(KEY + 'code', code); DATA = j.data; S.sheet = j.sheet || '';
+    restoreAdded(j.latest);
     loadLocal();
     // newest wins: a local copy that never reached the sheet is kept and sent again
     Object.entries(j.latest || {}).forEach(([id, v]) => { if (!keyValid(id)) return; const l = LS.get(KEY + 'prog:' + id); const localNewer = l && !l.synced && String(l.meta && l.meta.savedAt || '') > String(v.at || ''); if (!localNewer) { WORK[id] = {p: withDraftQs(id, v.profile), meta: Object.assign({}, v.meta || {status: v.kind === 'confirmed' ? 'confirmed' : 'progress', confirmedBy: v.confirmedBy, role: v.role, at: v.at}, {savedAt: v.at})}; LS.set(KEY + 'prog:' + id, {p: WORK[id].p, meta: WORK[id].meta, synced: true}); } });
+    syncAdded();
     if (j.triage && String(j.triage.at || '') >= String(TRI.at || '')) { TRI = {signups: {}, dormant: {}, at: j.triage.at}; (j.triage.signups || []).forEach(x => TRI.signups[x.id] = x.answer); (j.triage.dormant || []).forEach(x => TRI.dormant[x.id] = x.answer); }
     S.state = S.sheet === 'ok' ? 'saved' : 'local'; S.savedAt = '';
     startView();
@@ -2619,6 +2715,8 @@ async function bootHosted() {
 }
 async function bootArtifact() {
   S.mode = 'local'; S.state = 'connecting';
+  restoreAdded(null);
+  const h0 = parseHash(); let want = isAddedId(h0.id) && !visible(h0.id) ? h0 : null;   // a link to a program added elsewhere: open it once shared storage has it
   startView();
   if (!window.claude || typeof window.claude.use !== 'function') { loadLocal(); S.state = 'local'; render(); return; }
   const [db, user, sample, downloads] = await Promise.all([window.claude.use('db'), window.claude.use('user'), window.claude.use('sample'), window.claude.use('downloads')]);
@@ -2628,13 +2726,16 @@ async function bootArtifact() {
   S.me = user ? await user.id() : null;
   // edits made here that never reached shared storage (closed tab, dropped connection) are kept and sent again
   allKeys().forEach(k => { const l = LS.get(KEY + 'prog:' + k); if (l && l.p && !l.synced) { WORK[k] = {p: withDraftQs(k, l.p), meta: l.meta || {status: 'progress'}}; schedule(k, 1500); } });
+  syncAdded();
   const can = user ? await user.can('data.write') : null;
   if (can === false) S.readOnly = true;
   let first = true;
   const timer = setTimeout(() => { if (first) { S.state = 'error'; S.error = 'unreachable'; renderSave(); } }, 10000);
   db.collection('programs').onSnapshot(snap => {
     let changed = false;
-    snap.docs.forEach(d => { if (d.metadata && d.metadata.hasPendingWrites) return; const v = d.data(); if (v && adoptRemote(d.id, v.profile, v.meta, v.updatedAt, v.updatedBy)) changed = true; });
+    snap.docs.forEach(d => { if (d.metadata && d.metadata.hasPendingWrites) return; const v = d.data(); if (v && noteAdded(d.id, v.profile)) changed = true; if (v && adoptRemote(d.id, v.profile, v.meta, v.updatedAt, v.updatedBy)) changed = true; });
+    if (changed) { syncAdded(); if (ui.pid !== PORTFOLIO && !visible(ui.pid)) { go(shown()[0].id); return; } }
+    if (want && !snap.metadata.fromCache) { const h = want; want = null; if (visible(h.id) && ui.pid !== h.id) { go(h.id, h.view, h.phase); return; } }
     if (!snap.metadata.fromCache) { clearTimeout(timer); if (first) { first = false; S.state = S.readOnly ? 'readonly' : 'saved'; } }
     if (changed || first === false) { renderBar(); if (changed) renderApp(); else renderSave(); }
   }, () => { clearTimeout(timer); S.state = 'error'; S.error = 'unreachable'; renderSave(); });
