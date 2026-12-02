@@ -95,7 +95,7 @@ code{font-family:var(--f-mono);font-size:.9em}
 }
 .under{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;font-size:13px;color:var(--ink2)}
 .note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--acc-soft);font-size:13.5px}
-.note b{font-family:var(--f-mono);font-size:11px;font-weight:500;color:var(--acc-ink);padding-top:2px;white-space:nowrap}
+.note > b{font-family:var(--f-mono);font-size:11px;font-weight:500;color:var(--acc-ink);padding-top:2px;white-space:nowrap}
 .dash{border:1.5px dashed var(--rule2);border-radius:12px;padding:10px 14px;font-size:13.5px;color:var(--ink2);background:var(--sheet)}
 
 /* phases */
@@ -464,10 +464,10 @@ code{font-family:var(--f-mono);font-size:.9em}
 <header class="hero">
   <p class="kick">Build in Tulsa · Program setup</p>
   <h1>How program setup works</h1>
-  <p class="lede">Program setup asks what the check-in form asks, in the data model's own terms. You set a program up level by level, from the program down to each rubric criterion. BiT says Yes or No at every level, and every change saves to one tab per model object in the team sheet. It covers Intake &amp; Review, starting with W.E. Build.</p>
+  <p class="lede">Program setup asks what the check-in form asks, in the data model's own terms. You set a program up level by level, from the program down to each rubric criterion. BiT says Yes or No at every level, and every change saves to one tab per model object in the team sheet. It covers Intake &amp; Review, from Application Submitted until someone is fully accepted, reference and background checks included, starting with W.E. Build. It's new, and a pilot: when something is missing or wrong, a Comment on the closest thing is enough.</p>
   <div class="panel">
     <div class="flow" role="img" aria-label="Five steps: pick a program, open each level, BiT says yes or no, it saves itself, the final answer">
-      <div class="fn"><span class="n">1</span><b>Pick a program</b><span>W.E. Build is filled in from the handbook; the other 11 are drafts</span></div>
+      <div class="fn"><span class="n">1</span><b>Pick a program</b><span>W.E. Build is filled in from the handbook and the Dec 1 review; the other 11 are drafts. Or start a new one</span></div>
       <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <div class="fn"><span class="n">2</span><b>Open each level</b><span>Program › Cohort › Program Workflow › Workflow › Stage › Rubric › Criterion</span></div>
       <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -485,7 +485,7 @@ code{font-family:var(--f-mono);font-size:.9em}
     <small>In program setup, this guide is the <b>Guide</b> button in the top bar.</small>
   </div>
   <nav class="nav" aria-label="Sections">
-    <a href="#levels">Seven levels</a><a href="#shared">Shared, not copied</a><a href="#bar">Top bar</a><a href="#open">Opening a level</a><a href="#tags">The tags</a><a href="#yesno">Yes and No</a><a href="#dropdowns">Dropdowns</a><a href="#lists">Option lists</a><a href="#stages">Stages and rubrics</a><a href="#views">Three views</a><a href="#final">The final answer</a><a href="#saving">Saving</a><a href="#fixes">Fixes</a>
+    <a href="#levels">Seven levels</a><a href="#shared">Shared, not copied</a><a href="#bar">Top bar</a><a href="#open">Opening a level</a><a href="#tags">The tags</a><a href="#yesno">Yes and No</a><a href="#dropdowns">Dropdowns</a><a href="#lists">Option lists</a><a href="#stages">Stages and rubrics</a><a href="#questions">Questions for BiT</a><a href="#views">Three views</a><a href="#final">The final answer</a><a href="#saving">Saving</a><a href="#fixes">Fixes</a>
   </nav>
 </header>
 
@@ -500,13 +500,13 @@ code{font-family:var(--f-mono);font-size:.9em}
         <div class="lv" style="--d:1"><span class="nb">3</span><div><b>Program Workflow</b><span>Which workflow a cohort follows</span></div><code>Program Workflow</code></div>
         <div class="lv" style="--d:2"><span class="nb">4</span><div><b>Workflow</b><span>The process, from a shared library</span></div><code>Workflow</code></div>
         <div class="lv" style="--d:3"><span class="nb">5</span><div><b>Workflow Stage</b><span>Each stage, in order: type, rubric, reviewers</span></div><code>Workflow Stage</code></div>
-        <div class="lv" style="--d:4"><span class="nb">6</span><div><b>Rubric</b><span>What reviewers score, scored 1 to the maximum</span></div><code>Rubric</code></div>
-        <div class="lv" style="--d:5"><span class="nb">7</span><div><b>Rubric Criterion</b><span>Each question, what each score means, its weight</span></div><code>Rubric Criterion</code></div>
+        <div class="lv" style="--d:4"><span class="nb">6</span><div><b>Rubric</b><span>What reviewers score, and how the scores combine</span></div><code>Rubric</code></div>
+        <div class="lv" style="--d:5"><span class="nb">7</span><div><b>Rubric Criterion</b><span>Each question, how it's scored, what each score means, its weight</span></div><code>Rubric Criterion</code></div>
       </div>
     </div>
     <div style="display:flex;flex-direction:column;gap:10px">
-      <div class="note"><b>WHICH WORKFLOW?</b><span>A cohort follows its own Program Workflow row if it has one. Otherwise it follows the program default: the row with Cohort left blank. The page says which, in one line above the workflow.</span></div>
-      <div class="note"><b>ONLY WHEN NEEDED</b><span><b>+ Add cohort override</b> is for a cohort that runs differently. Most cohorts never need one.</span></div>
+      <div class="note"><b>WHICH WORKFLOW?</b><span>A cohort follows the <b>Every cohort</b> row unless it has its own row (“Only W.E. Build C5 (2027)”). The data model calls these the program default (Cohort left blank) and a cohort override. One line above the workflow says which: “Every W.E. Build cohort follows Accelerator · 6-stage (v1).”</span></div>
+      <div class="note"><b>ONLY WHEN NEEDED</b><span><b>+ A cohort that runs differently</b> adds a row for one cohort. Most cohorts never need one. W.E. Build now lists only C5; earlier cohorts aren't part of this setup.</span></div>
       <div class="note"><b>THE CODE NAMES</b><span>The small grey text under each level, like <code>Workflow Stage</code>, is the tab it saves to in the team sheet.</span></div>
     </div>
   </div>
@@ -514,13 +514,13 @@ code{font-family:var(--f-mono);font-size:.9em}
 
 <!-- SHARED -->
 <section class="sec" id="shared">
-  <div class="sh"><span class="k">Workflows and rubrics</span><h2>Shared, not copied</h2><p>Workflows and rubrics are a library. W.E. Build and ARCH Accelerator follow the same “Accelerator · 4-stage” workflow, and its two interview stages score the same rubric.</p></div>
+  <div class="sh"><span class="k">Workflows and rubrics</span><h2>Shared, not copied</h2><p>Workflows and rubrics are a library. W.E. Build and ARCH Accelerator follow the same “Accelerator · 6-stage” workflow, and its two interview stages score the same rubric.</p></div>
   <div class="split">
     <div class="mock" role="img" aria-label="Two programs point at one workflow; two interview stages point at one rubric; a warning offers a copy">
       <div class="shr">
         <div class="col"><span class="box">W.E. Build</span><span class="box">ARCH Accelerator</span></div>
         <span class="arw" aria-hidden="true">→</span>
-        <div class="col"><span class="box acc"><small>WORKFLOW</small>Accelerator · 4-stage (v1)</span></div>
+        <div class="col"><span class="box acc"><small>WORKFLOW</small>Accelerator · 6-stage (v1)</span></div>
         <span class="arw" aria-hidden="true">→</span>
         <div class="col"><span class="box"><small>STAGE 2</small>First Round Interview</span><span class="box"><small>STAGE 3</small>Second Round Interview</span></div>
         <span class="arw" aria-hidden="true">→</span>
@@ -554,7 +554,7 @@ code{font-family:var(--f-mono);font-size:.9em}
     </div>
     <ol class="legend">
       <li><span class="nb">1</span><div><b>Home</b><span>The name goes back to the home page, to switch to the check-in form.</span></div></li>
-      <li><span class="nb">2</span><div><b>Program</b><span>“Reviewed against the handbook” holds W.E. Build. “Drafts from the check-in” holds the other 11, converted from the check-in and not reviewed yet.</span></div></li>
+      <li><span class="nb">2</span><div><b>Program</b><span>“Reviewed against the handbook” holds W.E. Build. “Drafts from the check-in” holds the other 11, converted from the check-in and not reviewed yet. “Added on this page” holds programs started here: <b>+ New program</b> at the bottom of the list starts one from scratch.</span></div></li>
       <li><span class="nb">3</span><div><b>Save status</b><span>When it last saved. There is no save button.</span></div></li>
       <li><span class="nb">4</span><div><b>Tools</b><span>This guide; the same program in the check-in form, to compare; the whole setup as JSON for the data dictionary. On a phone they move under the program title.</span></div></li>
       <li><span class="nb">5</span><div><b>The seven levels</b><span>Each one jumps to its first record and counts BiT's Yes answers. Green once all say yes, red if any says no.</span></div></li>
@@ -568,23 +568,23 @@ code{font-family:var(--f-mono);font-size:.9em}
   <div class="split">
     <div class="mock" role="img" aria-label="A closed cohort card with a Show 9 fields bar, and an open program workflow card with its fields on a rail">
       <div class="recm">
-        <div class="rh"><span class="circ">›</span><span class="et">Cohort</span><b>W.E. Build C3 (2025)</b><span class="ynm" style="margin-left:auto"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span><span class="mb nob">✕</span></div>
-        <span class="rs">No dates yet</span>
+        <div class="rh"><span class="circ">›</span><span class="et">Cohort</span><b>W.E. Build C5 (2027)</b><span class="ynm" style="margin-left:auto"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span><span class="mb nob">✕</span></div>
+        <span class="rs">Applications Open · Jan 12 to Mar 26, 2027</span>
         <span class="showbar">Show 9 fields ⌄</span>
       </div>
       <div class="recm open">
-        <div class="rh"><span class="circ on">⌄</span><span class="et">Program Workflow</span><b>Program default</b><span class="ynm" style="margin-left:auto"><i class="y on">✓ Yes</i><i class="n">No</i><i class="c">Comment</i></span></div>
-        <span class="rs">→ Accelerator · 4-stage (v1)</span>
+        <div class="rh"><span class="circ on">⌄</span><span class="et">Program Workflow</span><b>Every cohort</b><span class="ynm" style="margin-left:auto"><i class="y on">✓ Yes</i><i class="n">No</i><i class="c">Comment</i></span></div>
+        <span class="rs">→ Accelerator · 6-stage (v1)</span>
       </div>
       <div class="rail">
-        <div class="mrow"><span class="clbl">Cohort <span class="stag doc">From the handbook</span></span><div class="ir"><span class="fake">Program default ▾</span><span class="ynm"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span></div></div>
-        <div class="mrow"><span class="clbl">Workflow <span class="stag doc">From the handbook</span></span><div class="ir"><span class="fake">Accelerator · 4-stage ▾</span><span class="ynm"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span></div></div>
-        <div class="recm"><div class="rh"><span class="circ">›</span><span class="et">Workflow</span><b>Accelerator · 4-stage</b></div><span class="showbar">Show 6 fields · 4 stages ⌄</span></div>
+        <div class="mrow"><span class="clbl">Cohort <span class="stag doc">From the handbook</span></span><div class="ir"><span class="fake">Every cohort ▾</span><span class="ynm"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span></div></div>
+        <div class="mrow"><span class="clbl">Workflow <span class="stag doc">From the handbook</span></span><div class="ir"><span class="fake">Accelerator · 6-stage ▾</span><span class="ynm"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span></div></div>
+        <div class="recm"><div class="rh"><span class="circ">›</span><span class="et">Workflow</span><b>Accelerator · 6-stage</b></div><span class="showbar">Show 6 fields · 6 stages ⌄</span></div>
       </div>
     </div>
     <ol class="legend">
       <li><span class="nb">›</span><div><b>The round button</b><span>Outlined when closed, filled when open. Hover it to see what's inside.</span></div></li>
-      <li><span class="nb">⌄</span><div><b>The Show bar</b><span>A closed record says what opening it shows: “Show 9 fields”, “Show 6 fields · 4 stages”.</span></div></li>
+      <li><span class="nb">⌄</span><div><b>The Show bar</b><span>A closed record says what opening it shows: “Show 9 fields”, “Show 6 fields · 6 stages”.</span></div></li>
       <li><span class="nb">|</span><div><b>The rail</b><span>What's inside a record sits on the blue line under it, one step in.</span></div></li>
       <li><span class="nb">✕</span><div><b>Remove</b><span>Cohorts, overrides, stages and criteria. Press twice. Their answers go with them.</span></div></li>
     </ol>
@@ -596,12 +596,12 @@ code{font-family:var(--f-mono);font-size:.9em}
 <section class="sec" id="tags">
   <div class="sh"><span class="k">Read the page</span><h2>The tags</h2><p>Each field has one, beside its name. Hover a tag (or tab to it) for what it means; on a Changed tag, it shows what the draft said.</p></div>
   <div class="tags9">
-    <div class="tg9"><span class="stag doc">From the handbook</span><span>The Intake &amp; Review Handbook (Nov 19) says so. W.E. Build only.</span></div>
+    <div class="tg9"><span class="stag doc">From the handbook</span><span>The Intake &amp; Review Handbook (Nov 19) or the Dec 1 review says so. W.E. Build only.</span></div>
     <div class="tg9"><span class="stag draft">From the check-in draft</span><span>Converted from the check-in form. Not reviewed against the model yet.</span></div>
     <div class="tg9"><span class="stag chg">Changed</span><span>Edited on this page. Not an answer from BiT.</span></div>
     <div class="tg9"><span class="stag tbc">To confirm</span><span>The sources disagree, or it isn't set yet. Ask BiT.</span></div>
     <div class="tg9"><span class="stag pend">Pending Chandra</span><span>Waiting on Salesforce, for example Reviewers per Application.</span></div>
-    <div class="tg9"><span class="stag prop">Proposed field</span><span>Not in the data model yet, like Starts: alongside the previous stage.</span></div>
+    <div class="tg9"><span class="stag prop">Proposed field</span><span>Not in the data model yet: Starts, Scoring Type, How Scores Combine.</span></div>
     <div class="tg9"><span class="stag calc">Calculated</span><span>Worked out, never typed: Sequence, Stage Count, Applies To.</span></div>
     <div class="tg9"><span class="stag yes">BiT said yes</span><span>Turns the field green. Press Yes again to clear it.</span></div>
     <div class="tg9"><span class="stag no">BiT said no</span><span>Turns it red and opens a comment box.</span></div>
@@ -641,7 +641,7 @@ code{font-family:var(--f-mono);font-size:.9em}
     <div class="cbc">
       <span class="clbl">Cadence</span><span class="fake focus">Annual ▾</span>
       <div class="cbx"><i class="on">Annual ✓</i><i>Monthly</i><i>Rolling</i><i>Leave it blank</i><span class="h">Not in the list? Type it, then choose “Add”.</span></div>
-      <b>An option list</b><span>Program Type, Cadence, the four Status fields and Stage Type. Each list is a tab in the team sheet.</span>
+      <b>An option list</b><span>Program Type, Cadence, the four Status fields, Stage Type, Scoring Type and How Scores Combine. Each list is a tab in the team sheet.</span>
     </div>
     <div class="cbc">
       <span class="clbl">Cadence</span><span class="fake focus">Quarterly</span>
@@ -683,14 +683,14 @@ code{font-family:var(--f-mono);font-size:.9em}
     <div class="under">
       <div class="note" style="flex:1 1 300px"><b>SAFE</b><span>The page only adds rows to these tabs. It never changes or removes a row the team edited.</span></div>
       <div class="note" style="flex:1 1 300px"><b>RENAMING</b><span>Records keep the option's text. Renaming it in the sheet doesn't rename it on records that already use it: change those on the page.</span></div>
-      <div class="note" style="flex:1 1 300px"><b>WHO</b><span>Gabe and Chris own the lists. In Salesforce they become picklists. Stage Type uses an “In use” column instead of Status.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>WHO</b><span>Gabe and Chris own the lists. In Salesforce they become picklists. Stage Type uses an “In use” column instead of Status, and a “Questions to ask” column (see <a href="#questions">Questions for BiT</a>). How Scores Combine is the Score Rollup tab.</span></div>
     </div>
   </div>
 </section>
 
 <!-- STAGES AND RUBRICS -->
 <section class="sec" id="stages">
-  <div class="sh"><span class="k">Levels 5 to 7</span><h2>Stages, rubrics and criteria</h2><p>Stages are numbered in the order they run. Sequence, the flowcharts and the sheet follow the order on screen.</p></div>
+  <div class="sh"><span class="k">Levels 5 to 7</span><h2>Stages, rubrics and criteria</h2><p>Stages are numbered in the order they run. Sequence, the flowcharts and the sheet follow the order on screen. For W.E. Build, a reference check and a background check come after the committee: review runs until someone is fully accepted.</p></div>
   <div class="split">
     <div class="mock" role="img" aria-label="Stages with drag grips and arrows, a stage with no rubric and a New rubric button, and two criteria">
       <div class="recm"><div class="rh"><span class="grip">⋮⋮</span><span class="circ">›</span><span class="et">Workflow Stage</span><b>1. Application Screening</b><span class="mb" style="margin-left:auto">↑</span><span class="mb">↓</span></div><span class="rs">Screening · W.E. Build Screening · 3 reviewers</span></div>
@@ -699,9 +699,10 @@ code{font-family:var(--f-mono);font-size:.9em}
         <div class="mrow"><span class="clbl">Starts <span class="stag prop">Proposed field</span></span><div class="ir"><span class="seg"><i class="on b">After the previous stage</i><i>Alongside the previous stage</i></span></div></div>
         <div class="lrow"><span>No rubric on this stage. Pick one in Rubric above, or start a new one.</span><span class="mb more">+ New rubric</span></div>
       </div>
+      <div class="recm"><div class="rh"><span class="grip">⋮⋮</span><span class="circ">›</span><span class="et">Workflow Stage</span><b>5. Reference Check</b><span class="mb" style="margin-left:auto">↑</span><span class="mb">↓</span></div><span class="rs">Reference Check · no rubric · passes or doesn't</span></div>
       <div class="critm">
         <div class="cr1"><span class="o">1</span><span class="fake" style="font-weight:650">Tulsa Location / Relocation Readiness</span></div>
-        <div class="cr2"><span class="fake ph">[What 1 to 4 mean]</span><span class="w">Weight <span class="fake">1.00</span></span></div>
+        <div class="cr2"><span class="fake ph">[What a Yes means]</span><span class="w">Scoring Type <span class="fake">Yes / No ▾</span></span><span class="w">Weight <span class="fake">1.00</span></span></div>
         <div class="cr2"><span class="ynm"><i class="y">Yes</i><i class="n">No</i><i class="c">Comment</i></span><span class="mb nob">✕</span></div>
       </div>
     </div>
@@ -709,7 +710,35 @@ code{font-family:var(--f-mono);font-size:.9em}
       <li><span class="nb">1</span><div><b>Order</b><span>Drag a stage by its grip, or use ↑ ↓. <b>+ Add workflow stage</b> adds one at the end.</span></div></li>
       <li><span class="nb">2</span><div><b>Starts</b><span>A proposed field: a stage can start alongside the one before it. The flowchart draws them side by side.</span></div></li>
       <li><span class="nb">3</span><div><b>Adding a rubric</b><span><b>+ New rubric</b> on any stage without one, or <b>+ Create a new rubric</b> at the bottom of the Rubric dropdown. It opens ready for criteria, with its name selected.</span></div></li>
-      <li><span class="nb">4</span><div><b>Criteria</b><span>Name, what each score means, and weight. In a narrow pane each one takes three lines; wider, they line up as a table. <b>+ Add criterion</b> at the bottom.</span></div></li>
+      <li><span class="nb">4</span><div><b>Check stages</b><span>Reference Check and Background Check come after the committee. They don't score: someone passes or doesn't, and the flowcharts send a fail to Not Selected.</span></div></li>
+      <li><span class="nb">5</span><div><b>Criteria</b><span>Name, <b>Scoring Type</b> (a scale from 1 to the maximum, or Yes / No), what each score means, and weight. Wide, they line up as a table; narrow, each takes a few lines. <b>+ Add criterion</b> at the bottom.</span></div></li>
+      <li><span class="nb">6</span><div><b>How Scores Combine</b><span>On the rubric: weighted average, average, total, or every criterion must pass. Like Scoring Type, a proposed field for BiT to confirm.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- QUESTIONS -->
+<section class="sec" id="questions">
+  <div class="sh"><span class="k">What we still need to ask</span><h2>Questions for BiT</h2><p>Some things the form can't settle with Yes or No. Those are written as questions, with a box to answer in. Answers save as you go, like everything else; leave any you can't answer yet.</p></div>
+  <div class="split">
+    <div class="mock" role="img" aria-label="A question box under a Reference Check stage, and the open questions at the end of the program">
+      <div class="mrow">
+        <b style="font-size:12.5px">Questions for BiT about every Reference Check stage</b>
+        <span class="clbl">Who contacts the referees, and how?</span><span class="fake area focus">The program manager, by email, with a short questionnaire</span>
+        <span class="clbl">How many referees does each applicant need?</span><span class="fake area ph">Answer, or leave blank</span>
+      </div>
+      <div class="mrow">
+        <b style="font-size:12.5px">Open questions for BiT</b>
+        <span class="clbl">Once both checks pass, is the applicant fully accepted? That is when we would create their participation record, marked pending until they confirm.</span>
+        <span style="font-size:11px;color:var(--ink3)">The participation record starts the Participation phase.</span>
+        <span class="fake area ph">Answer, or leave blank</span>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><span class="nb">1</span><div><b>By stage type</b><span>Under each stage, the questions for its type: Screening asks what kind of screening it is; Reference Check and Background Check ask who runs them and how. Every stage of that type asks the same ones, and each stage gets its own answers.</span></div></li>
+      <li><span class="nb">2</span><div><b>Kept in the sheet</b><span>The questions live in the Stage Type tab's <b>Questions to ask</b> column, one per line. Edit them there and every stage of that type follows. A reworded question gets a fresh answer box.</span></div></li>
+      <li><span class="nb">3</span><div><b>By program</b><span>At the end of the form, before the final answer: where Intake &amp; Review ends, when the participation record starts, whether the agreement belongs to Participation, and what happens before day one. The check-in form asks W.E. Build the same.</span></div></li>
+      <li><span class="nb">4</span><div><b>Where answers go</b><span>BiT Answers, with the question as the field name, and the Setup Log with the final answer. Unanswered ones show under Still to confirm.</span></div></li>
     </ol>
   </div>
 </section>
@@ -733,7 +762,7 @@ code{font-family:var(--f-mono);font-size:.9em}
         <rect class="s-card" x="62" y="88" width="102" height="18" rx="3" stroke-width="1"/>
         <rect class="s-ok" x="80" y="112" width="66" height="11" rx="5.5" stroke-width="1"/>
       </svg></div>
-      <b>Detailed flowchart</b><span>The default. Three lanes: the Application Status an applicant sees, the review stages with their rubric and reviewers, and where an application can go after each Decision: Decline, Hold, Waitlist, Withdrawn. <b>Full screen</b>, <b>Download PNG</b>, <b>Download SVG</b>.</span>
+      <b>Detailed flowchart</b><span>The default. Three lanes: the Application Status an applicant sees, the review stages with their rubric and reviewers, and where an application can go after each Decision: Decline, Hold, Waitlist, Withdrawn. It ends at Accepted, then a dashed box for the participation record, pending until they confirm. <b>Full screen</b>, <b>Download PNG</b>, <b>Download SVG</b>.</span>
     </div>
     <div class="dgc">
       <div class="pic"><svg viewBox="0 0 240 130" role="img" aria-label="Sketch of the simple flowchart: the chain from program to workflow, then stages top to bottom">
@@ -755,6 +784,7 @@ code{font-family:var(--f-mono);font-size:.9em}
       <b>Sheet</b><span>Each tab exactly as the page writes it, for this program or all programs. Option lists have dashed buttons; BiT Answers holds every Yes, No and comment.</span>
     </div>
   </div>
+  <div class="under"><span class="dash"><b>Hide ⇥</b> above the views puts them away so the form gets the whole width. <b>Flowchart &amp; sheet</b>, on the right edge, brings them back. The page remembers which you chose.</span></div>
 </section>
 
 <!-- FINAL ANSWER -->
@@ -777,7 +807,7 @@ code{font-family:var(--f-mono);font-size:.9em}
         <div class="fn no"><b>No, not yet</b><span>Asks for a comment first; press No again to record it without one.</span></div>
       </div>
       <ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--ink2);display:flex;flex-direction:column;gap:4px">
-        <li>A name is required either way. Open items can stay open.</li>
+        <li>A name is required either way. Open items can stay open; unanswered questions for BiT count as still to confirm.</li>
         <li>Each answer adds a row to <b>Setup Log</b>: who, what's still open, every No and comment, every change made on the page, and the full setup as JSON.</li>
       </ul>
     </div>
@@ -794,7 +824,7 @@ code{font-family:var(--f-mono);font-size:.9em}
         <tbody>
           <tr><td>Program</td><td>program</td></tr>
           <tr><td>Cohort</td><td>cohort</td></tr>
-          <tr><td>Program Workflow</td><td>program default or cohort override</td></tr>
+          <tr><td>Program Workflow</td><td>the Every cohort row, or one cohort that runs differently</td></tr>
           <tr><td>Workflow</td><td>workflow in the library</td></tr>
           <tr><td>Workflow Stage</td><td>stage, with its Sequence</td></tr>
           <tr><td>Rubric</td><td>rubric</td></tr>
@@ -802,6 +832,7 @@ code{font-family:var(--f-mono);font-size:.9em}
           <tr><td>Program Type, Cadence… Stage Type</td><td>option (see Option lists)</td></tr>
           <tr><td>BiT Answers</td><td>Yes, No or comment, on a record or a field</td></tr>
           <tr><td>Setup Log</td><td>final Yes or No, never overwritten</td></tr>
+          <tr><td>Setup Meta</td><td>program, with the date of the draft the sheet holds</td></tr>
         </tbody>
       </table>
     </div>
@@ -813,6 +844,7 @@ code{font-family:var(--f-mono);font-size:.9em}
     </div>
     <div class="under">
       <div class="note" style="flex:1 1 300px"><b>FIRST VISIT</b><span>The first time anyone opens it, the page writes all 12 programs' drafts into the empty tabs, once.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>NEW DRAFTS</b><span>When we update a program's draft (W.E. Build on Dec 2), the page loads it into the sheet once: by itself if nobody has answered anything on that program yet, otherwise from a <b>Load the new draft</b> banner. Answers on what stays are kept.</span></div>
       <div class="note" style="flex:1 1 300px"><b>REMOVED THINGS</b><span>A stage, criterion or cohort removed on the page is removed from its tab, with its answers.</span></div>
       <div class="note" style="flex:1 1 300px"><b>NEW SCRIPT</b><span>New <code>Code.gs</code>? Paste it, then Deploy → Manage deployments → Edit → New version.</span></div>
     </div>
@@ -830,11 +862,14 @@ code{font-family:var(--f-mono);font-size:.9em}
     <div class="fx"><span class="s">My change showed up on another program</span><span class="f">That workflow or rubric is shared. Use <b>Make a copy</b> for this program</span></div>
     <div class="fx"><span class="s">“Saved in this browser (sheet not connected)”</span><span class="f">Read the note under the title: it names the missing Vercel setting</span></div>
     <div class="fx"><span class="s">The option tabs or the Changed column aren't in the sheet</span><span class="f">Old sheet script. Paste the new <code>Code.gs</code> and deploy a new version</span></div>
+    <div class="fx"><span class="s">The flowchart and sheet are gone</span><span class="f">They're hidden. <b>Flowchart &amp; sheet</b> on the right edge brings them back</span></div>
+    <div class="fx"><span class="s">A banner says a newer draft is ready</span><span class="f">Load it when you're ready. Answers on what stays are kept; answers on removed records go</span></div>
+    <div class="fx"><span class="s">The program I need isn't in the list</span><span class="f"><b>+ New program</b> at the bottom of the program list</span></div>
     <div class="fx"><span class="s">I typed in a dropdown and it went back</span><span class="f">Only options in the list are kept. Pick one, or choose Add</span></div>
   </div>
 </section>
 
-<p class="foot">Intake &amp; Review · W.E. Build from the Intake &amp; Review Handbook (Nov 19) · 11 programs from the check-in drafts · Field names from the Intake &amp; Review Workflow Model (Nov 18) · Guide updated Dec 1, 2026</p>
+<p class="foot">Intake &amp; Review · W.E. Build from the Intake &amp; Review Handbook (Nov 19) and the Dec 1 review · 11 programs from the check-in drafts · Field names from the Intake &amp; Review Workflow Model (Nov 18) · Guide updated Dec 2, 2026</p>
 </main>
 <script>
 // Links to the other pages work on Vercel, where this guide sits at /setup/guide.html.

@@ -1,4 +1,4 @@
-// Local test server: serves public/ (the check-in at / and the data-model version at /setup), runs the API routes, and runs the real Apps Script code
+// Local test server: serves public/ (the home page at /, the check-in at /checkin, the data-model version at /setup), runs the API routes, and runs the real Apps Script code
 // (google-apps-script/Code.gs) against an in-memory sheet so the whole path can be tested without Google.
 // Usage: node tools/dev-server.js [port]   (NO_SHEET=1 to test the "sheet not connected" path)
 const http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm'), url = require('url');
@@ -9,22 +9,26 @@ process.env.SHEET_SECRET = process.env.SHEET_SECRET || 'dev-secret';   // SHEET_
 if (!process.env.NO_SHEET) process.env.SHEET_WEBHOOK_URL = `http://localhost:${PORT}/mock-sheet/exec`;
 
 /* ---------- fake Google Sheets + Apps Script runtime ---------- */
-// Cells behave like Sheets: text that looks like a number becomes a number, a leading ' keeps text literal,
-// = + - @ would run as a formula, and a cell over 50,000 characters is refused.
-const cell = v => {
+// Cells behave like Sheets: text that looks like a number becomes a number and text that looks like a date becomes
+// a date, unless the cell is formatted as plain text ('@'); a leading ' keeps text literal, = + - @ would run as a
+// formula, and a cell over 50,000 characters is refused.
+const DATE_LIKE = /^(\d{4}-\d{2}-\d{2}|(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2},? \d{4})$/;
+const cell = (v, text) => {
   if (typeof v !== 'string') return v;
   if (v.length > 50000) throw new Error('Your input contains more than the maximum of 50000 characters in a single cell.');
   if (v.startsWith("'")) return v.slice(1);
   if (/^[=+\-@]/.test(v)) return '#FORMULA ' + v;
+  if (text) return v;
   if (v.trim() !== '' && !isNaN(Number(v))) return Number(v);
+  if (DATE_LIKE.test(v.trim()) && !isNaN(Date.parse(v))) return new Date(Date.parse(v));
   return v;
 };
 const sheets = {};
 function makeSheet(name) {
-  const rows = [];
+  const rows = [], text = new Set();          // text: the cells formatted as plain text, as "row,col"
   const width = () => rows.reduce((m, r) => Math.max(m, r.length), 0);
   return sheets[name] = {
-    rows,
+    rows, text,
     appendRow(row) { rows.push(row.map(cell)); },
     getLastRow() { return rows.length; },
     getLastColumn() { return width(); },
@@ -32,12 +36,12 @@ function makeSheet(name) {
     getRange(r, c, nr = 1, nc = 1) {
       return {
         setFontWeight() { return this; },
-        setNumberFormat() { return this; },
+        setNumberFormat(f) { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) { const k = (r + i) + ',' + (c + j); if (f === '@') text.add(k); else text.delete(k); } return this; },
         clearContent() { for (let i = 0; i < nr; i++) { const row = rows[r - 1 + i]; if (row) for (let j = 0; j < nc; j++) if (c - 1 + j < row.length) row[c - 1 + j] = ''; } return this; },
         getValues() { const out = []; for (let i = 0; i < nr; i++) { const row = rows[r - 1 + i] || []; const o = []; for (let j = 0; j < nc; j++) o.push(row[c - 1 + j] ?? ''); out.push(o); } return out; },
         setValues(vals) {
           if (vals.length !== nr || vals.some(v => v.length !== nc)) throw new Error('The number of columns in the data does not match the number of columns in the range.');
-          vals.forEach((v, i) => { const row = rows[r - 1 + i] = rows[r - 1 + i] || []; v.forEach((x, j) => { row[c - 1 + j] = cell(x); }); });
+          vals.forEach((v, i) => { const row = rows[r - 1 + i] = rows[r - 1 + i] || []; v.forEach((x, j) => { row[c - 1 + j] = cell(x, text.has((r + i) + ',' + (c + j))); }); });
           return this;
         }
       };
@@ -79,6 +83,13 @@ http.createServer((req, res) => {
       if (u.pathname === '/mock-sheet/result') { res.setHeader('Content-Type', 'application/json'); return res.end(results.get(u.query.id) || '{}'); }
       if (u.pathname === '/mock-sheet/exec' && req.method === 'GET') { const out = sandbox.doGet({parameter: u.query}); res.setHeader('Content-Type', 'application/json'); return res.end(out.s); }
       if (u.pathname === '/mock-sheet/rows') return res.json(Object.fromEntries(Object.entries(sheets).map(([k, s]) => [k, s.rows])));
+      // Test hook: serve another setup seed (?file=path), or the real one again (no file), without losing the fake sheet.
+      if (u.pathname === '/mock-sheet/use-seed') {
+        const key = require.resolve(path.join(ROOT, 'data', 'setup-seed.json'));
+        delete require.cache[key]; delete require.cache[require.resolve(path.join(ROOT, 'api', 'setup.js'))];
+        if (u.query.file) require.cache[key] = {id: key, filename: key, loaded: true, exports: JSON.parse(fs.readFileSync(path.resolve(u.query.file), 'utf8'))};
+        return res.json({ok: true, file: u.query.file || 'data/setup-seed.json'});
+      }
       if (u.pathname.startsWith('/api/')) {
         const name = u.pathname.slice(5).replace(/[^a-z]/g, '');
         const file = path.join(ROOT, 'api', name + '.js');

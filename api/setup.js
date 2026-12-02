@@ -4,7 +4,8 @@
 const seed = require('../data/setup-seed.json');
 const {codeOk, sheet, readBody} = require('./_lib');
 
-const TABS = Object.values(seed.schema.entities).map(e => e.tab).concat(Object.keys(seed.lookups), ['BiT Answers']);
+// Setup Meta: which draft of each program the sheet holds (Key = program ID, Value = the draft's date).
+const TABS = Object.values(seed.schema.entities).map(e => e.tab).concat(Object.keys(seed.lookups), ['BiT Answers', 'Setup Meta']);
 const ALLOWED = new Set(TABS);
 const KINDS = new Set(['setup-save', 'setup-seed', 'setup-confirm']);
 

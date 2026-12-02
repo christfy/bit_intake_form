@@ -51,19 +51,20 @@ One passcode opens both: the home page checks it once and both pages reuse it fo
 
 ## `/setup`: the data-model version
 
-A second page at `/setup`, next to the check-in at `/checkin`, so the two can be compared. Its guide is at `/setup/guide.html` (the **Guide** button in its top bar), and **Compare: check-in form** opens the same program in the check-in. It follows Gabe's Nov 30 feedback: the form uses the data model's own names and nesting, in setup order, and saves one tab per model object.
+A second page at `/setup`, next to the check-in at `/checkin`, so the two can be compared. Its guide is at `/setup/guide.html` (the **Guide** button in its top bar), and **Compare: check-in form** opens the same program in the check-in. It follows Gabe's Nov 30 feedback: the form uses the data model's own names and nesting, in setup order, and saves one tab per model object. The Dec 1 review with Gabe added the changes listed under **Dec 2 changes** below.
 
-- **One nested form, in setup order:** Program › Cohort › Program Workflow (which workflow each cohort uses, with a line saying which one the newest cohort ends up on) › Workflow › Workflow Stage › Rubric › Rubric Criterion. Each level sits inside the one above it on a blue rail. Every record has a round open/close button and, when closed, a **Show 9 fields · 4 stages** bar; **Open every level** and **Close every level** sit at the top. Labels are the model's field names (Stage Name, Sequence, Stage Type, Reviewers per Application, Score Scale Maximum, What Each Score Means…), with one line of plain help under each. Stop at any level: every change autosaves.
+- **One nested form, in setup order:** Program › Cohort › Program Workflow (which workflow each cohort uses: the **Every cohort** row, which the model calls the program default, or an **Only <cohort>** row for one that runs differently, with a line saying which) › Workflow › Workflow Stage › Rubric › Rubric Criterion. Each level sits inside the one above it on a blue rail. Every record has a round open/close button and, when closed, a **Show 6 fields · 6 stages** bar; **Open every level** and **Close every level** sit at the top. Labels are the model's field names (Stage Name, Sequence, Stage Type, Reviewers per Application, Score Scale Maximum, What Each Score Means…), with one line of plain help under each. Stop at any level: every change autosaves.
 - **Yes, No and Comment on every record, every field and every criterion.** No turns it red and asks what isn't right. Editing a value is **not** an answer: the field gets a **Changed** tag (hover it to see what the draft said), and the final panel lists every change. The strip under the bar counts Yes answers per level.
 - **Help on everything:** every button, tag, level and flowchart box has a tooltip (on hover, or on keyboard focus).
 - **Sticky header:** the program picker, save state and the seven levels stay at the top while scrolling, on phones too.
-- **Search dropdowns** on every field with a known set of values (Program Type, Cadence, Status, Stage Type, Cohort, Workflow, Rubric): type to filter, arrow keys and Enter to pick, and **Add “…” as a new option** when it isn't there (or **Create a new workflow / rubric**). Yes/No fields stay as buttons; number fields bring up the number keyboard on phones.
-- **Shared, not copied.** Workflows and rubrics are a library. W.E. Build and ARCH use the same "Accelerator · 4-stage" workflow, and its two interview stages share one rubric. Editing a shared workflow warns who else uses it and offers **Make a copy for this program**. Pick an existing workflow or rubric, or make a new one: **+ Create a new workflow / rubric / cohort** is always the last line of its dropdown, and a stage with no rubric has a **+ New rubric** button. Either one opens the new record with its name selected.
-- **Stages:** drag to reorder (or use the arrows); Sequence, the flowchart and the sheet follow. Add or remove stages and criteria. Rubric criteria line up as a table when the pane is wide, and take three lines each when it's narrow (the usual case, nested under the stage).
+- **Search dropdowns** on every field with a known set of values (Program Type, Cadence, Status, Stage Type, Scoring Type, How Scores Combine, Cohort, Workflow, Rubric): type to filter, arrow keys and Enter to pick, and **Add “…” as a new option** when it isn't there (or **Create a new workflow / rubric**). Yes/No fields stay as buttons; number fields bring up the number keyboard on phones.
+- **Shared, not copied.** Workflows and rubrics are a library. W.E. Build and ARCH use the same "Accelerator · 6-stage" workflow, and its two interview stages share one rubric. Editing a shared workflow warns who else uses it and offers **Make a copy for this program**. Pick an existing workflow or rubric, or make a new one: **+ Create a new workflow / rubric / cohort** is always the last line of its dropdown, and a stage with no rubric has a **+ New rubric** button. Either one opens the new record with its name selected.
+- **Stages:** drag to reorder (or use the arrows); Sequence, the flowchart and the sheet follow. Add or remove stages and criteria. Rubric criteria line up as a table when the pane is wide (900px or more), and take a few lines each when it's narrow. **Hide ⇥** puts the views away so the form gets the whole width; **Flowchart & sheet** on the right edge brings them back.
 - **Same data, other views:** the form, a **Detailed flowchart** (the default: three lanes for Application Status, review and where an application can go, a Decision after every stage with Decline, Hold and Waitlist, stages that run alongside each other side by side, colored by BiT's answers; click a stage to open it in the form; **Full screen**, **Download PNG**, **Download SVG**), the original **Flowchart** (**Copy as Mermaid**), and **Sheet**, which shows each tab exactly as it is written, for this program or all programs.
+- **Questions for BiT:** under each stage, the questions for its Stage Type (from the Stage Type tab's **Questions to ask** column, one per line, so the team can edit them there); at the end of a program, its open questions (W.E. Build: where Intake & Review ends and Participation starts). Answers save to BiT Answers with the question as the field, count as still to confirm until answered, and go in the Setup Log.
 - **The final answer:** at the bottom, a Yes or No on the whole setup with a name, role and comment. Yes turns everything nobody answered into a Yes; Nos stay. It's logged in **Setup Log**.
-- **All programs in one sheet, W.E. Build first.** W.E. Build opens by default and is filled in from the Intake & Review Handbook (Nov 19). The other 11 programs are listed under "Drafts from the check-in", converted from the check-in drafts; programs with the same stages and rubrics share one workflow (12 programs, 6 workflows in use). The first visit writes them all into the sheet.
-- Scope for now: Intake & Review only. Participation, Post-participation and Tracking stay on the check-in page until their models exist.
+- **All programs in one sheet, W.E. Build first.** W.E. Build opens by default and is filled in from the Intake & Review Handbook (Nov 19) and the Dec 1 review. The other 11 programs are listed under "Drafts from the check-in", converted from the check-in drafts; programs with the same stages and rubrics share one workflow (12 programs, 6 workflows in use). The first visit writes them all into the sheet. **+ New program** at the bottom of the picker starts one from scratch; it's listed under "Added on this page".
+- Scope for now: Intake & Review only, from Application Submitted until someone is fully accepted, reference and background checks included. The flowcharts end at Accepted, then the participation record (pending). Participation, Post-participation and Tracking stay on the check-in page until their models exist. A pilot note at the top says so.
 - The form is built from the schema in `data/setup-seed.json`, so it can move to SurveyJS later without changing the data. SurveyJS wasn't used yet: it couldn't be downloaded and tested where this was built.
 
 **Its tabs in the same spreadsheet** (the page sends the column names, so they always match the schema):
@@ -75,12 +76,13 @@ A second page at `/setup`, next to the check-in at `/checkin`, so the two can be
 | Program Workflow | Program Workflow ID, Program, Cohort, Workflow, Applies To, Active, Effective From, Notes |
 | Workflow | Workflow ID, Workflow Name, Description, Status, Version, Previous Version, Stage Count |
 | Workflow Stage | Workflow Stage ID, Workflow, Stage Name, Sequence, Stage Type, Rubric, Reviewers per Application, Active, Starts (proposed field) |
-| Rubric | Rubric ID, Rubric Name, Score Scale Maximum, Status, Version, Previous Version, Criteria Count |
-| Rubric Criterion | Criterion ID, Rubric, Criterion Name, What Each Score Means, Order, Weight |
-| Program Type, Cadence, Program Status, Cohort Status, Workflow Status, Rubric Status, Stage Type | The option lists behind the search dropdowns: Value, Status (In use for Stage Type), Note. See below. |
+| Rubric | Rubric ID, Rubric Name, Score Scale Maximum, How Scores Combine (proposed field), Status, Version, Previous Version, Criteria Count |
+| Rubric Criterion | Criterion ID, Rubric, Criterion Name, What Each Score Means, Order, Scoring Type (proposed field), Weight |
+| Program Type, Cadence, Program Status, Cohort Status, Workflow Status, Rubric Status, Stage Type, Scoring Type, Score Rollup | The option lists behind the search dropdowns: Value, Status, Note. Stage Type has Application Status while here, In use (instead of Status), Note and Questions to ask. Score Rollup is the How Scores Combine list. See below. |
 | Application Status, Stage Decision | Reference lists for the flowchart. Not picked on the page yet. |
 | BiT Answers | Answer ID, Program, Record Type, Record Key, Record, Field, BiT Said, Comment, Answered At |
 | Setup Log | One row per final Yes or No, never overwritten: who, still open, BiT's Nos and comments, what was changed on the page, and the full JSON |
+| Setup Meta | Key (program ID), Value (the date of that program's draft the sheet holds), Note |
 
 Lookups (Program, Workflow, Rubric…) hold the other record's ID. A save writes only the rows that program's setup reaches; rows it removed are removed, and other programs' rows are never touched. Cells are plain text, so dates and IDs stay exactly as typed.
 
@@ -93,6 +95,18 @@ Lookups (Program, Workflow, Rubric…) hold the other record's ID. A save writes
 - Gabe and Chris own the lists. When the model moves to Salesforce, they become its picklists.
 
 To turn it on: deploy the new `Code.gs` as a new version (the same one the check-in uses). No new Vercel settings. If a Setup Log tab already exists, the new "Changed on the page" column is added on the next final answer.
+
+**Dec 2 changes** (from the Dec 1 review with Gabe). No new `Code.gs` this time: the new tab and columns go through the script that's already deployed.
+
+- W.E. Build: **Reference Check** and **Background Check** stages after Committee Review (pending BiT's answers), so the workflow is now "Accelerator · 6-stage" (same ID, updated in place; ARCH shares it, and its note says so). Only cohort C5; C2, C3 and their retired workflows are gone from the draft.
+- Check stages have no rubric and exit only as "Doesn't pass → Not Selected" in the flowcharts.
+- Stage Type questions (see above). Screening asks "What kind of screening is this?" instead of having subtypes.
+- **Scoring Type** on each criterion (Scale (1 to max), or Yes / No) and **How Scores Combine** on each rubric, both proposed fields. Tulsa Location / Relocation Readiness is flagged as likely Yes / No.
+- "Every cohort" / "Only W.E. Build C5 (2027)" instead of "Program default".
+- Open questions for BiT at the end of W.E. Build; the check-in form's W.E. Build Intake & Review asks the same four (q6 to q9). Saved check-in work picks up new draft questions by ID, unanswered, and keeps its answers.
+- **+ New program**, **Hide** views, the pilot note and the scope line.
+
+**How a changed draft reaches a sheet that already has one.** `revisions` in `tools/build_setup_seed.py` gives a program's draft a date; the sheet's **Setup Meta** tab records which draft each program holds. On load, if the sheet holds an older draft and nobody has answered anything on that program (no answers, no final answer), the page replaces that program's records with the new draft by itself and says so. Otherwise it shows a **Load the new draft** banner. Either way: answers on records that stay are kept, answers on removed records go, it happens once, and the program's own rows are rewritten (workflows or rubrics it shares are updated in place). Retired rows no program uses any more (for example C2/C3-era workflows, or the old "Check" stage type) stay in their tabs; delete them by hand if you like. Option lists are merged the same way on every load: the sheet's rows win, and new options or columns from the draft are added.
 
 ## Deploy (about 15 minutes)
 
@@ -134,6 +148,8 @@ Node 18 or newer. No packages to install.
 ## Changing the drafts
 
 Edit `tools/build_programs.py` (Intake & Review) or `tools/phase_drafts.py` (the other three phases), run `python3 tools/build_programs.py`, and redeploy. Bump `version` at the bottom of that file when you do, so people can see which drafts they confirmed against. Every value carries a confidence (`doc`, `guess` or `unknown`) and the source ids it came from.
+
+Program setup's drafts come from `tools/build_setup_seed.py` (W.E. Build from the handbook, the rest converted from `data/programs.json`): edit it, run `python3 tools/build_setup_seed.py`, and redeploy. If you change a program whose draft may already be in someone's sheet, give it a new date in `revisions` there, with one line on what changed, so the sheet picks it up (see **How a changed draft reaches a sheet**).
 
 ## How the page behaves
 

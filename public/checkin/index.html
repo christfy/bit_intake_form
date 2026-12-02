@@ -501,6 +501,13 @@ function phaseDraft(pid, phase) {
   const ph = (d.phases || {})[phase] || {basics: {}, items: {}, questions: []};
   return {id: pid, phase, name: d.name, kind: d.kind, short: d.short, template: d.template, basics: clone(ph.basics || {}), items: clone(ph.items || {}), questions: clone(ph.questions || [])};
 }
+// Saved work keeps its own copy of the questions. Questions added to our draft later (by id) are appended, unanswered.
+function withDraftQs(key, p) {
+  if (!p || !Array.isArray(p.questions) || !keyValid(key)) return p;
+  const k = splitKey(key), have = new Set(p.questions.map(q => q.id));
+  phaseDraft(k.pid, k.phase).questions.forEach(q => { if (!have.has(q.id)) p.questions.push(q); });
+  return p;
+}
 function getWork(key) {
   if (!WORK[key]) { const k = splitKey(key); WORK[key] = {p: phaseDraft(k.pid, k.phase), meta: {status: 'draft'}}; }
   return WORK[key];
@@ -729,7 +736,7 @@ function adoptRemote(id, profile, meta, at, by) {
   if (pendingKeys.has(id)) return false;               // our own unsaved edits win
   const w = WORK[id];
   if (w && w.meta.savedAt && String(w.meta.savedAt) >= String(at || '')) return false;
-  WORK[id] = {p: profile, meta: Object.assign({}, meta || {}, {savedAt: at || (meta && meta.savedAt) || ''})};
+  WORK[id] = {p: withDraftQs(id, profile), meta: Object.assign({}, meta || {}, {savedAt: at || (meta && meta.savedAt) || ''})};
   if (by) S.editors[id] = by;
   return true;
 }
@@ -2579,7 +2586,7 @@ function startView() {
   setHash(); render();
 }
 function loadLocal() {
-  allKeys().forEach(k => { const l = LS.get(KEY + 'prog:' + k); if (l && l.p) WORK[k] = {p: l.p, meta: l.meta || {status: 'progress'}}; });
+  allKeys().forEach(k => { const l = LS.get(KEY + 'prog:' + k); if (l && l.p) WORK[k] = {p: withDraftQs(k, l.p), meta: l.meta || {status: 'progress'}}; });
   const t = LS.get(KEY + 'triage'); if (t) TRI = Object.assign({signups: {}, dormant: {}, at: ''}, t);
 }
 function gateHTML(msg) {
@@ -2599,7 +2606,7 @@ async function bootHosted() {
     S.code = code; SS.set(KEY + 'code', code); DATA = j.data; S.sheet = j.sheet || '';
     loadLocal();
     // newest wins: a local copy that never reached the sheet is kept and sent again
-    Object.entries(j.latest || {}).forEach(([id, v]) => { if (!keyValid(id)) return; const l = LS.get(KEY + 'prog:' + id); const localNewer = l && !l.synced && String(l.meta && l.meta.savedAt || '') > String(v.at || ''); if (!localNewer) { WORK[id] = {p: v.profile, meta: Object.assign({}, v.meta || {status: v.kind === 'confirmed' ? 'confirmed' : 'progress', confirmedBy: v.confirmedBy, role: v.role, at: v.at}, {savedAt: v.at})}; LS.set(KEY + 'prog:' + id, {p: WORK[id].p, meta: WORK[id].meta, synced: true}); } });
+    Object.entries(j.latest || {}).forEach(([id, v]) => { if (!keyValid(id)) return; const l = LS.get(KEY + 'prog:' + id); const localNewer = l && !l.synced && String(l.meta && l.meta.savedAt || '') > String(v.at || ''); if (!localNewer) { WORK[id] = {p: withDraftQs(id, v.profile), meta: Object.assign({}, v.meta || {status: v.kind === 'confirmed' ? 'confirmed' : 'progress', confirmedBy: v.confirmedBy, role: v.role, at: v.at}, {savedAt: v.at})}; LS.set(KEY + 'prog:' + id, {p: WORK[id].p, meta: WORK[id].meta, synced: true}); } });
     if (j.triage && String(j.triage.at || '') >= String(TRI.at || '')) { TRI = {signups: {}, dormant: {}, at: j.triage.at}; (j.triage.signups || []).forEach(x => TRI.signups[x.id] = x.answer); (j.triage.dormant || []).forEach(x => TRI.dormant[x.id] = x.answer); }
     S.state = S.sheet === 'ok' ? 'saved' : 'local'; S.savedAt = '';
     startView();
@@ -2619,7 +2626,7 @@ async function bootArtifact() {
   S.mode = 'artifact'; S.db = db; S.user = user;
   S.me = user ? await user.id() : null;
   // edits made here that never reached shared storage (closed tab, dropped connection) are kept and sent again
-  allKeys().forEach(k => { const l = LS.get(KEY + 'prog:' + k); if (l && l.p && !l.synced) { WORK[k] = {p: l.p, meta: l.meta || {status: 'progress'}}; schedule(k, 1500); } });
+  allKeys().forEach(k => { const l = LS.get(KEY + 'prog:' + k); if (l && l.p && !l.synced) { WORK[k] = {p: withDraftQs(k, l.p), meta: l.meta || {status: 'progress'}}; schedule(k, 1500); } });
   const can = user ? await user.can('data.write') : null;
   if (can === false) S.readOnly = true;
   let first = true;

@@ -9,6 +9,9 @@ The seed holds:
              plus the other 11 programs converted from the check-in drafts (data/programs.json).
              Drafts that follow the same stages with the same rubrics share one workflow, as the model intends.
   notes    : where the handbook's pages disagree or a value is still open, by record and field.
+  questions: open questions for BiT at the end of a program's setup, by program.
+  revisions: the date each program's draft last changed. A sheet that holds an older draft of that program
+             picks up the new one once (by itself if nobody has answered anything yet, otherwise from a button).
 
 Run: python3 tools/build_setup_seed.py
 """
@@ -16,7 +19,7 @@ import json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DRAFTS = json.load(open(os.path.join(ROOT, 'data', 'programs.json')))
-VERSION = '2026-11-30'
+VERSION = '2026-12-02'
 
 
 def F(key, label, type='text', help='', tag='', col='', **kw):
@@ -42,11 +45,11 @@ SCHEMA = {
                               F('start', 'Program Start Date'), F('capacity', 'Capacity', help='How many people the cohort takes.', num=True),
                               F('form', 'Application Form', help='The form this cohort’s applications come from.')]},
         'pw': {'label': 'Program Workflow', 'tab': 'Program Workflow', 'list': 'pws', 'idCol': 'Program Workflow ID', 'parent': {'key': 'program', 'col': 'Program'},
-               'note': 'Which workflow a program, or one cohort, uses. Cohort blank is the program default.',
-               'fields': [F('cohort', 'Cohort', 'ref', 'Blank means the program default, used by every cohort without its own row.', ref='cohort'),
+               'note': 'Which workflow a program follows. Cohort blank means every cohort (the model calls this the program default); a cohort that runs differently gets its own row.',
+               'fields': [F('cohort', 'Cohort', 'ref', 'Every cohort, unless one runs differently. (The data model calls the every-cohort row the program default.)', ref='cohort'),
                           F('workflow', 'Workflow', 'ref', 'The process this program or cohort follows.', ref='workflow'),
-                          F('applies', 'Applies To', 'calc', 'Worked out from Cohort.'),
-                          F('active', 'Active', 'pick', 'At most one active default per program, and one active row per cohort.', options=['Yes', 'No']),
+                          F('applies', 'Applies To', 'calc', 'Worked out from Cohort, in the data model’s words: Program default is every cohort, Cohort override is only that one.'),
+                          F('active', 'Active', 'pick', 'At most one active every-cohort row per program, and one active row per cohort.', options=['Yes', 'No']),
                           F('from', 'Effective From'), F('notes', 'Notes')]},
         'workflow': {'label': 'Workflow', 'tab': 'Workflow', 'list': 'workflows', 'idCol': 'Workflow ID',
                      'note': 'The library. One workflow can serve several programs.',
@@ -69,12 +72,17 @@ SCHEMA = {
                                col='Starts (proposed field)', options=['After the previous stage', 'Alongside the previous stage'], notFirst=True)]},
         'rubric': {'label': 'Rubric', 'tab': 'Rubric', 'list': 'rubrics', 'idCol': 'Rubric ID',
                    'note': 'A stage points at a rubric. Two stages can share one.',
-                   'fields': [F('name', 'Rubric Name'), F('max', 'Score Scale Maximum', help='Each criterion is scored from 1 to this.', num=True),
+                   'fields': [F('name', 'Rubric Name'), F('max', 'Score Scale Maximum', help='Criteria scored on a scale go from 1 to this.', num=True),
+                              F('combine', 'How Scores Combine', 'pick', 'How the criteria scores become one score. Proposed in the Dec 1 review.', tag='prop',
+                                col='How Scores Combine (proposed field)', lookup='Score Rollup'),
                               F('status', 'Status', 'pick', lookup='Rubric Status'), F('version', 'Version', num=True), F('prev', 'Previous Version'),
                               F('count', 'Criteria Count', 'calc', 'Counted from its criteria.')]},
         'crit': {'label': 'Rubric Criterion', 'tab': 'Rubric Criterion', 'list': 'crit', 'idCol': 'Criterion ID', 'parent': {'key': 'rubric', 'col': 'Rubric'},
                  'note': 'One row per criterion, in order.',
-                 'fields': [F('name', 'Criterion Name'), F('means', 'What Each Score Means'), F('order', 'Order', 'calc'), F('weight', 'Weight')]},
+                 'fields': [F('name', 'Criterion Name'), F('means', 'What Each Score Means'), F('order', 'Order', 'calc'),
+                            F('kind', 'Scoring Type', 'pick', 'How this criterion is scored. Proposed in the Dec 1 review.', tag='prop',
+                              col='Scoring Type (proposed field)', lookup='Scoring Type', default='Scale (1 to max)'),
+                            F('weight', 'Weight', num=True)]},
     },
 }
 
@@ -86,13 +94,24 @@ LOOKUPS = {
     'Program Status': {'headers': ['Value', 'Status', 'Note'], 'rows': [['Active', 'Active', 'From the handbook']]},
     'Cohort Status': {'headers': ['Value', 'Status', 'Note'], 'rows': [['Applications Open', 'Active', 'From the handbook']]},
     'Rubric Status': {'headers': ['Value', 'Status', 'Note'], 'rows': [['Draft', 'Active', 'Being set up'], ['Active', 'Active', 'In use'], ['Retired', 'Active', 'Kept for history']]},
-    'Stage Type': {'headers': ['Value', 'Application Status while here', 'In use', 'Note'], 'rows': [
-        ['Screening', 'Screening', 'Yes', ''],
-        ['Interview', 'Interview', 'Yes', 'Every interview round rolls up to Interview'],
-        ['Committee', 'Committee Review', 'Yes', ''],
-        ['Knock-out', 'Submitted', 'Drafts only', 'To confirm: since Nov 19 a failed knock-out creates a review, not a stage'],
-        ['Judging', 'Judging', 'Proposed', 'Pitch nights'],
-        ['Check', 'Selected, for now', 'Later', 'Reference and background checks']]},
+    # 'Questions to ask' belong to the stage type, so every stage of that type asks them (one per line). Edit them in the sheet.
+    'Stage Type': {'headers': ['Value', 'Application Status while here', 'In use', 'Note', 'Questions to ask'], 'rows': [
+        ['Screening', 'Screening', 'Yes', '', 'What kind of screening is this? For example, reading the application, or a phone screen.'],
+        ['Interview', 'Interview', 'Yes', 'Every interview round rolls up to Interview', ''],
+        ['Committee', 'Committee Review', 'Yes', '', ''],
+        ['Knock-out', 'Submitted', 'Drafts only', 'To confirm: since Nov 19 a failed knock-out creates a review, not a stage', ''],
+        ['Judging', 'Judging', 'Proposed', 'Pitch nights', ''],
+        ['Reference Check', 'Selected', 'Proposed', 'Added Dec 2. A conditional offer is out while checks run; the status is to confirm.',
+         'Who contacts the referees, and how?\nHow many referees does each applicant need?\nWhat would make a reference a no?'],
+        ['Background Check', 'Selected', 'Proposed', 'Added Dec 2. A conditional offer is out while checks run; the status is to confirm.',
+         'Which provider runs the background check?\nHow is the applicant’s consent collected?\nHow long are the results kept?']]},
+    'Scoring Type': {'headers': ['Value', 'Status', 'Note'], 'rows': [
+        ['Scale (1 to max)', 'Active', 'Scored from 1 to the rubric’s Score Scale Maximum'],
+        ['Yes / No', 'Proposed', 'Dec 1 review: for example, Tulsa location']]},
+    'Score Rollup': {'headers': ['Value', 'Status', 'Note'], 'rows': [
+        ['Weighted average', 'Active', 'Each score times its weight, divided by the total weight'],
+        ['Average', 'Active', ''], ['Total', 'Active', 'Scores added up'],
+        ['Every criterion must pass', 'Proposed', 'For Yes / No criteria']]},
     'Workflow Status': {'headers': ['Value', 'Meaning', 'Status', 'Note'], 'rows': [
         ['Draft', 'Being set up', 'Active', ''], ['Active', 'In use', 'Active', ''], ['Retired', 'Kept for history', 'Active', '']]},
     'Application Status': {'headers': ['Value', 'Set by', 'Note'], 'rows': [
@@ -100,7 +119,7 @@ LOOKUPS = {
         ['Screening', 'Rolls up from Stage Type', 'The published list says Under Review'],
         ['Interview', 'Rolls up from Stage Type', ''],
         ['Committee Review', 'Rolls up from Stage Type', 'Not in the published eight'],
-        ['Selected', 'Automation', ''], ['Confirmed', 'Automation', ''],
+        ['Selected', 'Automation', 'A conditional offer: reference and background checks run while Selected'], ['Confirmed', 'Automation', 'To confirm: fully accepted, after the checks'],
         ['Waitlisted', 'Stage Decision', ''], ['Not Selected', 'Stage Decision', 'Records the status it ended from'],
         ['Withdrawn', 'Applicant, or automation', '']]},
     'Stage Decision': {'headers': ['Value', 'What it does', 'Note'], 'rows': [
@@ -133,28 +152,23 @@ add('program', 'programs', {'id': 'we-build', 'name': 'W.E. Build', 'type': 'Acc
 add('cohort', 'cohorts', {'id': 'we-build-c5', 'program': 'we-build', 'name': 'W.E. Build C5 (2027)', 'number': '5', 'year': '2027',
                           'status': 'Applications Open', 'open': 'Jan 12, 2027', 'deadline': 'Mar 26, 2027',
                           'start': 'August 2027', 'capacity': '10', 'form': '‹C5 form ID›'}, 'handbook')
-for n, y in [(3, 2025), (2, 2024)]:
-    add('cohort', 'cohorts', {'id': f'we-build-c{n}', 'program': 'we-build', 'name': f'W.E. Build C{n} ({y})', 'number': str(n), 'year': str(y),
-                              'status': '', 'open': '', 'deadline': '', 'start': '', 'capacity': '', 'form': ''}, 'handbook')
-add('workflow', 'workflows', {'id': 'wf-accelerator-4-stage', 'name': 'Accelerator · 4-stage', 'status': 'Active', 'version': '1', 'prev': '',
-                              'desc': 'Application screening, two interview rounds and a committee review.'}, 'handbook')
-for n, y in [(3, 2025), (2, 2024)]:
-    add('workflow', 'workflows', {'id': f'wf-we-build-c{n}-rounds', 'name': f'W.E. Build C{n} rounds', 'status': 'Retired', 'version': '1', 'prev': '',
-                                  'desc': 'Kept for history.'}, 'handbook')
+# The workflow keeps its ID from before the checks were added, so sheets that already hold it are updated in place.
+add('workflow', 'workflows', {'id': 'wf-accelerator-4-stage', 'name': 'Accelerator · 6-stage', 'status': 'Active', 'version': '1', 'prev': '',
+                              'desc': 'Application screening, two interview rounds and a committee review, then reference and background checks.'}, 'handbook')
 add('pw', 'pws', {'id': 'pw-we-build', 'program': 'we-build', 'cohort': '', 'workflow': 'wf-accelerator-4-stage', 'active': 'Yes', 'from': '', 'notes': ''}, 'handbook')
-for n in (3, 2):
-    add('pw', 'pws', {'id': f'pw-we-build-c{n}', 'program': 'we-build', 'cohort': f'we-build-c{n}', 'workflow': f'wf-we-build-c{n}-rounds',
-                      'active': 'Yes', 'from': '', 'notes': 'Kept for history'}, 'handbook')
-add('rubric', 'rubrics', {'id': 'rub-we-build-screening', 'name': 'W.E. Build Screening', 'max': '4', 'status': 'Active', 'version': '1', 'prev': ''}, 'handbook')
-add('rubric', 'rubrics', {'id': 'rub-accelerator-interview', 'name': 'Accelerator Interview', 'max': '4', 'status': 'Active', 'version': '1', 'prev': ''}, 'handbook')
+add('rubric', 'rubrics', {'id': 'rub-we-build-screening', 'name': 'W.E. Build Screening', 'max': '4', 'combine': 'Weighted average', 'status': 'Active', 'version': '1', 'prev': ''}, 'handbook')
+add('rubric', 'rubrics', {'id': 'rub-accelerator-interview', 'name': 'Accelerator Interview', 'max': '4', 'combine': 'Weighted average', 'status': 'Active', 'version': '1', 'prev': ''}, 'handbook')
+SCALE = 'Scale (1 to max)'
 for i, t in enumerate(HB_SCREEN):
-    add('crit', 'crit', {'id': f'rc-webs-{i + 1:02d}', 'rubric': 'rub-we-build-screening', 'name': t, 'means': '', 'weight': '1.00'}, 'handbook')
+    add('crit', 'crit', {'id': f'rc-webs-{i + 1:02d}', 'rubric': 'rub-we-build-screening', 'name': t, 'means': '', 'kind': SCALE, 'weight': '1.00'}, 'handbook')
 for i, t in enumerate(HB_INTERVIEW):
-    add('crit', 'crit', {'id': f'rc-acci-{i + 1:02d}', 'rubric': 'rub-accelerator-interview', 'name': t, 'means': '', 'weight': '1.00'}, 'handbook')
+    add('crit', 'crit', {'id': f'rc-acci-{i + 1:02d}', 'rubric': 'rub-accelerator-interview', 'name': t, 'means': '', 'kind': SCALE, 'weight': '1.00'}, 'handbook')
 for i, (name, typ, rub, rv) in enumerate([('Application Screening', 'Screening', 'rub-we-build-screening', '3'),
                                           ('First Round Interview', 'Interview', 'rub-accelerator-interview', '3'),
                                           ('Second Round Interview', 'Interview', 'rub-accelerator-interview', '4'),
-                                          ('Committee Review', 'Committee', '', '3')]):
+                                          ('Committee Review', 'Committee', '', '3'),
+                                          ('Reference Check', 'Reference Check', '', ''),
+                                          ('Background Check', 'Background Check', '', '')]):
     add('stage', 'stages', {'id': f'ws-acc4-{i + 1}', 'workflow': 'wf-accelerator-4-stage', 'name': name, 'type': typ, 'rubric': rub,
                             'reviewers': rv, 'active': 'Yes', 'starts': 'After the previous stage'}, 'handbook')
 
@@ -167,16 +181,40 @@ notes.update({
     'crit:rc-webs-02|name': ['tbc', 'Kept word for word. Rewording it for C5 is open (#36).'],
     'crit:rc-webs-07|name': ['tbc', 'Not scored in C4. Whether to score it is open (#35).'],
     'crit:rc-webs-09|name': ['tbc', 'Not scored in C4. Whether to score it is open (#35).'],
+    'crit:rc-webs-01|kind': ['tbc', 'Dec 1 review: likely a Yes / No (in Tulsa, or relocating) rather than 1 to 4. Ask BiT.'],
+    'rubric:rub-we-build-screening|combine': ['tbc', 'Today: each criterion 1 to 4, then the weighted average (Dec 1 review). Confirm with BiT.'],
+    'rubric:rub-accelerator-interview|combine': ['tbc', 'Assumed the same as screening. Confirm with BiT.'],
+    'stage:ws-acc4-5|name': ['tbc', 'Added Dec 2, pending BiT’s answers below. The handbook lists, after the offer: reference check, background check, then agreements.'],
+    'stage:ws-acc4-6|name': ['tbc', 'Added Dec 2, pending BiT’s answers below. Does anything wait on it (check-in question q4)?'],
+    'stage:ws-acc4-5|reviewers': ['tbc', 'Not a review by a panel. Who runs it is one of the questions below.'],
+    'stage:ws-acc4-6|reviewers': ['tbc', 'Not a review by a panel. Who runs it is one of the questions below.'],
 })
 rec_notes['workflow:wf-accelerator-4-stage'] = ('Knock-out questions aren’t a stage: when the answers are checked, the system creates a knock-out '
-                                                'review (decided Nov 19). Three stages or four is still open (#32).')
+                                                'review (decided Nov 19). Whether the second interview and the committee are one stage is still open (#32). '
+                                                'Reference and background checks were added Dec 2: Intake & Review runs until someone is fully accepted. '
+                                                'ARCH Accelerator shares this workflow, so confirm the checks apply there too, or make W.E. Build its own copy.')
+
+# Open questions at the end of a program's setup: where Intake & Review ends, and what Participation needs next (Dec 1 review).
+questions = {'we-build': [
+    {'id': 'scope', 'q': 'Does BiT’s review run until someone is fully accepted, reference and background checks included, or does it end at the committee?',
+     'why': 'Intake & Review here runs from Application Submitted until someone is accepted.'},
+    {'id': 'accepted', 'q': 'Once both checks pass, is the applicant fully accepted? That is when we would create their participation record, marked pending until they confirm.',
+     'why': 'The participation record starts the Participation phase.'},
+    {'id': 'agreement', 'q': 'Do the program agreement and anything else after the offer belong to joining the program (Participation), rather than to the review?',
+     'why': 'If so, we track who signed in Participation, not here.'},
+    {'id': 'next', 'q': 'Between being accepted and the first day, what happens? Orientation, onboarding, anything else?',
+     'why': 'This starts the Participation setup.'},
+]}
+# A program's draft changed on this date. A sheet holding an older draft of it picks up this one once.
+revisions = {'we-build': {'date': '2026-12-02', 'what': 'reference and background checks after the committee, scoring types on the rubrics, and C5 as the only cohort'}}
 
 # ------------------------------------------------------------------ the other 11 programs, from the check-in drafts
 STYPE = {'check': 'Knock-out', 'screen': 'Screening', 'interview': 'Interview', 'committee': 'Committee', 'pitch': 'Judging',
-         'reference': 'Check', 'background': 'Check', 'other': ''}
+         'reference': 'Reference Check', 'background': 'Background Check', 'other': ''}
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')[:40]
 rub_by_name = {'W.E. Build Screening': 'rub-we-build-screening', 'Accelerator Interview': 'rub-accelerator-interview'}
 HB_SIG = (('Screening', 'rub-we-build-screening'), ('Interview', 'rub-accelerator-interview'), ('Interview', 'rub-accelerator-interview'), ('Committee', ''))
+HB_SIG6 = HB_SIG + (('Reference Check', ''), ('Background Check', ''))
 
 
 def rubric_for(prog, step):
@@ -187,12 +225,12 @@ def rubric_for(prog, step):
         return rub_by_name[name]
     rid = 'rub-' + slug(name)
     rub_by_name[name] = rid
-    add('rubric', 'rubrics', {'id': rid, 'name': name, 'max': str(step.get('scale') or ''), 'status': 'Draft', 'version': '1', 'prev': ''}, 'draft')
+    add('rubric', 'rubrics', {'id': rid, 'name': name, 'max': str(step.get('scale') or ''), 'combine': '', 'status': 'Draft', 'version': '1', 'prev': ''}, 'draft')
     items = list(step.get('criteria') or [])
     for g in step.get('groups') or []:
         items += [f'{g["label"]}: {x}' for x in g['items']]
     for i, t in enumerate(items):
-        add('crit', 'crit', {'id': f'{rid.replace("rub-", "rc-")}-{i + 1:02d}', 'rubric': rid, 'name': t, 'means': '', 'weight': '1.00'}, 'draft')
+        add('crit', 'crit', {'id': f'{rid.replace("rub-", "rc-")}-{i + 1:02d}', 'rubric': rid, 'name': t, 'means': '', 'kind': 'Scale (1 to max)', 'weight': '1.00'}, 'draft')
     return rid
 
 
@@ -214,7 +252,7 @@ for sig in groups:
     pattern_names.setdefault(' · '.join(t or 'Other' for t, _ in sig), []).append(sig)
 for sig, g in groups.items():
     names = ', '.join(x['name'] for x in g['programs'])
-    if sig == HB_SIG:
+    if sig in (HB_SIG, HB_SIG6):
         wid = 'wf-accelerator-4-stage'
     else:
         pat = ' · '.join(t or 'Other' for t, _ in sig)
@@ -232,7 +270,7 @@ for sig, g in groups.items():
         add('pw', 'pws', {'id': 'pw-' + p['id'], 'program': p['id'], 'cohort': '', 'workflow': wid, 'active': 'Yes', 'from': '', 'notes': ''}, 'draft')
 
 seed = {'version': VERSION, 'showcase': 'we-build', 'phase': 'Intake & Review', 'schema': SCHEMA, 'lookups': LOOKUPS,
-        'records': records, 'source': source, 'notes': notes, 'recNotes': rec_notes}
+        'records': records, 'source': source, 'notes': notes, 'recNotes': rec_notes, 'questions': questions, 'revisions': revisions}
 
 # sanity: every reference points at a record that exists
 ids = {k: {r['id'] for r in v} for k, v in records.items()}

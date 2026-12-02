@@ -107,6 +107,15 @@ programs.append({
         q('q3', 'Which answers on the form are an automatic no?'),
         q('q4', 'After the committee says yes, what is the order: offer, reference check, background check, orientation? Does anything wait on the background check?'),
         q('q5', 'Do community reviewers enter their reviews in Salesforce?'),
+        # From the Dec 1 review with Gabe: where Intake & Review ends and Participation starts. Same questions as on the setup page.
+        q('q6', 'Does BiT’s review run until someone is fully accepted, reference and background checks included, or does it end at the committee?',
+          'Our plan: Intake & Review runs from Application Submitted until someone is accepted, checks included.'),
+        q('q7', 'Once both checks pass, is the applicant fully accepted? That is when we would create their participation record, marked pending until they confirm.',
+          'The participation record starts the Participation phase.'),
+        q('q8', 'Do the program agreement and anything else after the offer belong to joining the program (Participation), rather than to the review?',
+          'If so, we track who signed in Participation, not here.'),
+        q('q9', 'Between being accepted and the first day, what happens? Orientation, onboarding, anything else?',
+          'This starts the Participation setup.'),
     ],
     'pattern': 'Accelerator · 4-stage (v1)',
 })
@@ -597,7 +606,7 @@ for p in programs:
     assert not missing, (p['id'], missing)
 
 out = {
-    'version': '2026-11-30',
+    'version': '2026-12-02',
     'org': 'Build in Tulsa',
     'sources': SOURCES,
     'programs': programs,

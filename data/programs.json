@@ -1,5 +1,5 @@
 {
- "version": "2026-11-30",
+ "version": "2026-12-02",
  "org": "Build in Tulsa",
  "sources": {
   "HB": {
@@ -386,6 +386,26 @@
      "id": "q5",
      "q": "Do community reviewers enter their reviews in Salesforce?",
      "why": ""
+    },
+    {
+     "id": "q6",
+     "q": "Does BiT’s review run until someone is fully accepted, reference and background checks included, or does it end at the committee?",
+     "why": "Our plan: Intake & Review runs from Application Submitted until someone is accepted, checks included."
+    },
+    {
+     "id": "q7",
+     "q": "Once both checks pass, is the applicant fully accepted? That is when we would create their participation record, marked pending until they confirm.",
+     "why": "The participation record starts the Participation phase."
+    },
+    {
+     "id": "q8",
+     "q": "Do the program agreement and anything else after the offer belong to joining the program (Participation), rather than to the review?",
+     "why": "If so, we track who signed in Participation, not here."
+    },
+    {
+     "id": "q9",
+     "q": "Between being accepted and the first day, what happens? Orientation, onboarding, anything else?",
+     "why": "This starts the Participation setup."
     }
    ],
    "pattern": "Accelerator · 4-stage (v1)",

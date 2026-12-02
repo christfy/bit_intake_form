@@ -131,6 +131,30 @@ a{color:var(--sh-accent-ink)}
 @media (max-width:640px){.phone-tools{display:flex}}
 .banner{border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600}
 .banner.warn{background:var(--sh-wd-soft);color:var(--sh-wd);font-weight:500}
+.banner.pilot{background:var(--sh-accent-soft);color:var(--sh-accent-ink);font-weight:500}
+.banner.rev{background:var(--sh-prop-soft);color:var(--sh-prop);font-weight:500;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.banner.rev > span{flex:1 1 280px}
+.banner.rev small{display:block;font-weight:400;margin-top:2px}
+.scope{font-size:13px;color:var(--sh-ink-2);border-left:3px solid var(--sh-accent);padding:2px 0 2px 10px;max-width:74ch}
+/* open questions: at the end of a program, and under any stage whose type asks them */
+.qbox{display:flex;flex-direction:column;gap:8px;background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:12px;padding:12px;margin-top:10px}
+.qbox h3{font-size:17px;font-weight:760}
+.qbox > p{font-size:12.5px;color:var(--sh-ink-2)}
+.qbox.st{margin-top:0;background:var(--sh-tbd-soft);border:1px dashed var(--sh-tbd-line)}
+.qbox.st h4{margin:0;font-size:12.5px;font-weight:700;color:var(--sh-tbd)}
+.qa{display:flex;flex-direction:column;gap:4px;padding:9px 10px;border:1px solid var(--sh-rule-3);border-radius:9px;background:var(--sh-sheet)}
+.qa.done{border-color:var(--sh-ok-line);background:var(--sh-ok-bg)}
+.qa .ql{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.qa label{font-weight:650;font-size:13px;flex:1 1 240px}
+.qa small{font-size:12px;color:var(--sh-ink-3)}
+.qs{font-size:10.5px;font-weight:650;border-radius:999px;padding:2px 8px;background:var(--sh-tbd-soft);color:var(--sh-tbd)}
+.qa.done .qs{background:var(--sh-ok-soft);color:var(--sh-ok)}
+/* the views panel can be put away, so the form gets the whole width */
+.split.solo .views{display:none}
+.showviews{position:fixed;z-index:40;right:max(0px,env(safe-area-inset-right,0px));top:55%;transform:translateY(-50%);writing-mode:vertical-rl;border:1px solid var(--sh-accent);border-right:0;background:var(--sh-accent);color:var(--sh-sheet);font-weight:650;font-size:12.5px;padding:12px 7px;border-radius:10px 0 0 10px;cursor:pointer}
+.vh{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:4px 10px}
+.vh > div{display:flex;flex-direction:column;gap:2px;flex:1 1 220px;min-width:0}
+.opt.add{grid-template-columns:minmax(0,1fr);color:var(--sh-accent-ink);font-weight:650;border-top:1px dashed var(--sh-rule-2);border-radius:0 0 8px 8px;margin-top:4px}
 .banner.ok{background:var(--sh-ok-soft);color:var(--sh-ok)} .banner.no{background:var(--sh-ns-soft);color:var(--sh-ns)} .banner.draft{background:var(--sh-tbd-soft);color:var(--sh-tbd)}
 .sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-ink-3);padding:8px 0 0}
 
@@ -209,7 +233,8 @@ a{color:var(--sh-accent-ink)}
 .arow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .crit{background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;overflow-x:auto}
 /* every row is its own grid, so every column has a set width: header and rows line up */
-.ch,.cr{display:grid;grid-template-columns:46px minmax(170px,1.4fr) minmax(150px,1.1fr) 72px 236px;gap:6px;align-items:center;min-width:720px}
+.ch,.cr{display:grid;grid-template-columns:46px minmax(170px,1.4fr) minmax(150px,1.1fr) 178px 72px 236px;gap:6px;align-items:center;min-width:900px}
+.cr .ck{min-width:0}
 .cr .ctl{margin-left:0;flex-wrap:nowrap}
 .cw{display:flex;align-items:center;gap:6px;min-width:0}
 .cwl{display:none;font-size:11.5px;font-weight:650;color:var(--sh-ink-3)}
@@ -224,10 +249,11 @@ a{color:var(--sh-accent-ink)}
 .cr .cmt{padding:0 4px 4px 52px}
 /* in a narrow pane (the usual case, nested under its stage) each criterion takes three lines instead of scrolling sideways */
 .crit{container-type:inline-size}
-@container (max-width:719px){
+@container (max-width:899px){
   .ch{display:none}
   .ch,.cr{min-width:0}
-  .cr{grid-template-columns:30px minmax(0,1fr) 118px;grid-template-areas:"o n n" "o m w" "o c c";row-gap:6px;padding:8px 0}
+  .cr{grid-template-columns:30px minmax(0,1fr) 118px;grid-template-areas:"o n n" "o m m" "o k w" "o c c";row-gap:6px;padding:8px 0}
+  .cr .ck{grid-area:k}
   .cr .co{grid-area:o;align-self:start;padding-top:9px}
   .cr .cn{grid-area:n;font-weight:600}
   .cr .cm{grid-area:m}
@@ -287,6 +313,7 @@ a{color:var(--sh-accent-ink)}
 .ov{align-self:flex-start;border-radius:999px;border:1px solid var(--sh-rule-2);background:var(--sh-sheet-2);padding:6px 14px;font-weight:700;font-size:13px}
 .ov small{font-weight:500;color:var(--sh-ink-3);margin-left:6px}
 .ov.end{background:var(--sh-ok-soft);border-color:var(--sh-ok-line);color:var(--sh-ok)}
+.ov.nextp{border-style:dashed;background:var(--sh-sheet)}
 .conn{height:32px;margin-left:24px;border-left:2px solid var(--sh-rule-2);display:flex;align-items:center;padding-left:10px;font-size:11px;color:var(--sh-ink-3)}
 .fr{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
 .node{flex:1 1 240px;display:flex;flex-direction:column;gap:3px;text-align:left;border:1.5px solid var(--sh-accent);background:var(--sh-sheet);border-radius:11px;padding:9px 12px;cursor:pointer;min-width:0}
@@ -381,10 +408,10 @@ let CFG = null;                            // {programs, cohorts, pws, workflows
 let LOOK = {};                             // option lists: {name: {headers, rows}}
 let ANS = {};                              // key -> {v: 'yes'|'no'|'', c, at, program}
 let ORIG = {};                             // 'type:id|field' -> the drafted value, to show what changed
-const S = {code: '', sheet: '', state: 'idle', error: '', savedAt: '', log: {}, deleted: {}, newOpts: {}, lookMissing: {}};
+const S = {code: '', sheet: '', state: 'idle', error: '', savedAt: '', log: {}, deleted: {}, newOpts: {}, lookMissing: {}, lookFix: {}, meta: {}, metaDirty: {}, pendingRev: {}};
 let ui = Object.assign({pid: '', view: 'detail', tab: 'Workflow Stage', sheetAll: false}, LS.get(UI_KEY) || {});
 ui.sel = null; ui.open = {}; ui.cmt = null; ui.arm = null; ui.menu = false; ui.cf = {name: '', role: '', note: ''}; ui.dragId = null;
-const saveUi = () => LS.set(UI_KEY, {view: ui.view, tab: ui.tab, sheetAll: ui.sheetAll, pid: ui.pid});
+const saveUi = () => LS.set(UI_KEY, {view: ui.view, tab: ui.tab, sheetAll: ui.sheetAll, pid: ui.pid, solo: !!ui.solo});
 
 const TAG = {doc: 'From the handbook', draft: 'From the check-in draft', new: 'Added here', changed: 'Changed', tbc: 'To confirm', pend: 'Pending Chandra',
   prop: 'Proposed field', calc: 'Calculated', yes: 'BiT said yes', no: 'BiT said no'};
@@ -394,7 +421,7 @@ const TAG_TIP = {
   new: 'Added on this page. It wasn’t in the handbook or the drafts.',
   tbc: 'The sources disagree, or the value isn’t set yet. Ask BiT.',
   pend: 'Waiting on Chandra (Salesforce) to confirm.',
-  prop: 'A field the data model doesn’t have yet. Proposed in the Nov 30 review.',
+  prop: 'A field the data model doesn’t have yet. Proposed in the Nov 30 and Dec 1 reviews.',
   calc: 'Worked out from other fields. Nobody types it in.',
   yes: 'BiT confirmed this. Press Yes again to clear the answer.',
   no: 'BiT said this isn’t right. Press No again to clear the answer.'
@@ -411,12 +438,12 @@ const critOf = rid => CFG.crit.filter(x => x.rubric === rid);
 const seqOf = x => stagesOf(x.workflow).indexOf(x) + 1;
 const programOf = id => CFG.programs.find(p => p.id === id);
 const nameOf = (t, id) => { const o = byId(t, id); return o ? (o.name || '(no name yet)') : ''; };
-const pwTitle = pw => pw.cohort ? (nameOf('cohort', pw.cohort) || 'A cohort') + ' override' : 'Program default';
+const pwTitle = pw => pw.cohort ? 'Only ' + (nameOf('cohort', pw.cohort) || 'one cohort') : 'Every cohort';     // the model's "program default" is the every-cohort row
 const recTitle = key => { const k = split(key), o = objOf(key); if (!o) return key; if (k.t === 'pw') return pwTitle(o); if (k.t === 'crit') return '#' + (critOf(o.rubric).indexOf(o) + 1) + ' ' + (o.name || '(no name yet)'); return o.name || '(no name yet)'; };
 const stageTypeRow = v => ((LOOK['Stage Type'] || {rows: []}).rows.find(r => r[0] === v) || []);
 const rollupOf = type => stageTypeRow(type)[1] || '—';
 const usersOf = wfId => CFG.pws.filter(p => p.workflow === wfId).map(p => ({p, prog: programOf(p.program)}));
-const shown = (t, f, val) => f.ref ? (val ? nameOf(f.ref, val) || val : (f.ref === 'cohort' ? 'Program default' : f.ref === 'rubric' ? 'None' : '')) : val;
+const shown = (t, f, val) => f.ref ? (val ? nameOf(f.ref, val) || val : (f.ref === 'cohort' ? 'Every cohort' : f.ref === 'rubric' ? 'None' : '')) : val;
 
 function calcVal(t, o, key) {
   if (t === 'pw' && key === 'applies') return o.cohort ? 'Cohort override' : 'Program default';
@@ -436,13 +463,14 @@ const norm = v => { const t = String(v == null ? '' : v).trim(); return t !== ''
 const isChanged = (fk, val) => fk in ORIG && norm(ORIG[fk]) !== norm(val);
 
 /* what one program's setup reaches: the rows a save writes, and the answers that go with them */
-function scopeOf(pid) {
-  const cohorts = CFG.cohorts.filter(x => x.program === pid), pws = CFG.pws.filter(x => x.program === pid);
+function scopeOf(pid, cfg) {
+  cfg = cfg || CFG;
+  const cohorts = cfg.cohorts.filter(x => x.program === pid), pws = cfg.pws.filter(x => x.program === pid);
   const wfIds = uniq(pws.map(x => x.workflow).filter(Boolean));
-  const stages = CFG.stages.filter(x => wfIds.includes(x.workflow));
+  const stages = cfg.stages.filter(x => wfIds.includes(x.workflow));
   const rubIds = uniq(stages.map(x => x.rubric).filter(Boolean));
-  const out = {programs: CFG.programs.filter(x => x.id === pid), cohorts, pws, workflows: CFG.workflows.filter(x => wfIds.includes(x.id)), stages,
-    rubrics: CFG.rubrics.filter(x => rubIds.includes(x.id)), crit: CFG.crit.filter(x => rubIds.includes(x.rubric)), wfIds, rubIds};
+  const out = {programs: cfg.programs.filter(x => x.id === pid), cohorts, pws, workflows: cfg.workflows.filter(x => wfIds.includes(x.id)), stages,
+    rubrics: cfg.rubrics.filter(x => rubIds.includes(x.id)), crit: cfg.crit.filter(x => rubIds.includes(x.rubric)), wfIds, rubIds};
   out.keys = [].concat(...SEED.schema.order.map(t => out[E[t].list].map(o => t + ':' + o.id)));
   return out;
 }
@@ -451,10 +479,24 @@ function tabOf(t, rows) {
   return {name: e.tab, headers: [e.idCol].concat(e.parent ? [e.parent.col] : [], cols.map(f => f.col)),
     rows: rows.map(o => [o.id].concat(e.parent ? [o[e.parent.key] || ''] : [], cols.map(f => f.type === 'calc' ? calcVal(t, o, f.key) : (o[f.key] == null ? '' : String(o[f.key])))))};
 }
+// Open questions for BiT. A program's own come from the seed; a stage asks whatever its Stage Type lists in the
+// Stage Type tab's "Questions to ask" column (one per line), so every stage of that type asks the same ones.
+const qslug = q => String(q).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+function stageQs(type) {
+  if (!type) return [];
+  const pickQs = L => { if (!L) return ''; const qi = L.headers.indexOf('Questions to ask'), row = L.rows.find(r => String(r[0]) === type); return qi < 0 || !row ? '' : String(row[qi] || ''); };
+  const txt = pickQs(LOOK['Stage Type']) || pickQs(SEED.lookups['Stage Type']);
+  return txt.split('\n').map(x => x.trim()).filter(Boolean);
+}
+const progQs = pid => (SEED.questions || {})[pid] || [];
+const answered = k => !!((ANS[k] || {}).c || '').trim();
 const lab = key => {
   const i = key.indexOf('|'), rk = i < 0 ? key : key.slice(0, i), f = i < 0 ? '' : key.slice(i + 1), k = split(rk), e = E[k.t];
   const fd = f && e ? e.fields.find(x => x.key === f) : null;
-  return {type: e ? e.label : k.t, rk, rec: recTitle(rk), field: fd ? fd.label : '(whole record)'};
+  let field = fd ? fd.label : '(whole record)';
+  if (f.indexOf('q:') === 0) { const q = progQs(k.id).find(x => x.id === f.slice(2)); field = 'Open question: ' + (q ? q.q : f.slice(2)); }
+  if (f.indexOf('ask:') === 0) { const o = objOf(rk), q = o ? stageQs(o.type).find(x => qslug(x) === f.slice(4)) : null; field = 'Question: ' + (q || f.slice(4)); }
+  return {type: e ? e.label : k.t, rk, rec: recTitle(rk), field};
 };
 function answerRows(keys) {
   return Object.keys(ANS).filter(k => keys.includes(k.split('|')[0]) && (ANS[k].v || ANS[k].c)).map(k => {
@@ -467,9 +509,14 @@ function lookupTabs() {
   Object.keys(LOOK).forEach(n => {
     if (S.lookMissing[n]) out.push({name: n, headers: LOOK[n].headers, rows: LOOK[n].rows, onlyIfEmpty: true});
     if ((S.newOpts[n] || []).length) out.push({name: n, headers: LOOK[n].headers, rows: S.newOpts[n], addOnly: true});
+    if ((S.lookFix[n] || []).length) out.push({name: n, headers: LOOK[n].headers, rows: S.lookFix[n]});   // options and columns the drafts added since
   });
   return out;
 }
+const META_HEADERS = ['Key', 'Value', 'Note'];
+const metaRow = (pid, date) => [pid, date, `Draft of ${date} loaded on the setup page, ${fmtDate(now())}`];
+function metaFrom(tab) { const out = {}; if (tab) tab.rows.forEach(r => { if (r[0]) out[String(r[0])] = String(r[1] || ''); }); return out; }
+const currentRevs = () => Object.fromEntries(Object.entries(SEED.revisions || {}).map(([k, v]) => [k, v.date]));
 function payloadFor(pid, kind) {
   const sc = scopeOf(pid), p = programOf(pid) || {name: pid}, gone = Object.keys(S.deleted[pid] || {});
   const tabs = [tabOf('program', sc.programs),
@@ -480,11 +527,12 @@ function payloadFor(pid, kind) {
     tabOf('rubric', sc.rubrics),
     Object.assign(tabOf('crit', sc.crit), {scope: {column: 'Rubric', values: sc.rubIds}}),
     {name: 'BiT Answers', headers: ANS_HEADERS, rows: answerRows(sc.keys), scope: {column: 'Record Key', values: sc.keys.concat(gone)}}
-  ].concat(lookupTabs());
+  ].concat(lookupTabs(), S.metaDirty[pid] ? [{name: 'Setup Meta', headers: META_HEADERS, rows: [metaRow(pid, S.meta[pid] || '')]}] : []);
   return {kind, at: now(), programId: pid, programName: p.name, seedVersion: SEED.version, tabs};
 }
 function seedPayload() {
-  const tabs = SEED.schema.order.map(t => tabOf(t, listOf(t))).concat(Object.keys(LOOK).map(n => ({name: n, headers: LOOK[n].headers, rows: LOOK[n].rows, onlyIfEmpty: true})));
+  const tabs = SEED.schema.order.map(t => tabOf(t, listOf(t))).concat(Object.keys(LOOK).map(n => ({name: n, headers: LOOK[n].headers, rows: LOOK[n].rows, onlyIfEmpty: true})),
+    [{name: 'Setup Meta', headers: META_HEADERS, rows: Object.entries(currentRevs()).map(([k, d]) => metaRow(k, d))}]);
   return {kind: 'setup-seed', at: now(), seedVersion: SEED.version, tabs};
 }
 
@@ -499,7 +547,11 @@ function fromTabs(tabs) {
       const o = {id: val(r, e.idCol)};
       if (!o.id) return;
       if (e.parent) o[e.parent.key] = val(r, e.parent.col);
-      e.fields.forEach(f => { if (f.type !== 'calc') o[f.key] = f.col ? val(r, f.col) : ''; else if (f.col) o['_' + f.key] = Number(val(r, f.col)) || 0; });
+      e.fields.forEach(f => {
+        if (f.type === 'calc') { if (f.col) o['_' + f.key] = Number(val(r, f.col)) || 0; return; }
+        if (f.col && at(f.col) < 0) { const sr = (SEED.records[e.list] || []).find(x => x.id === o.id); o[f.key] = sr && sr[f.key] != null ? sr[f.key] : (f.default || ''); return; }
+        o[f.key] = f.col ? val(r, f.col) : '';
+      });
       cfg[e.list].push(o);
     });
   });
@@ -523,7 +575,7 @@ function answersFrom(tab) {
 /* ============================================================ saving */
 const dirty = new Set();
 let saveTimer = null, busy = false;
-function buffer(synced) { LS.set(BUF_KEY, {cfg: CFG, ans: ANS, look: LOOK, newOpts: S.newOpts, deleted: S.deleted, dirty: [...dirty], synced: !!synced, at: now(), seed: SEED.version}); }
+function buffer(synced) { LS.set(BUF_KEY, {cfg: CFG, ans: ANS, look: LOOK, newOpts: S.newOpts, deleted: S.deleted, meta: S.meta, metaDirty: S.metaDirty, dirty: [...dirty], synced: !!synced, at: now(), seed: SEED.version}); }
 function touch(pid) {
   dirty.add(pid || ui.pid); buffer(false);
   setSave(S.sheet === 'ok' ? 'pending' : 'local');
@@ -547,7 +599,7 @@ async function flush() {
   for (const pid of pids) {
     const sentOpts = clone(S.newOpts);
     const r = await post(payloadFor(pid, 'setup-save'));
-    if (r.ok) { delete S.deleted[pid]; S.lookMissing = {}; Object.keys(sentOpts).forEach(n => { S.newOpts[n] = (S.newOpts[n] || []).slice(sentOpts[n].length); }); }
+    if (r.ok) { delete S.deleted[pid]; delete S.metaDirty[pid]; S.lookMissing = {}; S.lookFix = {}; Object.keys(sentOpts).forEach(n => { S.newOpts[n] = (S.newOpts[n] || []).slice(sentOpts[n].length); }); }
     else { err = r.error; dirty.add(pid); }
   }
   busy = false;
@@ -596,7 +648,7 @@ const toolsHTML = () => `<a class="tg gd" href="/setup/guide.html" target="_blan
 function renderBar() {
   const p = programOf(ui.pid) || {name: ''}, show = SEED.showcase;
   const opt = q => `<button type="button" class="opt" role="option" data-act="pick-program" data-id="${esc(q.id)}" aria-selected="${q.id === ui.pid}"><span class="dot ${statusOf(q.id)}"></span><span><b>${esc(q.name)}</b><small>${esc(q.type || '')}</small></span><em>${STATUS_WORD[statusOf(q.id)]}</em></button>`;
-  const others = CFG.programs.filter(q => q.id !== show);
+  const drafts = CFG.programs.filter(q => q.id !== show && SEED.source['program:' + q.id] === 'draft'), added = CFG.programs.filter(q => q.id !== show && !SEED.source['program:' + q.id]);
   $('#head').hidden = false;
   $('#bar').innerHTML = `<div class="in1">
     <a class="brand" href="/" aria-label="Home: pick a version" data-tip="Home: pick the check-in form or program setup."><b>Program setup</b><span>Build in Tulsa</span></a>
@@ -605,7 +657,9 @@ function renderBar() {
       <button type="button" class="pick" data-act="menu" aria-haspopup="listbox" aria-expanded="${ui.menu}" data-tip="Switch program. W.E. Build is filled in from the handbook; the others are drafts from the check-in."><span class="dot ${statusOf(ui.pid)}"></span>${esc(p.name)}<small>▾</small></button>
       <div class="panel" role="listbox" aria-label="Programs" ${ui.menu ? '' : 'hidden'}>
         <div class="ph">Reviewed against the handbook</div>${programOf(show) ? opt(programOf(show)) : ''}
-        <div class="ph">Drafts from the check-in · not reviewed yet</div>${others.map(opt).join('')}
+        ${added.length ? `<div class="ph">Added on this page</div>${added.map(opt).join('')}` : ''}
+        <div class="ph">Drafts from the check-in · not reviewed yet</div>${drafts.map(opt).join('')}
+        <button type="button" class="opt add" data-act="add-program" data-tip="Start a program from scratch: a name, then its cohorts and workflow.">+ New program</button>
       </div>
     </div>
     <span class="save" id="save" role="status" data-tip="Every change saves to the team sheet about a second after you stop. This shows the last save."></span>
@@ -705,9 +759,12 @@ function formHTML() {
   const log = S.log[pid];
   out.push(`<div class="formhead"><span class="k">${esc(SEED.phase)} · ${SEED.source[pk] === 'handbook' ? 'from the handbook' : 'drafted from the check-in'}</span>
     <h1>${esc(P.name)} setup</h1>
-    <p>Each level opens inside the one above it, in setup order: the program, its cohorts, which workflow each cohort uses, that workflow’s stages, and what each stage scores. Open a level with its round button. Stop at any level; every change saves on its own. Changing a value doesn’t answer for BiT: use Yes, No and Comment for that.</p>
+    <p>Each level opens inside the one above it, in setup order: the program, its cohorts, which workflow its cohorts follow, that workflow’s stages, and what each stage scores. Open a level with its round button. Stop at any level; every change saves on its own. Changing a value doesn’t answer for BiT: use Yes, No and Comment for that.</p>
+    <p class="scope"><b>Intake &amp; Review</b> runs from Application Submitted until someone is fully accepted, reference and background checks included. Their participation record starts the next phase.</p>
     <div class="legend">${['doc', 'draft', 'changed', 'tbc', 'pend', 'prop', 'calc', 'yes', 'no'].map(t => tagHTML(t, t === 'changed' ? 'Changed on this page from the drafted value. Hover a Changed tag on a field to see what the draft said.' : '')).join('')}</div>
     <div class="frow"><button type="button" class="tg" data-act="open-all" data-tip="Open every level, all the way down to the rubric criteria.">Open every level</button><button type="button" class="tg" data-act="close-all" data-tip="Close everything below the program.">Close every level</button><span class="phone-tools frow">${toolsHTML()}</span></div></div>`);
+  out.push(`<div class="banner pilot" role="note"><b>New, and a pilot.</b> We’re trying this tool to make these reviews faster. Say Yes or No as you go. If something is missing or wrong, a Comment on the closest thing is enough: we read every one.</div>`);
+  if (S.pendingRev[pid]) { const rv = SEED.revisions[pid]; out.push(`<div class="banner rev" role="note"><span>A newer draft of this setup is ready (${esc(fmtDate(rv.date + 'T12:00:00'))}): ${esc(rv.what)}.<small>Loading it replaces this program’s setup with the new draft. BiT’s answers on everything that stays are kept.</small></span><button type="button" class="btn" data-act="load-rev" data-tip="Load the newer draft of this program’s setup.">Load the new draft</button></div>`); }
   if (S.sheet !== 'ok') out.push(`<div class="banner warn" role="note">${esc(SHEET_WHY[S.sheet] || SHEET_WHY.unreachable)}</div>`);
   if (log) out.push(`<div class="banner ${/^Not yet/.test(log.answer) ? 'no' : 'ok'}">${/^Not yet/.test(log.answer) ? '✕ Not yet' : '✓ Confirmed'}: ${esc(log.by)}${log.role ? ', ' + esc(log.role) : ''}, ${esc(fmtDate(log.at))}${log.note ? ` · “${esc(log.note)}”` : ''}</div>`);
   else if (SEED.source[pk] !== 'handbook') out.push(`<div class="banner draft">This program’s setup was converted from the check-in draft and hasn’t been reviewed against the data model yet.</div>`);
@@ -720,32 +777,48 @@ function formHTML() {
       o.push(block(k, [c.status, c.deadline && 'Deadline ' + c.deadline, c.capacity && 'Capacity ' + c.capacity].filter(Boolean).join(' · ') || 'No dates yet', {ctl: delBtn(k, 'cohort')}, () => fields('cohort', k, c)));
     });
     o.push(addBtn('+ Add cohort', 'add-cohort', '', `Add a cohort to ${P.name}.`));
-    o.push(sec('Program Workflow · which workflow each cohort uses'));
+    o.push(sec('Program Workflow · which workflow the cohorts follow'));
     o.push(note(resolveText(pid)));
     myPws.forEach(pw => {
       const k = 'pw:' + pw.id, wf = byId('workflow', pw.workflow);
       o.push(block(k, '→ ' + (wf ? wf.name + ' (v' + (wf.version || '?') + ')' : 'no workflow') + (pw.active === 'No' ? ' · inactive' : ''), {ctl: pw.cohort ? delBtn(k, 'override') : ''}, () => {
         const q = [fields('pw', k, pw)];
         if (!wf) return q.join('');
-        if (firstMine(wf.id) !== pw) q.push(`<div class="lrow"><span>Uses the same workflow as the ${esc(pwTitle(firstMine(wf.id)).toLowerCase())} row: ${esc(wf.name)}.</span><button type="button" class="lbtn" data-act="jump" data-k="workflow:${esc(wf.id)}" data-tip="Open that workflow, where it’s filled in.">Go to it</button></div>`);
+        if (firstMine(wf.id) !== pw) q.push(`<div class="lrow"><span>Same workflow as “${esc(pwTitle(firstMine(wf.id)))}”: ${esc(wf.name)}.</span><button type="button" class="lbtn" data-act="jump" data-k="workflow:${esc(wf.id)}" data-tip="Open that workflow, where it’s filled in.">Go to it</button></div>`);
         else q.push(workflowHTML(wf, pid, firstStageMine));
         return q.join('');
       }));
     });
     const free = myCohorts.find(c => !myPws.some(p => p.cohort === c.id));
-    o.push(addBtn('+ Add cohort override', 'add-pw', free ? '' : 'disabled', free ? 'Add a row for a cohort that follows a different workflow than the program default.' : 'Every cohort already has its own row.', 'Only for a cohort that runs differently.'));
+    o.push(addBtn('+ A cohort that runs differently', 'add-pw', free ? '' : 'disabled', free ? 'Add a row for one cohort that follows a different workflow from the rest.' : 'Every cohort already has its own row.', 'Rarely needed: most cohorts follow the same workflow.'));
     return o.join('');
   }));
+  out.push(questionsHTML(pid));
   out.push(finalHTML(pid));
   return out.join('');
 }
+function qaHTML(key, q, why) {
+  const a = ANS[key] || {}, done = answered(key), id = 'qa-' + safeId(key);
+  return `<div class="qa ${done ? 'done' : ''}"><div class="ql"><label for="${id}">${esc(q)}</label><span class="qs">${done ? 'Answered' : 'Open'}</span></div>${why ? `<small>${esc(why)}</small>` : ''}
+    <textarea id="${id}" class="ta" data-bind="c|${esc(key)}" placeholder="BiT’s answer, in their words">${esc(a.c || '')}</textarea></div>`;
+}
+function questionsHTML(pid) {
+  const qs = progQs(pid); if (!qs.length) return '';
+  return `<section class="qbox" aria-label="Open questions for BiT"><h3>Open questions for BiT</h3>
+    <p>Where Intake &amp; Review ends and Participation starts. Answers save with everything else; leave any you can’t answer yet.</p>
+    ${qs.map(q => qaHTML(`program:${pid}|q:${q.id}`, q.q, q.why)).join('')}</section>`;
+}
+function stageQsHTML(x) {
+  const qs = stageQs(x.type); if (!qs.length) return '';
+  return `<div class="qbox st"><h4>Questions for BiT about every ${esc(x.type)} stage</h4>${qs.map(q => qaHTML(`stage:${x.id}|ask:${qslug(q)}`, q, '')).join('')}</div>`;
+}
 function resolveText(pid) {
-  const cohorts = CFG.cohorts.filter(x => x.program === pid), pws = CFG.pws.filter(x => x.program === pid && x.active !== 'No');
-  const def = pws.find(x => !x.cohort), wfn = id => { const w = byId('workflow', id); return w ? `${w.name} (v${w.version || '?'})` : 'a workflow that no longer exists'; };
-  if (!cohorts.length) return def ? `No cohorts yet. Every cohort will use the program default: ${wfn(def.workflow)}.` : 'No cohorts and no active program default yet.';
-  const c = cohorts[0], own = pws.find(x => x.cohort === c.id);
-  if (own) return `${c.name} has its own row, so it uses ${wfn(own.workflow)}.`;
-  return def ? `${c.name} has no row of its own, so it uses the program default: ${wfn(def.workflow)}.` : `${c.name} has no row of its own and there is no active program default, so it has no workflow.`;
+  const P = programOf(pid) || {name: 'this program'}, pws = CFG.pws.filter(x => x.program === pid && x.active !== 'No');
+  const def = pws.find(x => !x.cohort), own = pws.filter(x => x.cohort);
+  const wfn = id => { const w = byId('workflow', id); return w ? `${w.name} (v${w.version || '?'})` : 'a workflow that no longer exists'; };
+  const base = def && def.workflow ? `Every ${P.name} cohort follows ${wfn(def.workflow)}` : def ? `Pick the workflow every ${P.name} cohort follows` : `No workflow is set for every ${P.name} cohort yet`;
+  const ex = own.map(x => `${nameOf('cohort', x.cohort) || 'one cohort'} follows ${x.workflow ? wfn(x.workflow) : 'no workflow yet'}`);
+  return base + (ex.length ? `, except: ${ex.join('; ')}.` : '.');
 }
 function workflowHTML(wf, pid, firstStageMine) {
   const k = 'workflow:' + wf.id, st = stagesOf(wf.id), users = usersOf(wf.id);
@@ -765,7 +838,7 @@ function workflowHTML(wf, pid, firstStageMine) {
       o.push(block(sk, sub, {drag: true, title: (i + 1) + '. ' + (x.name || '(no name yet)'), ctl:
         `<button type="button" class="mini" data-act="move" data-k="${esc(x.id)}" data-v="-1" aria-label="Move this stage earlier" data-tip="Move this stage one place earlier."${i === 0 ? ' disabled' : ''}>↑</button>` +
         `<button type="button" class="mini" data-act="move" data-k="${esc(x.id)}" data-v="1" aria-label="Move this stage later" data-tip="Move this stage one place later."${i === st.length - 1 ? ' disabled' : ''}>↓</button>` + delBtn(sk, 'stage')}, () => {
-        const q = [fields('stage', sk, x)];
+        const q = [fields('stage', sk, x), stageQsHTML(x)];
         const r = byId('rubric', x.rubric);
         if (!r) q.push(`<div class="lrow"><span>No rubric on this stage. Pick one in Rubric above, or start a new one.</span><button type="button" class="lbtn" data-act="new-rubric" data-k="${esc(x.id)}" data-tip="Create a new rubric for this stage and open it, ready to add criteria.">+ New rubric</button></div>`);
         else if (firstStageMine(r.id) === x) q.push(rubricHTML(r));
@@ -780,18 +853,20 @@ function workflowHTML(wf, pid, firstStageMine) {
 }
 function rubricHTML(r) {
   const k = 'rubric:' + r.id, cr = critOf(r.id), users = CFG.stages.filter(x => x.rubric === r.id);
-  return block(k, plural(cr.length, 'criterion', 'criteria') + ' · scored 1 to ' + (r.max || '?'),
+  return block(k, [plural(cr.length, 'criterion', 'criteria'), 'scored 1 to ' + (r.max || '?'), r.combine].filter(Boolean).join(' · '),
     {badge: users.length > 1 ? 'Shared · used by ' + users.length + ' stages' : '', badgeTip: 'Rubrics are shared. Every stage that uses this rubric scores the same criteria.'}, () => [
     fields('rubric', k, r), sec('Rubric Criteria'),
-    `<div class="crit"><div class="ch"><span>Order</span><span>Criterion Name</span><span>What Each Score Means</span><span>Weight</span><span>BiT said</span></div>` +
+    `<div class="crit"><div class="ch"><span>Order</span><span>Criterion Name</span><span>What Each Score Means</span><span>Scoring Type</span><span>Weight</span><span>BiT said</span></div>` +
     cr.map((y, j) => {
-      const ck = 'crit:' + y.id, a = ANS[ck] || {}, nt = SEED.notes[ck + '|name'];
+      const ck = 'crit:' + y.id, a = ANS[ck] || {}, nt = SEED.notes[ck + '|name'], nk = SEED.notes[ck + '|kind'], yn = /yes/i.test(y.kind || '');
+      const kk = ck + '|kind', kid = 'f-' + safeId(kk);
       return `<div class="cr ${vcls(a.v)} ${ui.sel === ck ? 'sel' : ''}" id="rec-${safeId(ck)}"><span class="co">${j + 1}</span>
         <input class="in cn" type="text" aria-label="Criterion Name, number ${j + 1}" data-bind="f|${esc(ck)}|name" value="${esc(y.name)}" placeholder="Criterion Name" autocomplete="off">
-        <input class="in cm" type="text" aria-label="What each score means, number ${j + 1}" data-bind="f|${esc(ck)}|means" value="${esc(y.means)}" placeholder="[What 1 to ${esc(r.max || '4')} mean]" autocomplete="off">
+        <input class="in cm" type="text" aria-label="What each score means, number ${j + 1}" data-bind="f|${esc(ck)}|means" value="${esc(y.means)}" placeholder="${yn ? '[What a Yes means]' : `[What 1 to ${esc(r.max || '4')} mean]`}" autocomplete="off">
+        <div class="combo ck"><input class="in" type="text" id="${kid}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cb-list" aria-label="Scoring Type, number ${j + 1}" data-combo="${esc(kk)}" value="${esc(y.kind || '')}" placeholder="Scoring type" autocomplete="off" spellcheck="false"><button type="button" class="cb-btn" tabindex="-1" data-act="combo-open" data-k="${esc(kk)}" aria-label="Show scoring types" data-tip="How this criterion is scored: on the scale, or Yes / No. A proposed field.">▾</button></div>
         <label class="cw"><span class="cwl">Weight</span><input class="in" type="text" aria-label="Weight, number ${j + 1}" data-bind="f|${esc(ck)}|weight" value="${esc(y.weight)}" autocomplete="off" inputmode="decimal"></label>
         <span class="ctl">${ynHTML(ck, 'Criterion ' + (j + 1))}${delBtn(ck, 'criterion')}</span>
-        ${nt ? `<span class="cnote">${esc(nt[1])}</span>` : ''}${cmtHTML(ck)}</div>`;
+        ${nt ? `<span class="cnote">${esc(nt[1])}</span>` : ''}${nk ? `<span class="cnote">Scoring Type: ${esc(nk[1])}</span>` : ''}${cmtHTML(ck)}</div>`;
     }).join('') + (cr.length ? '' : '<p class="sempty">No criteria yet.</p>') + '</div>',
     addBtn('+ Add criterion', 'add-crit', `data-k="${esc(r.id)}"`, 'Add a criterion at the end of this rubric.')
   ].join(''));
@@ -807,6 +882,8 @@ function stillOpen(pid) {
       if ((tag === 'tbc' || tag === 'pend') && !(ANS[fk] || {}).v) list.push(`${recTitle(rk)} · ${f.label}${tag === 'pend' ? ' (Chandra)' : ''}`);
     });
   });
+  sc.stages.forEach(x => stageQs(x.type).forEach(q => { if (!answered(`stage:${x.id}|ask:${qslug(q)}`)) list.push(`${x.name} · ${q}`); }));
+  progQs(pid).forEach(q => { if (!answered(`program:${pid}|q:${q.id}`)) list.push(`Open question · ${q.q}`); });
   return list;
 }
 function remarks(pid) {
@@ -859,7 +936,7 @@ function comboItems(k, q) {
     if (cur) items.push({v: '', label: 'Leave it blank', note: ''});
   } else if (f.ref === 'workflow') items = CFG.workflows.map(w => ({v: w.id, label: w.name || '(no name yet)', note: [w.status, plural(usersOf(w.id).length, 'user', 'users')].filter(Boolean).join(' · ')}));
   else if (f.ref === 'rubric') items = [{v: '', label: 'None', note: 'no rubric'}].concat(CFG.rubrics.map(r => ({v: r.id, label: r.name || '(no name yet)', note: plural(critOf(r.id).length, 'criterion', 'criteria')})));
-  else if (f.ref === 'cohort') items = [{v: '', label: 'Program default', note: 'every cohort without its own row'}].concat(CFG.cohorts.filter(c => c.program === o.program).map(c => ({v: c.id, label: c.name || '(no name yet)', note: c.year || ''})));
+  else if (f.ref === 'cohort') items = [{v: '', label: 'Every cohort', note: 'the program default'}].concat(CFG.cohorts.filter(c => c.program === o.program).map(c => ({v: c.id, label: c.name || '(no name yet)', note: c.year || ''})));
   items.forEach(i => { i.cur = i.v === cur; });
   const qq = q.trim().toLowerCase();
   let list = qq ? items.filter(i => i.label.toLowerCase().includes(qq)) : items;
@@ -920,7 +997,7 @@ function comboChoose(i, refocus) {
   } else if (it.add && f.ref === 'rubric') {
     const r = newRubric(v || ((o.name ? o.name : 'New') + ' rubric')); v = r.id; made = 'rubric:' + r.id;
   } else if (it.add && f.ref === 'cohort') {
-    const c = {id: uid(o.program), program: o.program, name: v || 'New cohort', number: '', year: '', status: '', open: '', deadline: '', start: '', capacity: '', form: ''}; CFG.cohorts.unshift(c); v = c.id; ui.open['cohort:' + c.id] = true; made = 'cohort:' + c.id;
+    const c = {id: uid(o.program), program: o.program, name: v || 'New cohort', number: '', year: '', status: '', open: '', deadline: '', start: '', capacity: '', form: ''}; CFG.cohorts.push(c); v = c.id; ui.open['cohort:' + c.id] = true; made = 'cohort:' + c.id;
   }
   if (String(o[f.key] == null ? '' : o[f.key]) !== String(v)) { o[f.key] = v; touch(); }
   if (t === 'pw' && f.key === 'workflow' && v) ui.open['workflow:' + v] = true;
@@ -946,11 +1023,12 @@ function resolvedWorkflow(pid) {
   return {cohort: c, pw, wf: pw ? byId('workflow', pw.workflow) : null};
 }
 function unsettled(sk) { return ['reviewers', 'rubric', 'type'].some(f => { const n = SEED.notes[sk + '|' + f], fd = fieldOf('stage', f), t = n ? n[0] : fd.tag; return (t === 'pend' || t === 'tbc') && !(ANS[sk + '|' + f] || {}).v; }); }
+const isCheck = type => / Check$/.test(type || '');
 function flowModel(pid) {
   const r = resolvedWorkflow(pid), st = r.wf ? stagesOf(r.wf.id) : [];
-  return {r, nodes: st.map((x, i) => {
+  return {r, checks: st.some(x => isCheck(x.type)), nodes: st.map((x, i) => {
     const k = 'stage:' + x.id, v = (ANS[k] || {}).v, fieldNo = Object.keys(ANS).some(a => a.indexOf(k + '|') === 0 && ANS[a].v === 'no');
-    const exits = [{d: 'Decline', t: 'Not Selected', cls: ''}].concat(x.type === 'Committee' ? [{d: 'Waitlist', t: 'Waitlisted', cls: 'wl'}] : [{d: 'Hold', t: 'On Hold', cls: 'hold'}]);
+    const exits = isCheck(x.type) ? [{d: 'Doesn’t pass', t: 'Not Selected', cls: ''}] : [{d: 'Decline', t: 'Not Selected', cls: ''}].concat(x.type === 'Committee' ? [{d: 'Waitlist', t: 'Waitlisted', cls: 'wl'}] : [{d: 'Hold', t: 'On Hold', cls: 'hold'}]);
     const tone = v === 'no' || fieldNo ? 'no' : v === 'yes' ? 'ok' : unsettled(k) ? 'tbc' : '';
     return {k, x, i, exits, tone, cls: [tone, x.active === 'No' ? 'off' : '', ui.sel === k ? 'sel' : ''].join(' '),
       inLabel: i === 0 ? 'enters review' : x.starts === 'Alongside the previous stage' ? 'alongside the previous stage' : 'Advance'};
@@ -969,7 +1047,9 @@ function flowHTML(pid) {
           <span class="nm">${esc([n.x.rubric ? 'Rubric: ' + nameOf('rubric', n.x.rubric) : 'No rubric', n.x.reviewers ? n.x.reviewers + ' reviewers per application' : 'Reviewers not set'].join(' · '))}</span>
           <span class="ns">Application Status: ${esc(rollupOf(n.x.type))}</span></button>
         <div class="exits">${n.exits.map(x => `<span class="ex ${x.cls}"><b>${x.d}</b> → ${x.t}</span>`).join('')}</div></div>`).join('')}
-      <div class="conn">Advance</div><div class="ov end">Selected<small>then Confirmed</small></div>
+      <div class="conn">Advance</div>${m.checks ? '' : '<div class="ov end">Selected<small>a conditional offer</small></div><div class="conn">checks pass, offer accepted</div>'}
+      <div class="ov end">Accepted<small>fully accepted</small></div><div class="conn">next phase</div>
+      <div class="ov nextp">Program Participation<small>a participation record, Pending until they confirm</small></div>
       <div class="wd">Withdrawn can happen from any open status.</div>
       <div class="fnote2">Decision and status values are still to confirm: see the Stage Decision and Application Status tabs under Sheet.</div></div>`
     : '<p class="sempty">This workflow has no stages yet. Add one in the form.</p>'}`;
@@ -985,11 +1065,13 @@ function mermaidOf(pid) {
     n.exits.forEach((x, j) => { const xid = `X${n.i + 1}_${j}`; L.push(`  ${xid}(["${q(x.t)}"])`, `  ${id} -.->|"${q(x.d)}"| ${xid}`); });
     prev = id;
   });
-  L.push('  SEL(["Selected"])', `  ${prev} -->|"Advance"| SEL`, '  CON(["Confirmed"])', '  SEL --> CON');
+  if (m.checks) L.push('  ACC(["Accepted"])', `  ${prev} -->|"Advance"| ACC`);
+  else L.push('  SEL(["Selected"])', `  ${prev} -->|"Advance"| SEL`, '  ACC(["Accepted"])', '  SEL -->|"checks pass, offer accepted"| ACC');
+  L.push('  PP["Program Participation<br/><small>Pending until they confirm</small>"]', '  ACC -.->|"next phase"| PP');
   L.push('  classDef ok fill:#dcf1e4,stroke:#1f7a46,color:#1f7a46;', '  classDef no fill:#fbe3e0,stroke:#b83427,color:#7a1f16;', '  classDef tbc fill:#fff3d6,stroke:#c9952f,stroke-dasharray:4 3;', '  classDef exit fill:#fbe3e0,stroke:#b83427,color:#7a1f16;');
   ['ok', 'no', 'tbc'].forEach(c => { const ids = m.nodes.filter(n => n.tone === c).map(n => 'N' + (n.i + 1)); if (ids.length) L.push(`  class ${ids.join(',')} ${c};`); });
   const xs = [].concat(...m.nodes.map(n => n.exits.map((x, j) => `X${n.i + 1}_${j}`))); if (xs.length) L.push(`  class ${xs.join(',')} exit;`);
-  L.push('  class SEL,CON ok;');
+  L.push(m.checks ? '  class ACC ok;' : '  class SEL,ACC ok;');
   return L.join('\n');
 }
 
@@ -1113,15 +1195,24 @@ function detailSVG(pid, mode, Wd) {
   // the end
   if (m.nodes.length) {
     cy = y + 30 + 19;
+    const top0 = cy;
     body += vArrow(prevBottom, cy - 19, 'Advance', 'k');
-    body += oval(cy, 'Selected', 'ok') + pill(SL, cy, 'Selected', pal.okSoft, pal.ok);
-    const cy2 = cy + 19 + 30 + 19;
-    body += vArrow(cy + 19, cy2 - 19, 'offer accepted', 'k');
-    body += oval(cy2, 'Confirmed', 'ok') + pill(SL, cy2, 'Confirmed', pal.okSoft, pal.ok);
+    if (!m.checks) {          // no checks in this workflow: Selected first, then accepted
+      body += oval(cy, 'Selected', 'ok') + pill(SL, cy, 'Selected', pal.okSoft, pal.ok);
+      const c2 = cy + 19 + 30 + 19;
+      body += vArrow(cy + 19, c2 - 19, 'checks pass, offer accepted', 'k'); cy = c2;
+    }
+    body += oval(cy, 'Accepted', 'ok') + pill(SL, cy, 'Confirmed', pal.okSoft, pal.ok);
+    // where Intake & Review hands over
+    const nl = wrapT('A participation record is created, Pending until they confirm and sign the program agreement.', ML.w - 40, 11.5, 400);
+    const nTop = cy + 19 + 28, nh = 34 + nl.length * 15;
+    body += line([[cx, cy + 19], [cx, nTop - 1]], 'g', {dash: '4 3'}) + T(cx + 9, cy + 19 + 18, 'next phase', {s: 11, c: pal.ink3});
+    body += `<rect x="${ML.x + 4}" y="${nTop}" width="${ML.w - 8}" height="${nh}" rx="10" fill="${pal.bg}" stroke="${pal.acc}" stroke-width="1.4" stroke-dasharray="6 4"/>` +
+      T(ML.x + 18, nTop + 20, 'PROGRAM PARTICIPATION · NEXT PHASE', {s: 9.5, w: 700, c: pal.accInk, ls: '0.6'}) + TL(ML.x + 18, nTop + 38, nl, {s: 11.5, c: pal.ink2}, 15);
     // withdrawn, from anywhere
     const wb = outBox('THE APPLICANT WITHDRAWS', 'Withdrawn', 'From any open status, at any stage', pal.wdSoft, pal.wd);
-    body += wb.at(cy - 19) + pill(SL, cy2 + 46, 'Withdrawn', pal.wdSoft, pal.wd);
-    y = Math.max(cy2 + 46 + 13, cy - 19 + wb.h);
+    body += wb.at(top0 - 19) + pill(SL, nTop + nh / 2, 'Withdrawn', pal.wdSoft, pal.wd);
+    y = Math.max(nTop + nh, top0 - 19 + wb.h);
   } else {
     body += T(cx, y + 40, 'No stages yet. Add one in the form.', {s: 12.5, c: pal.ink3, a: 'middle'}); y += 60;
   }
@@ -1191,7 +1282,7 @@ const VIEWS = [['detail', 'Detailed flowchart', 'The full flowchart: each stage,
 function renderViews() {
   const el = $('#views'); if (!el) return;
   if (!VIEWS.some(v => v[0] === ui.view)) ui.view = 'detail';
-  el.innerHTML = `<div class="vh"><b>Same setup, other views</b><span>Change anything in the form and these follow. Click a stage to open it in the form.</span></div>
+  el.innerHTML = `<div class="vh"><div><b>Same setup, other views</b><span>Change anything in the form and these follow. Click a stage to open it in the form.</span></div><button type="button" class="tg" data-act="views-hide" data-tip="Put this panel away so the form gets the whole width. The button on the right edge brings it back.">Hide ⇥</button></div>
     <div class="vbar"><div class="vtabs" role="group" aria-label="View">${VIEWS.map(v => `<button type="button" class="vt" aria-pressed="${ui.view === v[0]}" data-act="view" data-v="${v[0]}" data-tip="${esc(v[2])}">${esc(v[1])}</button>`).join('')}</div>
     ${ui.view === 'flow' ? '<button type="button" class="tg" data-act="copy-mmd" data-tip="Copy this flowchart as Mermaid, to paste into Confluence or GitHub.">Copy as Mermaid</button>' : ''}</div>
     ${ui.view === 'detail' ? detailHTML(ui.pid) : ui.view === 'flow' ? flowHTML(ui.pid) : sheetHTML(ui.pid)}`;
@@ -1207,7 +1298,8 @@ function renderForm() {
 }
 function render() {
   renderBar(); renderLevels();
-  $('#app').innerHTML = `<div class="split"><section class="form" id="form" aria-label="Setup form"></section><aside class="views" id="views" aria-label="Other views of the same setup"></aside></div>
+  $('#app').innerHTML = `<div class="split ${ui.solo ? 'solo' : ''}"><section class="form" id="form" aria-label="Setup form"></section><aside class="views" id="views" aria-label="Other views of the same setup"></aside></div>
+    ${ui.solo ? '<button type="button" class="showviews" data-act="views-show" data-tip="Show the flowcharts and the sheet again.">◧ Flowchart &amp; sheet</button>' : ''}
     <p class="foot">Field names follow the Intake &amp; Review Workflow Model (Nov 18) and the Nov 19 session. Drafts as of ${esc(SEED.version)}. The check-in form at <a href="/checkin/">/checkin</a> keeps working as before.</p>`;
   renderForm(); renderViews();
 }
@@ -1306,6 +1398,8 @@ function exportOf(pid) {
   SEED.schema.order.forEach(t => { const tb = tabOf(t, sc[E[t].list]); out[E[t].tab] = tb.rows.map(r => Object.fromEntries(tb.headers.map((h, i) => [h, r[i]]))); });
   out['BiT Answers'] = answerRows(sc.keys).map(r => Object.fromEntries(ANS_HEADERS.map((h, i) => [h, r[i]])));
   out.changedOnThePage = changes(pid);
+  out.openQuestions = progQs(pid).map(q => ({question: q.q, answer: ((ANS[`program:${pid}|q:${q.id}`] || {}).c || '').trim()}))
+    .concat(...scopeOf(pid).stages.map(x => stageQs(x.type).map(q => ({stage: x.name, question: q, answer: ((ANS[`stage:${x.id}|ask:${qslug(q)}`] || {}).c || '').trim()}))));
   out.flowchartMermaid = mermaidOf(pid);
   return out;
 }
@@ -1332,6 +1426,24 @@ async function confirm(v) {
     renderBar(); renderAllButBar(); toast(v === 'yes' ? `${programOf(pid).name} setup confirmed` : 'Recorded: not yet');
     const s3 = $('#cf-status'); if (s3) s3.textContent = v === 'yes' ? 'Confirmed and saved.' : 'Recorded as not yet, and saved.';
   } else { dirty.add(pid); setSave('error', r.error); const s3 = $('#cf-status'); if (s3) { s3.textContent = 'Not saved yet. Try again in a moment.'; s3.className = 'status err'; } }
+}
+// Replace one program's setup with the seed's newer draft: its program row, cohorts, workflow rows, and the workflows,
+// stages, rubrics and criteria they reach. Answers on records that stay are kept; the rest go, from the sheet too.
+function applyRevision(pid) {
+  const rv = (SEED.revisions || {})[pid]; if (!rv) return;
+  const before = scopeOf(pid), neu = scopeOf(pid, SEED.records);
+  const drop = (list, recs) => { const ids = new Set(recs.map(o => o.id)); CFG[list] = CFG[list].filter(o => !ids.has(o.id)); };
+  const at = CFG.programs.findIndex(x => x.id === pid);
+  drop('programs', before.programs); drop('cohorts', before.cohorts); drop('pws', before.pws);
+  drop('workflows', neu.workflows); drop('rubrics', neu.rubrics);
+  CFG.stages = CFG.stages.filter(x => !neu.wfIds.includes(x.workflow));          // the new draft's stages replace them; other workflows keep theirs
+  CFG.crit = CFG.crit.filter(x => !neu.rubIds.includes(x.rubric));
+  CFG.programs.splice(at < 0 ? CFG.programs.length : at, 0, ...clone(neu.programs));
+  ['cohorts', 'pws', 'workflows', 'stages', 'rubrics', 'crit'].forEach(l => CFG[l].push(...clone(neu[l])));
+  const keep = new Set(scopeOf(pid).keys);
+  before.keys.forEach(k => { if (!keep.has(k)) dropAnswers(k); });
+  S.meta[pid] = rv.date; S.metaDirty[pid] = true; ui.open = {['program:' + pid]: true};
+  touch(pid);
 }
 function pickProgram(id) {
   if (!programOf(id)) return;
@@ -1362,11 +1474,19 @@ const ACT = {
   del(t) { del(t.dataset.k); },
   'open-all'() { setAll(true); },
   'close-all'() { setAll(false); },
-  'add-cohort'() { const c = {id: uid(ui.pid), program: ui.pid, name: 'New cohort', number: '', year: '', status: '', open: '', deadline: '', start: '', capacity: '', form: ''}; CFG.cohorts.unshift(c); ui.open['cohort:' + c.id] = true; ui.sel = 'cohort:' + c.id; touch(); renderAllButBar(); const el = document.getElementById('f-' + safeId('cohort:' + c.id + '|name')); if (el) { el.focus(); el.select(); } },
+  'add-cohort'() { const c = {id: uid(ui.pid), program: ui.pid, name: 'New cohort', number: '', year: '', status: '', open: '', deadline: '', start: '', capacity: '', form: ''}; CFG.cohorts.push(c); ui.open['cohort:' + c.id] = true; ui.sel = 'cohort:' + c.id; touch(); renderAllButBar(); const el = document.getElementById('f-' + safeId('cohort:' + c.id + '|name')); if (el) { el.focus(); el.select(); } },
   'add-pw'() { const mine = CFG.pws.filter(p => p.program === ui.pid), c = CFG.cohorts.find(x => x.program === ui.pid && !mine.some(p => p.cohort === x.id)); if (!c) return; const def = mine.find(p => !p.cohort); const pw = {id: uid('pw'), program: ui.pid, cohort: c.id, workflow: def ? def.workflow : '', active: 'Yes', from: '', notes: ''}; CFG.pws.push(pw); ui.open['pw:' + pw.id] = true; ui.sel = 'pw:' + pw.id; touch(); renderAllButBar(); },
   'add-stage'(t) { const s = {id: uid('ws'), workflow: t.dataset.k, name: 'New stage', type: 'Interview', rubric: '', reviewers: '', active: 'Yes', starts: 'After the previous stage'}; CFG.stages.push(s); ui.open['stage:' + s.id] = true; ui.sel = 'stage:' + s.id; touch(); renderAllButBar(); const el = document.getElementById('f-' + safeId('stage:' + s.id + '|name')); if (el) { el.focus(); el.select(); } },
   'add-crit'(t) { const c = {id: uid('rc'), rubric: t.dataset.k, name: '', means: '', weight: '1.00'}; CFG.crit.push(c); ui.sel = 'crit:' + c.id; touch(); renderAllButBar(); const el = document.querySelector(`[data-bind="${CSS.escape('f|crit:' + c.id + '|name')}"]`); if (el) el.focus(); },
   'copy-wf'(t) { copyWorkflow(t.dataset.k); },
+  'add-program'() {
+    const id = uid('p'), P = {id, name: 'New program', type: '', cadence: '', status: ''};
+    CFG.programs.push(P); CFG.pws.push({id: uid('pw'), program: id, cohort: '', workflow: '', active: 'Yes', from: '', notes: ''});
+    S.meta[id] = ''; ui.menu = false; touch(id); pickProgram(id); focusName('program:' + id);
+  },
+  'load-rev'() { const pid = ui.pid; applyRevision(pid); delete S.pendingRev[pid]; pickProgram(pid); toast('The new draft is loaded'); },
+  'views-hide'() { ui.solo = true; saveUi(); hideTip(); render(); },
+  'views-show'() { ui.solo = false; saveUi(); hideTip(); render(); },
   'new-rubric'(t) { const x = byId('stage', t.dataset.k); if (!x) return; const r = newRubric((x.name || 'New') + ' rubric'); x.rubric = r.id; ui.open['stage:' + x.id] = true; touch(); renderAllButBar(); focusName('rubric:' + r.id); },
   view(t) { ui.view = t.dataset.v; saveUi(); renderViews(); },
   tab(t) { ui.tab = t.dataset.v; saveUi(); renderViews(); },
@@ -1475,25 +1595,49 @@ async function boot(code) {
   SEED = j.seed; E = SEED.schema.entities; S.sheet = j.sheet || ''; S.log = j.log || {};
   buildOrig();
   const tabs = j.tabs || {}, haveSheet = S.sheet === 'ok' && tabs.Program && tabs.Program.rows.length;
-  LOOK = {}; S.lookMissing = {};
+  LOOK = {}; S.lookMissing = {}; S.lookFix = {};
   Object.keys(SEED.lookups).forEach(n => {
-    if (tabs[n] && tabs[n].rows.length) LOOK[n] = {headers: tabs[n].headers, rows: tabs[n].rows};
-    else { LOOK[n] = clone(SEED.lookups[n]); if (haveSheet) S.lookMissing[n] = true; }
+    const sd = SEED.lookups[n];
+    if (!(tabs[n] && tabs[n].rows.length)) { LOOK[n] = clone(sd); if (haveSheet) S.lookMissing[n] = true; return; }
+    // The sheet's list wins. Options and columns the drafts added since are merged in, and written back once;
+    // a cell the team edited is never overwritten.
+    const L = LOOK[n] = {headers: tabs[n].headers.slice(), rows: tabs[n].rows.map(r => r.slice())}, had = tabs[n].headers, fix = [];
+    sd.headers.forEach(h => { if (L.headers.indexOf(h) < 0) L.headers.push(h); });
+    L.rows.forEach(r => { while (r.length < L.headers.length) r.push(''); });
+    sd.rows.forEach(sr => {
+      const row = L.rows.find(r => String(r[0]).toLowerCase() === String(sr[0]).toLowerCase());
+      if (!row) { const nr = L.headers.map(h => { const i = sd.headers.indexOf(h); return i < 0 ? '' : sr[i]; }); L.rows.push(nr); fix.push(nr); return; }
+      let filled = false;
+      sd.headers.forEach((h, i) => { const j = L.headers.indexOf(h); if (had.indexOf(h) < 0 && String(sr[i] || '') && !String(row[j] || '')) { row[j] = sr[i]; filled = true; } });
+      if (filled) fix.push(row);
+    });
+    if (fix.length && haveSheet) S.lookFix[n] = fix;
   });
   CFG = haveSheet ? fromTabs(tabs) : clone(SEED.records);
   ANS = haveSheet ? answersFrom(tabs['BiT Answers']) : {};
+  S.meta = haveSheet ? metaFrom(tabs['Setup Meta']) : currentRevs();
   const buf = LS.get(BUF_KEY);
   if (buf && buf.cfg && !buf.synced) {          // edits this browser made that never reached the sheet win
     CFG = buf.cfg; ANS = buf.ans || {}; S.deleted = buf.deleted || {}; S.newOpts = buf.newOpts || {}; (buf.dirty || []).forEach(p => dirty.add(p));
+    S.meta = Object.assign({}, S.meta, buf.meta || {}); S.metaDirty = buf.metaDirty || {};
     Object.keys(S.newOpts).forEach(n => (S.newOpts[n] || []).forEach(row => { if (LOOK[n] && !LOOK[n].rows.some(x => x[0] === row[0])) LOOK[n].rows.push(row); }));
-  } else if (buf && buf.cfg && S.sheet !== 'ok') { CFG = buf.cfg; ANS = buf.ans || {}; if (buf.look) LOOK = buf.look; }
+  } else if (buf && buf.cfg && S.sheet !== 'ok') { CFG = buf.cfg; ANS = buf.ans || {}; if (buf.look) LOOK = buf.look; S.meta = buf.meta || {}; }
+  // A program whose draft changed since this sheet took it: load the new draft now if nobody has answered anything
+  // on it yet, or offer it with a button if they have.
+  const touched = pid => !!S.log[pid] || scopeOf(pid).keys.some(rk => Object.keys(ANS).some(k => (k === rk || k.indexOf(rk + '|') === 0) && (ANS[k].v || ANS[k].c)));
+  const loaded = [];
+  Object.entries(SEED.revisions || {}).forEach(([pid, rv]) => {
+    if ((S.meta[pid] || '') >= rv.date || !SEED.records.programs.some(x => x.id === pid)) return;
+    if (programOf(pid) && touched(pid)) S.pendingRev[pid] = rv.date; else { applyRevision(pid); loaded.push(pid); }
+  });
   const want = decodeURIComponent(location.hash.slice(1));
   pickProgram(programOf(want) ? want : programOf(ui.pid) ? ui.pid : SEED.showcase);
+  if (loaded.length) toast(`New draft loaded: ${loaded.map(x => (programOf(x) || {name: x}).name).join(', ')}`);
   if (S.sheet === 'ok' && !haveSheet) {           // first visit: write every program's drafts into the empty tabs once
     setSave('busy');
     const s = await post(seedPayload());
     if (s.ok) { S.savedAt = now(); setSave('saved'); toast('The setup tabs were added to the team sheet'); } else setSave('error', s.error);
-  } else if (Object.keys(S.lookMissing).some(n => S.lookMissing[n])) dirty.add(ui.pid);   // new option lists: write them once
+  } else if (Object.keys(S.lookMissing).some(n => S.lookMissing[n]) || Object.keys(S.lookFix).length) dirty.add(ui.pid);   // new option lists, options or columns: write them once
   if (dirty.size) { setSave('pending'); saveTimer = setTimeout(flush, 600); } else if (S.state === 'idle') renderSave();
 }
 boot(SS.get(CODE_KEY) || '');

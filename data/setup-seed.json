@@ -1,5 +1,5 @@
 {
- "version": "2026-11-30",
+ "version": "2026-12-02",
  "showcase": "we-build",
  "phase": "Intake & Review",
  "schema": {
@@ -142,13 +142,13 @@
      "key": "program",
      "col": "Program"
     },
-    "note": "Which workflow a program, or one cohort, uses. Cohort blank is the program default.",
+    "note": "Which workflow a program follows. Cohort blank means every cohort (the model calls this the program default); a cohort that runs differently gets its own row.",
     "fields": [
      {
       "key": "cohort",
       "label": "Cohort",
       "type": "ref",
-      "help": "Blank means the program default, used by every cohort without its own row.",
+      "help": "Every cohort, unless one runs differently. (The data model calls the every-cohort row the program default.)",
       "col": "Cohort",
       "ref": "cohort"
      },
@@ -164,14 +164,14 @@
       "key": "applies",
       "label": "Applies To",
       "type": "calc",
-      "help": "Worked out from Cohort.",
+      "help": "Worked out from Cohort, in the data model’s words: Program default is every cohort, Cohort override is only that one.",
       "col": "Applies To"
      },
      {
       "key": "active",
       "label": "Active",
       "type": "pick",
-      "help": "At most one active default per program, and one active row per cohort.",
+      "help": "At most one active every-cohort row per program, and one active row per cohort.",
       "col": "Active",
       "options": [
        "Yes",
@@ -348,9 +348,18 @@
       "key": "max",
       "label": "Score Scale Maximum",
       "type": "text",
-      "help": "Each criterion is scored from 1 to this.",
+      "help": "Criteria scored on a scale go from 1 to this.",
       "col": "Score Scale Maximum",
       "num": true
+     },
+     {
+      "key": "combine",
+      "label": "How Scores Combine",
+      "type": "pick",
+      "help": "How the criteria scores become one score. Proposed in the Dec 1 review.",
+      "tag": "prop",
+      "col": "How Scores Combine (proposed field)",
+      "lookup": "Score Rollup"
      },
      {
       "key": "status",
@@ -417,11 +426,22 @@
       "col": "Order"
      },
      {
+      "key": "kind",
+      "label": "Scoring Type",
+      "type": "pick",
+      "help": "How this criterion is scored. Proposed in the Dec 1 review.",
+      "tag": "prop",
+      "col": "Scoring Type (proposed field)",
+      "lookup": "Scoring Type",
+      "default": "Scale (1 to max)"
+     },
+     {
       "key": "weight",
       "label": "Weight",
       "type": "text",
       "help": "",
-      "col": "Weight"
+      "col": "Weight",
+      "num": true
      }
     ]
    }
@@ -563,44 +583,106 @@
     "Value",
     "Application Status while here",
     "In use",
-    "Note"
+    "Note",
+    "Questions to ask"
    ],
    "rows": [
     [
      "Screening",
      "Screening",
      "Yes",
-     ""
+     "",
+     "What kind of screening is this? For example, reading the application, or a phone screen."
     ],
     [
      "Interview",
      "Interview",
      "Yes",
-     "Every interview round rolls up to Interview"
+     "Every interview round rolls up to Interview",
+     ""
     ],
     [
      "Committee",
      "Committee Review",
      "Yes",
+     "",
      ""
     ],
     [
      "Knock-out",
      "Submitted",
      "Drafts only",
-     "To confirm: since Nov 19 a failed knock-out creates a review, not a stage"
+     "To confirm: since Nov 19 a failed knock-out creates a review, not a stage",
+     ""
     ],
     [
      "Judging",
      "Judging",
      "Proposed",
-     "Pitch nights"
+     "Pitch nights",
+     ""
     ],
     [
-     "Check",
-     "Selected, for now",
-     "Later",
-     "Reference and background checks"
+     "Reference Check",
+     "Selected",
+     "Proposed",
+     "Added Dec 2. A conditional offer is out while checks run; the status is to confirm.",
+     "Who contacts the referees, and how?\nHow many referees does each applicant need?\nWhat would make a reference a no?"
+    ],
+    [
+     "Background Check",
+     "Selected",
+     "Proposed",
+     "Added Dec 2. A conditional offer is out while checks run; the status is to confirm.",
+     "Which provider runs the background check?\nHow is the applicant’s consent collected?\nHow long are the results kept?"
+    ]
+   ]
+  },
+  "Scoring Type": {
+   "headers": [
+    "Value",
+    "Status",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Scale (1 to max)",
+     "Active",
+     "Scored from 1 to the rubric’s Score Scale Maximum"
+    ],
+    [
+     "Yes / No",
+     "Proposed",
+     "Dec 1 review: for example, Tulsa location"
+    ]
+   ]
+  },
+  "Score Rollup": {
+   "headers": [
+    "Value",
+    "Status",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Weighted average",
+     "Active",
+     "Each score times its weight, divided by the total weight"
+    ],
+    [
+     "Average",
+     "Active",
+     ""
+    ],
+    [
+     "Total",
+     "Active",
+     "Scores added up"
+    ],
+    [
+     "Every criterion must pass",
+     "Proposed",
+     "For Yes / No criteria"
     ]
    ]
   },
@@ -667,12 +749,12 @@
     [
      "Selected",
      "Automation",
-     ""
+     "A conditional offer: reference and background checks run while Selected"
     ],
     [
      "Confirmed",
      "Automation",
-     ""
+     "To confirm: fully accepted, after the checks"
     ],
     [
      "Waitlisted",
@@ -821,32 +903,6 @@
     "start": "August 2027",
     "capacity": "10",
     "form": "‹C5 form ID›"
-   },
-   {
-    "id": "we-build-c3",
-    "program": "we-build",
-    "name": "W.E. Build C3 (2025)",
-    "number": "3",
-    "year": "2025",
-    "status": "",
-    "open": "",
-    "deadline": "",
-    "start": "",
-    "capacity": "",
-    "form": ""
-   },
-   {
-    "id": "we-build-c2",
-    "program": "we-build",
-    "name": "W.E. Build C2 (2024)",
-    "number": "2",
-    "year": "2024",
-    "status": "",
-    "open": "",
-    "deadline": "",
-    "start": "",
-    "capacity": "",
-    "form": ""
    }
   ],
   "pws": [
@@ -858,24 +914,6 @@
     "active": "Yes",
     "from": "",
     "notes": ""
-   },
-   {
-    "id": "pw-we-build-c3",
-    "program": "we-build",
-    "cohort": "we-build-c3",
-    "workflow": "wf-we-build-c3-rounds",
-    "active": "Yes",
-    "from": "",
-    "notes": "Kept for history"
-   },
-   {
-    "id": "pw-we-build-c2",
-    "program": "we-build",
-    "cohort": "we-build-c2",
-    "workflow": "wf-we-build-c2-rounds",
-    "active": "Yes",
-    "from": "",
-    "notes": "Kept for history"
    },
    {
     "id": "pw-build-up",
@@ -980,27 +1018,11 @@
   "workflows": [
    {
     "id": "wf-accelerator-4-stage",
-    "name": "Accelerator · 4-stage",
+    "name": "Accelerator · 6-stage",
     "status": "Active",
     "version": "1",
     "prev": "",
-    "desc": "Application screening, two interview rounds and a committee review."
-   },
-   {
-    "id": "wf-we-build-c3-rounds",
-    "name": "W.E. Build C3 rounds",
-    "status": "Retired",
-    "version": "1",
-    "prev": "",
-    "desc": "Kept for history."
-   },
-   {
-    "id": "wf-we-build-c2-rounds",
-    "name": "W.E. Build C2 rounds",
-    "status": "Retired",
-    "version": "1",
-    "prev": "",
-    "desc": "Kept for history."
+    "desc": "Application screening, two interview rounds and a committee review, then reference and background checks."
    },
    {
     "id": "wf-knock-out-interview-committee-build-up",
@@ -1089,6 +1111,26 @@
     "type": "Committee",
     "rubric": "",
     "reviewers": "3",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-acc4-5",
+    "workflow": "wf-accelerator-4-stage",
+    "name": "Reference Check",
+    "type": "Reference Check",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-acc4-6",
+    "workflow": "wf-accelerator-4-stage",
+    "name": "Background Check",
+    "type": "Background Check",
+    "rubric": "",
+    "reviewers": "",
     "active": "Yes",
     "starts": "After the previous stage"
    },
@@ -1248,6 +1290,7 @@
     "id": "rub-we-build-screening",
     "name": "W.E. Build Screening",
     "max": "4",
+    "combine": "Weighted average",
     "status": "Active",
     "version": "1",
     "prev": ""
@@ -1256,6 +1299,7 @@
     "id": "rub-accelerator-interview",
     "name": "Accelerator Interview",
     "max": "4",
+    "combine": "Weighted average",
     "status": "Active",
     "version": "1",
     "prev": ""
@@ -1264,6 +1308,7 @@
     "id": "rub-build-up-intake-summary",
     "name": "BUILD UP Intake Summary",
     "max": "",
+    "combine": "",
     "status": "Draft",
     "version": "1",
     "prev": ""
@@ -1272,6 +1317,7 @@
     "id": "rub-ffpn-screening",
     "name": "FFPN Screening",
     "max": "4",
+    "combine": "",
     "status": "Draft",
     "version": "1",
     "prev": ""
@@ -1280,6 +1326,7 @@
     "id": "rub-ppn-screening",
     "name": "PPN Screening",
     "max": "",
+    "combine": "",
     "status": "Draft",
     "version": "1",
     "prev": ""
@@ -1288,6 +1335,7 @@
     "id": "rub-1921-award",
     "name": "1921 Award",
     "max": "",
+    "combine": "",
     "status": "Draft",
     "version": "1",
     "prev": ""
@@ -1299,6 +1347,7 @@
     "rubric": "rub-we-build-screening",
     "name": "Tulsa Location / Relocation Readiness",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1306,6 +1355,7 @@
     "rubric": "rub-we-build-screening",
     "name": "Company Age (founded < 5 years from 2026)",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1313,6 +1363,7 @@
     "rubric": "rub-we-build-screening",
     "name": "Incorporated Status",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1320,6 +1371,7 @@
     "rubric": "rub-we-build-screening",
     "name": "# of Paying Clients / Users / Contracts",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1327,6 +1379,7 @@
     "rubric": "rub-we-build-screening",
     "name": "KPI Tracking Readiness",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1334,6 +1387,7 @@
     "rubric": "rub-we-build-screening",
     "name": "Accelerator Saturation (≤ 1 prior accelerator)",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1341,6 +1395,7 @@
     "rubric": "rub-we-build-screening",
     "name": "Revenue Generated (recent)",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1348,6 +1403,7 @@
     "rubric": "rub-we-build-screening",
     "name": "Stage & PMF (in-market, Emerging / Strong PMF)",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1355,6 +1411,7 @@
     "rubric": "rub-we-build-screening",
     "name": "Recurring Revenue / Early Revenue Quality",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1362,6 +1419,7 @@
     "rubric": "rub-we-build-screening",
     "name": "Customer Acquisition Strategy Clarity",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1369,6 +1427,7 @@
     "rubric": "rub-we-build-screening",
     "name": "Commitment to 25% Growth",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1376,6 +1435,7 @@
     "rubric": "rub-we-build-screening",
     "name": "Revenue",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1383,6 +1443,7 @@
     "rubric": "rub-accelerator-interview",
     "name": "Founder / Solution Fit",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1390,6 +1451,7 @@
     "rubric": "rub-accelerator-interview",
     "name": "Market & GTM Strategy",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1397,6 +1459,7 @@
     "rubric": "rub-accelerator-interview",
     "name": "Tulsa Commitment",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1404,6 +1467,7 @@
     "rubric": "rub-accelerator-interview",
     "name": "ICP Clarity",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1411,6 +1475,7 @@
     "rubric": "rub-accelerator-interview",
     "name": "Traction Proof",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1418,6 +1483,7 @@
     "rubric": "rub-accelerator-interview",
     "name": "Sales Process & Pipeline",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1425,6 +1491,7 @@
     "rubric": "rub-accelerator-interview",
     "name": "Business Acumen",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1432,6 +1499,7 @@
     "rubric": "rub-accelerator-interview",
     "name": "25% Growth Potential",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1439,6 +1507,7 @@
     "rubric": "rub-build-up-intake-summary",
     "name": "Tech track: Problem clarity and relevance",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1446,6 +1515,7 @@
     "rubric": "rub-build-up-intake-summary",
     "name": "Tech track: Customer understanding and discovery readiness",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1453,6 +1523,7 @@
     "rubric": "rub-build-up-intake-summary",
     "name": "Tech track: Product approach and validation fit",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1460,6 +1531,7 @@
     "rubric": "rub-build-up-intake-summary",
     "name": "Tech track: Coachability and learning orientation",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1467,6 +1539,7 @@
     "rubric": "rub-build-up-intake-summary",
     "name": "Tech track: Commitment and program fit",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1474,6 +1547,7 @@
     "rubric": "rub-build-up-intake-summary",
     "name": "CPG track: Buyer / consumer problem clarity",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1481,6 +1555,7 @@
     "rubric": "rub-build-up-intake-summary",
     "name": "CPG track: Customer discovery and demand signals",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1488,6 +1563,7 @@
     "rubric": "rub-build-up-intake-summary",
     "name": "CPG track: Product concept readiness",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1495,6 +1571,7 @@
     "rubric": "rub-build-up-intake-summary",
     "name": "CPG track: Coachability and learning orientation",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1502,6 +1579,7 @@
     "rubric": "rub-build-up-intake-summary",
     "name": "CPG track: Commitment and program fit",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1509,6 +1587,7 @@
     "rubric": "rub-ffpn-screening",
     "name": "Founder",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1516,6 +1595,7 @@
     "rubric": "rub-ffpn-screening",
     "name": "Product (problem and solution)",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1523,6 +1603,7 @@
     "rubric": "rub-ffpn-screening",
     "name": "Business model",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1530,6 +1611,7 @@
     "rubric": "rub-ffpn-screening",
     "name": "Traction",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1537,6 +1619,7 @@
     "rubric": "rub-ffpn-screening",
     "name": "Market",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1544,6 +1627,7 @@
     "rubric": "rub-ffpn-screening",
     "name": "Team",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1551,6 +1635,7 @@
     "rubric": "rub-ffpn-screening",
     "name": "Need for the Female Founders Pitch Night workshops",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1558,6 +1643,7 @@
     "rubric": "rub-ppn-screening",
     "name": "Problem-solution fit and value proposition",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1565,6 +1651,7 @@
     "rubric": "rub-ppn-screening",
     "name": "Target customer / market opportunity",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1572,6 +1659,7 @@
     "rubric": "rub-ppn-screening",
     "name": "Team - product/service fit",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1579,6 +1667,7 @@
     "rubric": "rub-ppn-screening",
     "name": "Traction",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1586,6 +1675,7 @@
     "rubric": "rub-ppn-screening",
     "name": "Pitch deck / pitch",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1593,6 +1683,7 @@
     "rubric": "rub-ppn-screening",
     "name": "Need for the Product Pitch Night workshops",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1600,6 +1691,7 @@
     "rubric": "rub-1921-award",
     "name": "Business success and impact",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1607,6 +1699,7 @@
     "rubric": "rub-1921-award",
     "name": "Commitment to the Tulsa community",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    },
    {
@@ -1614,6 +1707,7 @@
     "rubric": "rub-1921-award",
     "name": "Embodies the resilient, innovative spirit of Black Wall Street",
     "means": "",
+    "kind": "Scale (1 to max)",
     "weight": "1.00"
    }
   ]
@@ -1621,14 +1715,8 @@
  "source": {
   "program:we-build": "handbook",
   "cohort:we-build-c5": "handbook",
-  "cohort:we-build-c3": "handbook",
-  "cohort:we-build-c2": "handbook",
   "workflow:wf-accelerator-4-stage": "handbook",
-  "workflow:wf-we-build-c3-rounds": "handbook",
-  "workflow:wf-we-build-c2-rounds": "handbook",
   "pw:pw-we-build": "handbook",
-  "pw:pw-we-build-c3": "handbook",
-  "pw:pw-we-build-c2": "handbook",
   "rubric:rub-we-build-screening": "handbook",
   "rubric:rub-accelerator-interview": "handbook",
   "crit:rc-webs-01": "handbook",
@@ -1655,6 +1743,8 @@
   "stage:ws-acc4-2": "handbook",
   "stage:ws-acc4-3": "handbook",
   "stage:ws-acc4-4": "handbook",
+  "stage:ws-acc4-5": "handbook",
+  "stage:ws-acc4-6": "handbook",
   "program:build-up": "draft",
   "rubric:rub-build-up-intake-summary": "draft",
   "crit:rc-build-up-intake-summary-01": "draft",
@@ -1762,6 +1852,34 @@
    "tbc",
    "Not scored in C4. Whether to score it is open (#35)."
   ],
+  "crit:rc-webs-01|kind": [
+   "tbc",
+   "Dec 1 review: likely a Yes / No (in Tulsa, or relocating) rather than 1 to 4. Ask BiT."
+  ],
+  "rubric:rub-we-build-screening|combine": [
+   "tbc",
+   "Today: each criterion 1 to 4, then the weighted average (Dec 1 review). Confirm with BiT."
+  ],
+  "rubric:rub-accelerator-interview|combine": [
+   "tbc",
+   "Assumed the same as screening. Confirm with BiT."
+  ],
+  "stage:ws-acc4-5|name": [
+   "tbc",
+   "Added Dec 2, pending BiT’s answers below. The handbook lists, after the offer: reference check, background check, then agreements."
+  ],
+  "stage:ws-acc4-6|name": [
+   "tbc",
+   "Added Dec 2, pending BiT’s answers below. Does anything wait on it (check-in question q4)?"
+  ],
+  "stage:ws-acc4-5|reviewers": [
+   "tbc",
+   "Not a review by a panel. Who runs it is one of the questions below."
+  ],
+  "stage:ws-acc4-6|reviewers": [
+   "tbc",
+   "Not a review by a panel. Who runs it is one of the questions below."
+  ],
   "program:ffpn|cadence": [
    "tbc",
    "The check-in draft says: once a year (it has run up to three times a year before)."
@@ -1800,6 +1918,36 @@
   ]
  },
  "recNotes": {
-  "workflow:wf-accelerator-4-stage": "Knock-out questions aren’t a stage: when the answers are checked, the system creates a knock-out review (decided Nov 19). Three stages or four is still open (#32)."
+  "workflow:wf-accelerator-4-stage": "Knock-out questions aren’t a stage: when the answers are checked, the system creates a knock-out review (decided Nov 19). Whether the second interview and the committee are one stage is still open (#32). Reference and background checks were added Dec 2: Intake & Review runs until someone is fully accepted. ARCH Accelerator shares this workflow, so confirm the checks apply there too, or make W.E. Build its own copy."
+ },
+ "questions": {
+  "we-build": [
+   {
+    "id": "scope",
+    "q": "Does BiT’s review run until someone is fully accepted, reference and background checks included, or does it end at the committee?",
+    "why": "Intake & Review here runs from Application Submitted until someone is accepted."
+   },
+   {
+    "id": "accepted",
+    "q": "Once both checks pass, is the applicant fully accepted? That is when we would create their participation record, marked pending until they confirm.",
+    "why": "The participation record starts the Participation phase."
+   },
+   {
+    "id": "agreement",
+    "q": "Do the program agreement and anything else after the offer belong to joining the program (Participation), rather than to the review?",
+    "why": "If so, we track who signed in Participation, not here."
+   },
+   {
+    "id": "next",
+    "q": "Between being accepted and the first day, what happens? Orientation, onboarding, anything else?",
+    "why": "This starts the Participation setup."
+   }
+  ]
+ },
+ "revisions": {
+  "we-build": {
+   "date": "2026-12-02",
+   "what": "reference and background checks after the committee, scoring types on the rubrics, and C5 as the only cohort"
+  }
  }
 }
