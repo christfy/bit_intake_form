@@ -152,8 +152,6 @@ a{color:var(--sh-accent-ink)}
 /* the views panel can be put away, so the form gets the whole width */
 .split.solo .views{display:none}
 .showviews{position:fixed;z-index:40;right:max(0px,env(safe-area-inset-right,0px));top:55%;transform:translateY(-50%);writing-mode:vertical-rl;border:1px solid var(--sh-accent);border-right:0;background:var(--sh-accent);color:var(--sh-sheet);font-weight:650;font-size:12.5px;padding:12px 7px;border-radius:10px 0 0 10px;cursor:pointer}
-.vh{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:4px 10px}
-.vh > div{display:flex;flex-direction:column;gap:2px;flex:1 1 220px;min-width:0}
 .opt.add{grid-template-columns:minmax(0,1fr);color:var(--sh-accent-ink);font-weight:650;border-top:1px dashed var(--sh-rule-2);border-radius:0 0 8px 8px;margin-top:4px}
 .banner.ok{background:var(--sh-ok-soft);color:var(--sh-ok)} .banner.no{background:var(--sh-ns-soft);color:var(--sh-ns)} .banner.draft{background:var(--sh-tbd-soft);color:var(--sh-tbd)}
 .sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-ink-3);padding:8px 0 0}
@@ -295,7 +293,8 @@ a{color:var(--sh-accent-ink)}
 .status{font-size:12.5px;color:var(--sh-ink-3)} .status.err{color:var(--sh-ns)}
 
 /* views */
-.vh{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+.vh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:4px 10px;margin-bottom:10px}
+.vh > div{display:flex;flex-direction:column;gap:2px;flex:1 1 220px;min-width:0}
 .vh b{font-family:var(--sh-f-display);font-weight:760;font-stretch:90%;font-size:17px}
 .vh span{font-size:12.5px;color:var(--sh-ink-2)}
 .vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
