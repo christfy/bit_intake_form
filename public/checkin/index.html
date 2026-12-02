@@ -325,6 +325,12 @@ a.tg{text-decoration:none}
 @media (max-width:1700px){.brk{display:block;flex-basis:100%;height:0}}
 @media (max-width:560px){.bar .prog{display:none} .phases{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none} .phases button{white-space:nowrap}}
 .banner.no{background:var(--sh-ns-soft);color:var(--sh-ns)}
+.banner.rev{background:var(--sh-accent-soft);color:var(--sh-ink);font-weight:500;flex-wrap:wrap;justify-content:space-between}
+.banner.rev > span{flex:1 1 280px}
+.banner.rev small{display:block;color:var(--sh-ink-3);font-size:12.5px;margin-top:2px}
+.fhead p.scope{font-size:13px;color:var(--sh-ink-3)}
+.qgrp{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-accent-ink);font-weight:650;margin-top:6px}
+.sq{display:flex;flex-direction:column;gap:10px;padding:10px 12px;border:1px dashed var(--sh-rule-2);border-radius:10px}
 /* view tabs + journey map */
 .vtabs{grid-column:1/-1;justify-self:start;display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:11px;background:var(--sh-sheet);border:1px solid var(--sh-rule)}
 .vtabs button{border:0;background:none;padding:6px 14px;border-radius:8px;font-weight:650;font-size:13.5px;color:var(--sh-ink-2)}
@@ -553,10 +559,72 @@ function setProg(pid, f, val) {
 }
 function phaseDraft(pid, phase) {
   const d = draftOf(pid);
-  if (!phase || phase === 'intake') return clone(d);
+  if (!phase || phase === 'intake') return Object.assign(clone(d), {rev: revKey(revOf(pid))});
   const ph = (d.phases || {})[phase] || {basics: {}, items: {}, questions: []};
   return {id: pid, phase, name: d.name, kind: d.kind, short: d.short, template: d.template, basics: clone(ph.basics || {}), items: clone(ph.items || {}), questions: clone(ph.questions || [])};
 }
+/* Questions for BiT that belong to a kind of step: every step of that kind asks them, and each step keeps its own answers
+   (s.asks). Program setup asks the same ones under each stage of that Stage Type. */
+const qslug = q => String(q).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+const stageQs = kind => ((DATA && DATA.stageQuestions) || {})[kind] || [];
+function allQs(p) {
+  const out = (p.questions || []).map(q => ({key: 'q:' + q.id, id: 'q-' + q.id, q: q.q, why: q.why || '', answer: q.answer || '', about: ''}));
+  (p.steps || []).forEach((s, i) => stageQs(s.kind).forEach(t => { const sl = qslug(t); out.push({key: `ask:${s.id}:${sl}`, id: `oq-${s.id}-${sl}`, q: t, why: '', answer: (s.asks || {})[sl] || '', about: `Step ${i + 1} · ${s.name}`, sid: s.id}); }));
+  return out;
+}
+const qaBox = (x, id) => `<div class="qa"><label for="${esc(id)}">${esc(x.q)}</label>${x.why ? `<small>${esc(x.why)}</small>` : ''}<textarea id="${esc(id)}" data-bind="${esc(x.key)}" placeholder="Answer, or leave blank">${esc(x.answer)}</textarea></div>`;
+
+/* A newer draft of a program (DATA.revisions). Saved work made on an older draft picks it up once: by itself if nobody
+   answered or edited anything yet, otherwise from a "Load the new draft" banner. Whatever BiT answered or someone edited
+   stays as it is; the rest comes from the new draft, keeping a Yes or No only where the wording didn't change. */
+const revOf = pid => ((DATA && DATA.revisions) || {})[pid] || null;
+const revKey = rv => rv ? (rv.v || rv.date) : '';
+const PENDING_REV = {};
+const bare = x => JSON.stringify(Object.entries(x || {}).filter(([k]) => !['verdict', 'ok', 'comment', 'asks', 'changed', 'added', 'conf', 'src', 'note'].includes(k)).sort()).toLowerCase();   // capitals alone don't change the wording
+function carry(nx, sx) {
+  const o = clone(nx), same = bare(nx) === bare(sx);
+  ['verdict', 'ok', 'comment', 'asks'].forEach(k => { if (sx[k] === undefined || (!same && (k === 'verdict' || k === 'ok'))) return; o[k] = clone(sx[k]); });
+  return o;
+}
+function touchedWork(w) {
+  if (!w) return false;
+  if (['confirmed', 'declined'].includes(w.meta.status)) return true;
+  const p = w.p, hit = x => !!x && (!!verdictOf(x) || !!String(x.comment || '').trim() || !!x.changed || !!x.added || Object.values(x.asks || {}).some(v => String(v || '').trim()));
+  return Object.values(p.basics || {}).some(hit) || ['steps', 'checks', 'after'].some(l => (p[l] || []).some(hit)) || (p.questions || []).some(q => String(q.answer || '').trim());
+}
+function mergeRev(p, nd, rv) {
+  const was = rv.was || {};
+  ['steps', 'checks', 'after'].forEach(l => {
+    const sv = p[l] || [], have = new Map(sv.map(x => [x.id, x])), old = new Set(was[l] || []), inNew = new Set((nd[l] || []).map(x => x.id)), out = [];
+    (nd[l] || []).forEach(x => { const sx = have.get(x.id); if (!sx) { if (!old.has(x.id)) out.push(clone(x)); return; } out.push(sx.changed || sx.added ? sx : carry(x, sx)); });   // removed on purpose stays removed
+    sv.forEach(sx => { if (!inNew.has(sx.id) && (sx.added || sx.changed)) out.push(sx); });                   // added or edited here: kept
+    p[l] = out;
+  });
+  p.basics = p.basics || {};
+  Object.keys(nd.basics || {}).forEach(k => { const sx = p.basics[k]; if (sx && sx.changed) return; p.basics[k] = sx ? carry(nd.basics[k], sx) : clone(nd.basics[k]); });
+  ['name', 'kind', 'short', 'note', 'pattern', 'today', 'todaySrc'].forEach(f => { if (nd[f] !== undefined) p[f] = clone(nd[f]); else delete p[f]; });
+  const byId = new Map((p.questions || []).map(q => [q.id, q]));
+  p.questions = (nd.questions || []).map(q => { const sq = byId.get(q.id); return sq && String(sq.answer || '').trim() ? sq : clone(q); })
+    .concat((p.questions || []).filter(q => !(nd.questions || []).some(x => x.id === q.id)));
+  p.rev = revKey(rv);
+}
+function applyRev(key) {
+  const k = splitKey(key), w = WORK[key], rv = revOf(k.pid); if (!w || !rv) return;
+  mergeRev(w.p, phaseDraft(k.pid, 'intake'), rv);
+  delete PENDING_REV[key];
+  markDirty(key);
+}
+function checkRevisions() {
+  const loaded = [];
+  Object.entries((DATA && DATA.revisions) || {}).forEach(([pid, rv]) => {
+    const key = wkey(pid, 'intake'), w = WORK[key];
+    if (!w || !draftOf(pid) || (w.p.rev || '') >= revKey(rv)) { delete PENDING_REV[key]; return; }
+    if (touchedWork(w)) PENDING_REV[key] = true; else { applyRev(key); loaded.push(draftOf(pid).name); }
+  });
+  if (loaded.length) toast(`New draft loaded: ${loaded.join(', ')}`);
+  return loaded;
+}
+
 // Saved work keeps its own copy of the questions. Questions added to our draft later (by id) are appended, unanswered.
 function withDraftQs(key, p) {
   if (!p || !Array.isArray(p.questions) || !keyValid(key)) return p;
@@ -626,7 +694,7 @@ function sectionState(p, id) {
   if (id === 'steps') return {done: p.steps.filter(yes).length, total: p.steps.length};
   if (id === 'rules') return {done: p.checks.filter(yes).length, total: p.checks.length};
   if (id === 'after') return {done: p.after.filter(yes).length, total: p.after.length};
-  if (id === 'qs') return {done: p.questions.filter(q => (q.answer || '').trim()).length, total: p.questions.length};
+  if (id === 'qs') { const a = allQs(p); return {done: a.filter(q => q.answer.trim()).length, total: a.length}; }
   return {done: 0, total: 0};
 }
 
@@ -668,10 +736,10 @@ function openOf(p) {
   Object.keys(BASICS).forEach(k => { const b = p.basics[k]; if (b && !BASICS[k].optional && !b.v) out.push(BASICS[k].ask); });
   p.steps.forEach(s => { if (s.judge === 'unknown') out.push(`How “${s.name}” decides`); if (!(s.who || []).length) out.push(`Who does “${s.name}”`); });
   p.checks.forEach(c => { if (c.effect === 'unknown') out.push(`Does “${c.text}” rule someone out?`); });
-  p.questions.forEach(q => { if (!(q.answer || '').trim()) out.push(q.q); });
+  allQs(p).forEach(q => { if (!q.answer.trim()) out.push(q.about ? `${q.about}: ${q.q}` : q.q); });
   return out;
 }
-const answersOf = p => p.questions.filter(q => (q.answer || '').trim()).map(q => `${q.q} — ${q.answer.trim()}`);
+const answersOf = p => allQs(p).filter(q => q.answer.trim()).map(q => `${q.about ? q.about + ': ' : ''}${q.q} — ${q.answer.trim()}`);
 
 /* export for the data dictionaries */
 function modelOf(p) {
@@ -698,7 +766,7 @@ function modelOf(p) {
     applicationStatusPath: ['Incomplete', 'Submitted'].concat(sp.mids, ['Selected', 'Confirmed']),
     sideAndExits: (sp.waitlist ? ['Waitlisted'] : []).concat(['Not Selected', 'Withdrawn']),
     postSelection: p.after.map(a => a.text), statusWordsToday: p.today || [],
-    openQuestions: p.questions.map(q => ({question: q.q, answer: (q.answer || '').trim()}))
+    openQuestions: allQs(p).map(q => ({question: q.about ? `${q.about}: ${q.q}` : q.q, answer: q.answer.trim()}))
   };
 }
 function markdownOf(p) {
@@ -933,6 +1001,8 @@ function formHead(w) {
       <div class="np-row"><button type="button" class="btn ${ui.arm === 'delprog' ? 'nobtn' : 'warn'}" data-act="del-prog">${ui.arm === 'delprog' ? 'Press again to remove it' : 'Remove this program'}</button></div></div>` : '';
   return `<div class="fhead"><p class="k">${esc(p.kind || (d.added ? 'New program' : ''))} · ${esc(PHASES[p.phase || 'intake'].label)}${d.template ? ' <span class="pill tpl">Template</span>' : ''}${pill}<span id="who-edit" class="who"></span></p>
     <h1>${esc(p.name)}</h1>${d.added ? about : `<p>${esc(p.short)}${p.note && !isPhase(p) ? ' ' + esc(p.note) : ''}</p>`}
+    ${isPhase(p) ? '' : '<p class="scope"><b>Intake &amp; Review</b> runs from Application Submitted until someone is fully accepted, including any reference and background checks. Their participation record starts the next phase.</p>'}
+    ${!isPhase(p) && PENDING_REV[wkey(p.id, 'intake')] ? (rv => `<div class="banner rev" role="note"><span>A newer draft of ${esc(p.name)} is ready (${esc(fmtDate(rv.date + 'T12:00:00'))}): ${esc(rv.what)}.<small>Loading it brings in the new steps and wording. Anything BiT answered or someone edited stays as it is.</small></span><button type="button" class="btn" data-act="load-rev">Load the new draft</button></div>`)(revOf(p.id)) : ''}
     <div class="legend"><span><span class="tag doc">From docs</span> BiT's documents say so</span><span><span class="tag guess">Our guess</span> ask about it</span><span><span class="tag unk">Not found</span> nothing written down</span><span><span class="tag chg">Changed</span> edited here, not answered yet</span><span><span class="tag no">BiT said no</span> needs a fix</span></div>
     <div class="ptools">${toolButtons()}</div></div>`;
 }
@@ -1006,7 +1076,8 @@ function secBody(id, w) {
       <div><button type="button" class="btn" data-act="after-add">+ Add what happens next</button></div>`;
   }
   if (id === 'qs') {
-    return p.questions.map(q => `<div class="qa"><label for="q-${esc(q.id)}">${esc(q.q)}</label>${q.why ? `<small>${esc(q.why)}</small>` : ''}<textarea id="q-${esc(q.id)}" data-bind="q:${esc(q.id)}" placeholder="Answer, or leave blank">${esc(q.answer || '')}</textarea></div>`).join('');
+    let last = '';
+    return allQs(p).map(q => { const head = q.about && q.about !== last ? `<p class="qgrp">About ${esc(q.about)}</p>` : ''; last = q.about; return head + qaBox(q, q.id); }).join('') || '<p class="status">No open questions.</p>';
   }
   return confirmBody(w);
 }
@@ -1020,7 +1091,8 @@ function stepRow(p, s, i) {
     <span class="fx">${tag(s)}${ynHTML('step', s.id, s)}<button type="button" class="btn sm more" data-act="step-open" data-id="${sid}" aria-expanded="${open}">${open ? 'Close' : 'Details'} ${ICON.down}</button></span>
   </div>`;
   h += `<div style="padding:0 10px">${cmtHTML('step', s.id, s)}</div>`;
-  if (!open) return h + `<p class="ssum">${esc(stepWho(s))} · ${esc(stepHow(s))} · ${esc(outsOf(s, last).map(x => x.label).join(', ') || 'no outcomes set')}</p></li>`;
+  const sq = stageQs(s.kind), sqDone = sq.filter(t => String((s.asks || {})[qslug(t)] || '').trim()).length;
+  if (!open) return h + `<p class="ssum">${esc(stepWho(s))} · ${esc(stepHow(s))} · ${esc(outsOf(s, last).map(x => x.label).join(', ') || 'no outcomes set')}${sq.length ? ` · ${sqDone} of ${sq.length} ${sq.length === 1 ? 'question' : 'questions'} for BiT answered` : ''}</p></li>`;
   const crit = s.groups ? s.groups.map((g, gi) => `<label class="f" for="s-g${gi}-${sid}"><span class="lbl">${esc(g.label)}: questions they score <span style="font-weight:400">(one per line)</span></span><textarea id="s-g${gi}-${sid}" data-bind="stepgroup:${sid}:${gi}">${esc(g.items.join('\n'))}</textarea></label>`).join('')
     : `<label class="f" for="s-crit-${sid}"><span class="lbl">Questions they score <span style="font-weight:400">(one per line)</span></span><textarea id="s-crit-${sid}" data-bind="step:${sid}:criteria">${esc((s.criteria || []).join('\n'))}</textarea></label>`;
   h += `<div class="sdet">${s.note ? `<p class="why">${esc(s.note)}</p>` : ''}
@@ -1032,6 +1104,7 @@ function stepRow(p, s, i) {
     ${s.judge === 'scored' ? `<label class="f" for="s-scale-${sid}"><span class="lbl">Score each question from 1 to</span>${comboInput(`s-scale-${sid}`, `step:${s.id}:scale`, s.scale ? String(s.scale) : 'Not sure', 'Not sure', false, true, '', 'numeric')}</label>${crit}` : ''}
     <div class="f"><span class="lbl">What can happen after this step</span><div class="chips">${Object.entries(OUT).map(([k, v]) => `<button type="button" class="chip" data-act="step-out" data-id="${sid}" data-v="${k}" aria-pressed="${(s.outcomes || []).includes(k)}">${esc(k === 'advance' && last ? v.last : v.label)}</button>`).join('')}</div></div>
     <label style="display:flex;gap:8px;align-items:center;font-size:13.5px" for="s-sched-${sid}"><input type="checkbox" id="s-sched-${sid}" data-bind="step:${sid}:scheduled"${s.scheduled ? ' checked' : ''}> The applicant books a time</label>
+    ${sq.length ? `<div class="sq"><span class="lbl">Questions for BiT about every ${esc((KINDS[s.kind] || KINDS.other).model)} step</span>${sq.map(t => qaBox({key: `ask:${s.id}:${qslug(t)}`, q: t, answer: (s.asks || {})[qslug(t)] || ''}, `sq-${s.id}-${qslug(t)}`)).join('')}</div>` : ''}
     <label class="f" for="s-note-${sid}"><span class="lbl">Notes</span><textarea id="s-note-${sid}" data-bind="step:${sid}:note">${esc(s.note || '')}</textarea></label>
     <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-act="step-move" data-id="${sid}" data-dir="-1"${i === 0 ? ' disabled' : ''}>Move earlier</button><button type="button" class="btn sm" data-act="step-move" data-id="${sid}" data-dir="1"${last ? ' disabled' : ''}>Move later</button><button type="button" class="btn sm warn" data-act="step-del" data-id="${sid}">${ui.arm === 's' + s.id ? 'Click again to remove' : 'Remove step'}</button></div>
   </div></li>`;
@@ -1720,7 +1793,7 @@ const diagramsOf = p => ({journeyMap: DIAGRAMS.map.mmd(p), flowchart: DIAGRAMS.f
 function readinessOf(p) {
   const mb = Object.keys(BASICS).filter(k => !BASICS[k].optional && !pv(p, k)).length;
   const sg = p.steps.filter(s => s.judge === 'unknown' || !(s.who || []).length || !(s.outcomes || []).length).length;
-  const rg = unsureRules(p), qo = p.questions.filter(q => !(q.answer || '').trim()).length;
+  const rg = unsureRules(p), qo = allQs(p).filter(q => !q.answer.trim()).length;
   const items = [
     {sec: 'in', ok: !mb, t: mb ? `Getting in: ${mb} ${mb > 1 ? 'answers' : 'answer'} missing` : 'Getting in: all answered'},
     {sec: 'steps', ok: p.steps.length > 0 && !sg, t: !p.steps.length ? 'No steps yet' : sg ? `Steps: ${sg} missing who, how or what happens next` : `Steps: all ${p.steps.length} complete`},
@@ -2302,6 +2375,7 @@ const NEW_ITEM = {acts: {kind: 'other', who: [], freq: '', need: 'unknown'}, fin
 const ACT = {
   menu() { ui.menu = !ui.menu; renderBar(); if (ui.menu) { const s = $('#pickpanel [aria-selected="true"]') || $('#pickpanel .opt-p'); s && s.focus(); } },
   pick(t) { go(t.dataset.id); $('#pick') && $('#pick').focus(); },
+  'load-rev'() { applyRev(curKey()); renderApp(); renderBar(); toast('The new draft is loaded'); },
   'add-prog'() {
     const id = 'new-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const d = registerAdded(id, {name: 'New program'}); rememberAdded(d);
@@ -2542,6 +2616,7 @@ const TIPS = {
   menu: 'Switch program. The dot shows where it stands in this phase; the small dots show all four phases.',
   pick: t => t.dataset.id === PORTFOLIO ? 'Quick checks on forms and programs that may not pick people.' : `Open ${(draftOf(t.dataset.id) || {}).name || 'this program'}.`,
   prev: 'The previous program.', next: 'The next program.',
+  'load-rev': 'Load the newer draft of this program. Anything BiT answered or someone edited stays as it is.',
   'add-prog': 'Start a program that isn’t in our drafts. It starts blank: name it, then fill it in with BiT like the others.',
   'del-prog': () => ui.arm === 'delprog' ? 'Press again to remove this program and everything entered for it.' : 'Remove this program, for example if it was added by mistake. Press twice.',
   phase: t => `${(PHASES[t.dataset.v] || {}).label}: this program's answers for that phase. Each phase is confirmed on its own.`,
@@ -2645,6 +2720,7 @@ function bind(e, live) {
   }
   if (type === 'basic') { if (!live) return; setBasic(w, id, val.trim()); markDirty(curKey()); renderPic(); return; }
   if (type === 'q') { if (!live) return; findById(w.p.questions, id).answer = val; markDirty(curKey()); return; }
+  if (type === 'ask') { if (!live) return; const s = findById(w.p.steps, id); if (!s) return; (s.asks = s.asks || {})[field] = val; markDirty(curKey()); return; }
   if (type === 'check') { if (!live) return; const c = findById(w.p.checks, id); c.text = val; markChanged(c); markDirty(curKey()); renderPic(); return; }
   if (type === 'after') { if (!live) return; const a = findById(w.p.after, id); a.text = val; markChanged(a); markDirty(curKey()); renderPic(); return; }
   if (type === 'stepgroup') { if (!live) return; const s = findById(w.p.steps, id); s.groups[Number(field)].items = val.split('\n').map(x => x.trim()).filter(Boolean); markChanged(s); markDirty(curKey()); renderPic(); return; }
@@ -2707,6 +2783,7 @@ async function bootHosted() {
     S.state = S.sheet === 'ok' ? 'saved' : 'local'; S.savedAt = '';
     startView();
     allKeys().forEach(k => { const l = LS.get(KEY + 'prog:' + k); if (l && !l.synced) schedule(k, 400); });
+    if (checkRevisions().length || Object.keys(PENDING_REV).length) renderApp();
   };
   const wireGate = () => { const f = $('#gate'); if (!f) return; f.addEventListener('submit', ev => { ev.preventDefault(); const v = $('#passcode').value.trim(); if (v) { $('#gateMsg').textContent = 'Checking…'; tryCode(v); } }); $('#passcode').focus(); };
   const saved = SS.get(KEY + 'code');
@@ -2717,10 +2794,10 @@ async function bootArtifact() {
   restoreAdded(null);
   const h0 = parseHash(); let want = isAddedId(h0.id) && !visible(h0.id) ? h0 : null;   // a link to a program added elsewhere: open it once shared storage has it
   startView();
-  if (!window.claude || typeof window.claude.use !== 'function') { loadLocal(); S.state = 'local'; render(); return; }
+  if (!window.claude || typeof window.claude.use !== 'function') { loadLocal(); S.state = 'local'; render(); checkRevisions(); render(); return; }
   const [db, user, sample, downloads] = await Promise.all([window.claude.use('db'), window.claude.use('user'), window.claude.use('sample'), window.claude.use('downloads')]);
   S.sample = sample || null; S.downloads = downloads || null;
-  if (!db) { loadLocal(); S.state = 'local'; render(); return; }
+  if (!db) { loadLocal(); S.state = 'local'; render(); checkRevisions(); render(); return; }
   S.mode = 'artifact'; S.db = db; S.user = user;
   S.me = user ? await user.id() : null;
   // edits made here that never reached shared storage (closed tab, dropped connection) are kept and sent again
@@ -2734,6 +2811,7 @@ async function bootArtifact() {
     let changed = false;
     snap.docs.forEach(d => { if (d.metadata && d.metadata.hasPendingWrites) return; const v = d.data(); if (v && noteAdded(d.id, v.profile)) changed = true; if (v && adoptRemote(d.id, v.profile, v.meta, v.updatedAt, v.updatedBy)) changed = true; });
     if (changed) { syncAdded(); if (ui.pid !== PORTFOLIO && !visible(ui.pid)) { go(shown()[0].id); return; } }
+    if (!snap.metadata.fromCache && (checkRevisions().length || Object.keys(PENDING_REV).length)) changed = true;
     if (want && !snap.metadata.fromCache) { const h = want; want = null; if (visible(h.id) && ui.pid !== h.id) { go(h.id, h.view, h.phase); return; } }
     if (!snap.metadata.fromCache) { clearTimeout(timer); if (first) { first = false; S.state = S.readOnly ? 'readonly' : 'saved'; } }
     if (changed || first === false) { renderBar(); if (changed) renderApp(); else renderSave(); }

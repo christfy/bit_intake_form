@@ -96,15 +96,15 @@ LOOKUPS = {
     'Rubric Status': {'headers': ['Value', 'Status', 'Note'], 'rows': [['Draft', 'Active', 'Being set up'], ['Active', 'Active', 'In use'], ['Retired', 'Active', 'Kept for history']]},
     # 'Questions to ask' belong to the stage type, so every stage of that type asks them (one per line). Edit them in the sheet.
     'Stage Type': {'headers': ['Value', 'Application Status while here', 'In use', 'Note', 'Questions to ask'], 'rows': [
-        ['Screening', 'Screening', 'Yes', '', 'What kind of screening is this? For example, reading the application, or a phone screen.'],
+        ['Screening', 'Screening', 'Yes', '', '\n'.join(DRAFTS['stageQuestions']['screen'])],
         ['Interview', 'Interview', 'Yes', 'Every interview round rolls up to Interview', ''],
         ['Committee', 'Committee Review', 'Yes', '', ''],
         ['Knock-out', 'Submitted', 'Drafts only', 'To confirm: since Nov 19 a failed knock-out creates a review, not a stage', ''],
         ['Judging', 'Judging', 'Proposed', 'Pitch nights', ''],
         ['Reference Check', 'Selected', 'Proposed', 'Added Dec 2. A conditional offer is out while checks run; the status is to confirm.',
-         'Who contacts the referees, and how?\nHow many referees does each applicant need?\nWhat would make a reference a no?'],
+         '\n'.join(DRAFTS['stageQuestions']['reference'])],
         ['Background Check', 'Selected', 'Proposed', 'Added Dec 2. A conditional offer is out while checks run; the status is to confirm.',
-         'Which provider runs the background check?\nHow is the applicant’s consent collected?\nHow long are the results kept?']]},
+         '\n'.join(DRAFTS['stageQuestions']['background'])]]},
     'Scoring Type': {'headers': ['Value', 'Status', 'Note'], 'rows': [
         ['Scale (1 to max)', 'Active', 'Scored from 1 to the rubric’s Score Scale Maximum'],
         ['Yes / No', 'Proposed', 'Dec 1 review: for example, Tulsa location']]},
@@ -163,10 +163,10 @@ for i, t in enumerate(HB_SCREEN):
     add('crit', 'crit', {'id': f'rc-webs-{i + 1:02d}', 'rubric': 'rub-we-build-screening', 'name': t, 'means': '', 'kind': SCALE, 'weight': '1.00'}, 'handbook')
 for i, t in enumerate(HB_INTERVIEW):
     add('crit', 'crit', {'id': f'rc-acci-{i + 1:02d}', 'rubric': 'rub-accelerator-interview', 'name': t, 'means': '', 'kind': SCALE, 'weight': '1.00'}, 'handbook')
-for i, (name, typ, rub, rv) in enumerate([('Application Screening', 'Screening', 'rub-we-build-screening', '3'),
-                                          ('First Round Interview', 'Interview', 'rub-accelerator-interview', '3'),
-                                          ('Second Round Interview', 'Interview', 'rub-accelerator-interview', '4'),
-                                          ('Committee Review', 'Committee', '', '3'),
+for i, (name, typ, rub, rv) in enumerate([('Application Screening', 'Screening', 'rub-we-build-screening', '1'),
+                                          ('First Round Interview', 'Interview', 'rub-accelerator-interview', '1'),
+                                          ('Second Round Interview', 'Interview', 'rub-accelerator-interview', '1'),
+                                          ('Committee Review', 'Committee', '', '1'),
                                           ('Reference Check', 'Reference Check', '', ''),
                                           ('Background Check', 'Background Check', '', '')]):
     add('stage', 'stages', {'id': f'ws-acc4-{i + 1}', 'workflow': 'wf-accelerator-4-stage', 'name': name, 'type': typ, 'rubric': rub,
@@ -174,10 +174,14 @@ for i, (name, typ, rub, rv) in enumerate([('Application Screening', 'Screening',
 
 notes.update({
     'cohort:we-build-c5|start': ['tbc', 'The day isn’t set yet.'],
+    'cohort:we-build-c5|open': ['tbc', 'From the handbook’s worked example for C5. Confirm the real dates.'],
+    'cohort:we-build-c5|deadline': ['tbc', 'From the handbook’s worked example for C5. Confirm the real dates. C4 closed April 10, 2026.'],
     'cohort:we-build-c5|form': ['tbc', 'A placeholder until the C5 form exists.'],
-    'stage:ws-acc4-3|reviewers': ['pend', 'The journey pages show a committee of 4 internal and 3–5 community reviewers here.'],
+    'stage:ws-acc4-1|reviewers': ['tbc', 'Nov 19: one person files the review for a stage. More can be added later. The data model page showed 3 as a target.'],
+    'stage:ws-acc4-2|reviewers': ['tbc', 'Nov 19: one person files the review for a stage. The data model page showed 3 as a target.'],
+    'stage:ws-acc4-3|reviewers': ['tbc', 'Nov 19: one person files the review for a stage. The panel is 4 internal and 3–5 community members; the data model page showed 4.'],
     'stage:ws-acc4-4|rubric': ['tbc', 'The worked example scores this stage on Accelerator Interview. The data model page says no rubric yet.'],
-    'stage:ws-acc4-4|reviewers': ['pend', 'Three community committee members in the worked example.'],
+    'stage:ws-acc4-4|reviewers': ['tbc', 'Nov 19: one person files the review, even when the committee talks it through. The worked example had 3 community committee members.'],
     'crit:rc-webs-02|name': ['tbc', 'Kept word for word. Rewording it for C5 is open (#36).'],
     'crit:rc-webs-07|name': ['tbc', 'Not scored in C4. Whether to score it is open (#35).'],
     'crit:rc-webs-09|name': ['tbc', 'Not scored in C4. Whether to score it is open (#35).'],
@@ -206,15 +210,24 @@ questions = {'we-build': [
      'why': 'This starts the Participation setup.'},
 ]}
 # A program's draft changed on this date. A sheet holding an older draft of it picks up this one once.
-revisions = {'we-build': {'date': '2026-12-02', 'what': 'reference and background checks after the committee, scoring types on the rubrics, and C5 as the only cohort'}}
+# `v` is what the sheet's Setup Meta tab records; a sheet holding an older one picks this draft up once.
+OWN_WF = 'its own workflow, so its step keeps the name it has in the check-in form'
+revisions = {'we-build': {'date': '2026-12-02', 'v': '2026-12-02b', 'what': 'reference and background checks after the committee, scoring types on the rubrics, C5 as the only cohort, and one reviewer per stage (Nov 19)'},
+             'first-friday': {'date': '2026-12-02', 'v': '2026-12-02b', 'what': OWN_WF},
+             'afrotech': {'date': '2026-12-02', 'v': '2026-12-02b', 'what': OWN_WF},
+             'business-coaching': {'date': '2026-12-02', 'v': '2026-12-02b', 'what': OWN_WF},
+             'bookkeeping': {'date': '2026-12-02', 'v': '2026-12-02b', 'what': OWN_WF}}
 
 # ------------------------------------------------------------------ the other 11 programs, from the check-in drafts
 STYPE = {'check': 'Knock-out', 'screen': 'Screening', 'interview': 'Interview', 'committee': 'Committee', 'pitch': 'Judging',
          'reference': 'Reference Check', 'background': 'Background Check', 'other': ''}
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')[:40]
 rub_by_name = {'W.E. Build Screening': 'rub-we-build-screening', 'Accelerator Interview': 'rub-accelerator-interview'}
-HB_SIG = (('Screening', 'rub-we-build-screening'), ('Interview', 'rub-accelerator-interview'), ('Interview', 'rub-accelerator-interview'), ('Committee', ''))
-HB_SIG6 = HB_SIG + (('Reference Check', ''), ('Background Check', ''))
+_we = next(x for x in DRAFTS['programs'] if x['id'] == 'we-build')
+assert _we['steps'][0]['criteria'] == HB_SCREEN and _we['steps'][1]['criteria'] == HB_INTERVIEW, 'W.E. Build criteria differ between the two versions'
+assert [x['name'] for x in records['stages'] if x['workflow'] == 'wf-accelerator-4-stage'] == [x['name'] for x in _we['steps']], 'W.E. Build stage names differ'
+# A program shares a workflow only when its steps match exactly: kind, rubric and name. W.E. Build's is the handbook's.
+HB_SIG = tuple((x['name'].lower(), x['type'], x['rubric']) for x in records['stages'] if x['workflow'] == 'wf-accelerator-4-stage')
 
 
 def rubric_for(prog, step):
@@ -244,23 +257,31 @@ for p in DRAFTS['programs']:
     if rhythm and rhythm not in ('once a year',):
         notes[f'program:{p["id"]}|cadence'] = ['tbc', f'The check-in draft says: {rhythm}.']
     add('program', 'programs', {'id': p['id'], 'name': p['name'], 'type': p['kind'], 'cadence': cad, 'status': ''}, 'draft')
-    sig = tuple((STYPE.get(s['kind'], ''), rubric_for(p, s)) for s in p['steps'])
+    sig = tuple((s['name'].strip().lower(), STYPE.get(s['kind'], ''), rubric_for(p, s)) for s in p['steps'])
     groups.setdefault(sig, {'programs': [], 'steps': p['steps']})['programs'].append(p)
 
-pattern_names = {}
+# Names stay as they were before stage names counted, so workflows already in a sheet keep their IDs: a group that only
+# differs by its stage names gets the first group's name plus its own programs'.
+by_kind = {}                # (kind, rubric) per step -> the groups with those steps, in draft order
 for sig in groups:
-    pattern_names.setdefault(' · '.join(t or 'Other' for t, _ in sig), []).append(sig)
+    by_kind.setdefault(tuple((t, r) for _, t, r in sig), []).append(sig)
+pattern_names = {}
+for kr in by_kind:
+    pattern_names.setdefault(' · '.join(t or 'Other' for t, _ in kr), []).append(kr)
 for sig, g in groups.items():
     names = ', '.join(x['name'] for x in g['programs'])
-    if sig in (HB_SIG, HB_SIG6):
+    if sig == HB_SIG:
         wid = 'wf-accelerator-4-stage'
     else:
-        pat = ' · '.join(t or 'Other' for t, _ in sig)
-        name = pat if len(pattern_names[pat]) == 1 else f'{pat} ({names})'
+        kr = tuple((t, r) for _, t, r in sig)
+        pat = ' · '.join(t or 'Other' for t, _ in kr)
+        kin = by_kind[kr]
+        base = pat if len(pattern_names[pat]) == 1 else f'{pat} ({", ".join(x["name"] for s2 in kin for x in groups[s2]["programs"])})'
+        name = base if kin[0] == sig else f'{pat} ({names})'
         wid = 'wf-' + slug(name)
         add('workflow', 'workflows', {'id': wid, 'name': name, 'status': 'Draft', 'version': '1', 'prev': '',
                                       'desc': f'Drafted from the check-in for {names}. Not reviewed yet.'}, 'draft')
-        for i, (step, (typ, rub)) in enumerate(zip(g['steps'], sig)):
+        for i, (step, (_, typ, rub)) in enumerate(zip(g['steps'], sig)):
             sid = f'ws-{wid[3:]}-{i + 1}'[:60]
             add('stage', 'stages', {'id': sid, 'workflow': wid, 'name': step['name'], 'type': typ, 'rubric': rub,
                                     'reviewers': str(step.get('count') or ''), 'active': 'Yes', 'starts': 'After the previous stage'}, 'draft')

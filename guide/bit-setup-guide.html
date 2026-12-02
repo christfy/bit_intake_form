@@ -686,8 +686,8 @@ code{font-family:var(--f-mono);font-size:.9em}
   <div class="sh"><span class="k">Levels 5 to 7</span><h2>Stages, rubrics and criteria</h2><p>Stages are numbered in the order they run. Sequence, the flowcharts and the sheet follow the order on screen. For W.E. Build, a reference check and a background check come after the committee: review runs until someone is fully accepted.</p></div>
   <div class="split">
     <div class="mock" role="img" aria-label="Stages with drag grips and arrows, a stage with no rubric and a New rubric button, and two criteria">
-      <div class="recm"><div class="rh"><span class="grip">⋮⋮</span><span class="circ">›</span><span class="et">Workflow Stage</span><b>1. Application Screening</b><span class="mb" style="margin-left:auto">↑</span><span class="mb">↓</span></div><span class="rs">Screening · W.E. Build Screening · 3 reviewers</span></div>
-      <div class="recm open"><div class="rh"><span class="grip">⋮⋮</span><span class="circ on">⌄</span><span class="et">Workflow Stage</span><b>4. Committee Review</b><span class="mb" style="margin-left:auto">↑</span><span class="mb">↓</span></div><span class="rs">Committee · no rubric · 3 reviewers</span></div>
+      <div class="recm"><div class="rh"><span class="grip">⋮⋮</span><span class="circ">›</span><span class="et">Workflow Stage</span><b>1. Application Screening</b><span class="mb" style="margin-left:auto">↑</span><span class="mb">↓</span></div><span class="rs">Screening · W.E. Build Screening · 1 reviewer</span></div>
+      <div class="recm open"><div class="rh"><span class="grip">⋮⋮</span><span class="circ on">⌄</span><span class="et">Workflow Stage</span><b>4. Committee Review</b><span class="mb" style="margin-left:auto">↑</span><span class="mb">↓</span></div><span class="rs">Committee · no rubric · 1 reviewer</span></div>
       <div class="rail">
         <div class="mrow"><span class="clbl">Starts <span class="stag prop">Proposed field</span></span><div class="ir"><span class="seg"><i class="on b">After the previous stage</i><i>Alongside the previous stage</i></span></div></div>
         <div class="lrow"><span>No rubric on this stage. Pick one in Rubric above, or start a new one.</span><span class="mb more">+ New rubric</span></div>
@@ -837,7 +837,8 @@ code{font-family:var(--f-mono);font-size:.9em}
     </div>
     <div class="under">
       <div class="note" style="flex:1 1 300px"><b>FIRST VISIT</b><span>The first time anyone opens it, the page writes all 12 programs' drafts into the empty tabs, once.</span></div>
-      <div class="note" style="flex:1 1 300px"><b>NEW DRAFTS</b><span>When we update a program's draft (W.E. Build on Dec 2), the page loads it into the sheet once: by itself if nobody has answered anything on that program yet, otherwise from a <b>Load the new draft</b> banner. Answers on what stays are kept.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>NEW DRAFTS</b><span>When we update a program's draft (W.E. Build on Dec 2), the page loads it into the sheet once: by itself if nobody has answered anything on that program yet, otherwise from a <b>Load the new draft</b> banner. Answers on what stays are kept; a Yes or No on a value the new draft changed is cleared, and its comment kept.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>SAME AS THE CHECK-IN</b><span>Both versions say the same thing about every program: the same stages, names, rubrics, reviewers, criteria and questions for BiT.</span></div>
       <div class="note" style="flex:1 1 300px"><b>REMOVED THINGS</b><span>A stage, criterion or cohort removed on the page is removed from its tab, with its answers.</span></div>
       <div class="note" style="flex:1 1 300px"><b>NEW SCRIPT</b><span>New <code>Code.gs</code>? Paste it, then Deploy → Manage deployments → Edit → New version.</span></div>
     </div>

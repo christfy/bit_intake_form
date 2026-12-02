@@ -62,6 +62,10 @@
    "title": "BIT - Service Catalog",
    "url": "https://tulsaforyou.atlassian.net/wiki/spaces/IST/pages/499384323"
   },
+  "DEC1": {
+   "title": "Review of program setup with Gabe, Dec 1, 2026",
+   "url": ""
+  },
   "WEPM": {
    "title": "W.E. Build Program Process Map",
    "url": "https://tulsaforyou.atlassian.net/wiki/spaces/IST/pages/469860364"
@@ -83,6 +87,98 @@
    "url": "https://tulsaforyou.atlassian.net/wiki/spaces/IST/pages/516423682"
   }
  },
+ "stageQuestions": {
+  "screen": [
+   "What kind of screening is this? For example, reading the application, or a phone screen."
+  ],
+  "reference": [
+   "Who contacts the referees, and how?",
+   "How many referees does each applicant need?",
+   "What would make a reference a no?"
+  ],
+  "background": [
+   "Which provider runs the background check?",
+   "How is the applicant’s consent collected?",
+   "How long are the results kept?"
+  ]
+ },
+ "revisions": {
+  "we-build": {
+   "date": "2026-12-02",
+   "v": "2026-12-02b",
+   "what": "the reference and background checks are now steps after the committee, the names match the handbook, one reviewer per stage (Nov 19), and C5’s details",
+   "was": {
+    "steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4"
+    ],
+    "checks": [
+     "c1",
+     "c2",
+     "c3",
+     "c4"
+    ],
+    "after": [
+     "a1",
+     "a2",
+     "a3",
+     "a4"
+    ]
+   }
+  },
+  "arch": {
+   "date": "2026-12-02",
+   "v": "2026-12-02b",
+   "what": "the reference and background checks after the committee, as for W.E. Build, which shares its workflow",
+   "was": {
+    "steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4"
+    ],
+    "checks": [
+     "c1",
+     "c2",
+     "c3"
+    ],
+    "after": [
+     "a1"
+    ]
+   }
+  },
+  "ffpn": {
+   "date": "2026-12-02",
+   "v": "2026-12-02b",
+   "what": "the interview now lists the criteria of the rubric it shares with application scoring, as program setup does",
+   "was": {
+    "steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4"
+    ],
+    "checks": [
+     "c1",
+     "c2",
+     "c3",
+     "c4",
+     "c5",
+     "c6",
+     "c7"
+    ],
+    "after": [
+     "a1",
+     "a2",
+     "a3",
+     "a4",
+     "a5"
+    ]
+   }
+  }
+ },
  "programs": [
   {
    "id": "we-build",
@@ -100,11 +196,12 @@
      ]
     },
     "form": {
-     "v": "W.E. Build Application 2026",
-     "conf": "doc",
+     "v": "the C5 application form, not made yet",
+     "conf": "guess",
      "src": [
-      "FORMS"
-     ]
+      "HB"
+     ],
+     "note": "C4 used W.E. Build Application 2026. Program setup holds a placeholder until the C5 form exists."
     },
     "first": {
      "v": "an optional interest form",
@@ -122,11 +219,13 @@
      ]
     },
     "deadline": {
-     "v": "April 10, 2026",
-     "conf": "doc",
+     "v": "March 26, 2027, for C5",
+     "conf": "guess",
      "src": [
+      "HB",
       "QBIT"
-     ]
+     ],
+     "note": "From the handbook’s worked example for C5, which opens January 12, 2027. Confirm the real dates. C4 closed April 10, 2026."
     },
     "size": {
      "v": "about 10 founders",
@@ -178,19 +277,21 @@
     },
     {
      "id": "c4",
-     "text": "Can commit 40 hours a week in person, Sept 1 to Nov 20",
+     "text": "Can commit 40 hours a week in person for the twelve weeks",
      "effect": "unknown",
      "conf": "doc",
      "src": [
-      "FORMS"
-     ]
+      "FORMS",
+      "HB"
+     ],
+     "note": "C4 ran Sept 1 to Nov 20. C5 starts in August 2027, day not set (the handbook’s worked example)."
     }
    ],
    "steps": [
     {
      "id": "s1",
      "kind": "screen",
-     "name": "Application screening",
+     "name": "Application Screening",
      "who": [
       "staff"
      ],
@@ -198,17 +299,17 @@
      "judge": "scored",
      "scale": 4,
      "criteria": [
-      "Tulsa location / relocation readiness",
-      "Company age (founded less than 5 years ago)",
-      "Incorporated status",
-      "Number of paying clients, users or contracts",
-      "KPI tracking readiness",
-      "Accelerator saturation (at most 1 prior accelerator)",
-      "Revenue generated (recent)",
-      "Stage and product-market fit (in market, emerging or strong PMF)",
-      "Recurring revenue / early revenue quality",
-      "Customer acquisition strategy clarity",
-      "Commitment to 25% growth",
+      "Tulsa Location / Relocation Readiness",
+      "Company Age (founded < 5 years from 2026)",
+      "Incorporated Status",
+      "# of Paying Clients / Users / Contracts",
+      "KPI Tracking Readiness",
+      "Accelerator Saturation (≤ 1 prior accelerator)",
+      "Revenue Generated (recent)",
+      "Stage & PMF (in-market, Emerging / Strong PMF)",
+      "Recurring Revenue / Early Revenue Quality",
+      "Customer Acquisition Strategy Clarity",
+      "Commitment to 25% Growth",
       "Revenue"
      ],
      "outcomes": [
@@ -221,14 +322,15 @@
      "conf": "doc",
      "src": [
       "HB",
-      "INV"
+      "INV",
+      "DEC1"
      ],
-     "note": "Nov 19: one person files the review for a stage. The older pages showed 3 screeners."
+     "note": "Nov 19: one person files the review for a stage, even when a group talks it through. More can be added later. The older pages showed 3 screeners. Dec 1 review: the scores combine as a weighted average, and Tulsa Location / Relocation Readiness may be a Yes / No rather than 1 to 4."
     },
     {
      "id": "s2",
      "kind": "interview",
-     "name": "First round interview",
+     "name": "First Round Interview",
      "who": [
       "staff"
      ],
@@ -236,14 +338,14 @@
      "judge": "scored",
      "scale": 4,
      "criteria": [
-      "Founder / solution fit",
-      "Market and go-to-market strategy",
-      "Tulsa commitment",
-      "ICP clarity",
-      "Traction proof",
-      "Sales process and pipeline",
-      "Business acumen",
-      "25% growth potential"
+      "Founder / Solution Fit",
+      "Market & GTM Strategy",
+      "Tulsa Commitment",
+      "ICP Clarity",
+      "Traction Proof",
+      "Sales Process & Pipeline",
+      "Business Acumen",
+      "25% Growth Potential"
      ],
      "outcomes": [
       "advance",
@@ -256,12 +358,12 @@
       "HB",
       "INV"
      ],
-     "note": ""
+     "note": "Nov 19: one person files the review for a stage, even when a group talks it through. More can be added later. The older pages showed 3 interviewers. The scores are assumed to combine as a weighted average, like screening."
     },
     {
      "id": "s3",
      "kind": "interview",
-     "name": "Second round interview",
+     "name": "Second Round Interview",
      "who": [
       "committee",
       "community"
@@ -270,14 +372,14 @@
      "judge": "scored",
      "scale": 4,
      "criteria": [
-      "Founder / solution fit",
-      "Market and go-to-market strategy",
-      "Tulsa commitment",
-      "ICP clarity",
-      "Traction proof",
-      "Sales process and pipeline",
-      "Business acumen",
-      "25% growth potential"
+      "Founder / Solution Fit",
+      "Market & GTM Strategy",
+      "Tulsa Commitment",
+      "ICP Clarity",
+      "Traction Proof",
+      "Sales Process & Pipeline",
+      "Business Acumen",
+      "25% Growth Potential"
      ],
      "outcomes": [
       "advance",
@@ -289,16 +391,16 @@
      "src": [
       "HB"
      ],
-     "note": "Same rubric as round one. Panel of 4 internal and 3 to 5 community members."
+     "note": "Same rubric as round one. A panel of 4 internal and 3 to 5 community members. Nov 19: one person files the review for a stage, even when a group talks it through. More can be added later."
     },
     {
      "id": "s4",
      "kind": "committee",
-     "name": "Committee decision",
+     "name": "Committee Review",
      "who": [
       "committee"
      ],
-     "count": null,
+     "count": 1,
      "judge": "discussion",
      "scale": null,
      "criteria": [],
@@ -313,33 +415,61 @@
      "src": [
       "HB"
      ],
-     "note": ""
+     "note": "A yes here is a conditional offer; the reference and background checks come next. Nov 19: one person files the review for a stage, even when a group talks it through. More can be added later. The worked example scores this stage on the interview rubric; the data model page says no rubric yet."
+    },
+    {
+     "id": "s5",
+     "kind": "reference",
+     "name": "Reference Check",
+     "who": [],
+     "count": null,
+     "judge": "questionnaire",
+     "scale": null,
+     "criteria": [],
+     "outcomes": [
+      "advance",
+      "decline"
+     ],
+     "scheduled": false,
+     "rubric": "",
+     "conf": "guess",
+     "src": [
+      "HB",
+      "LIFE",
+      "DEC1"
+     ],
+     "note": "Added Dec 2: review runs until someone is fully accepted, so the checks are steps (Dec 1 review). Who runs it is one of the questions for BiT. The handbook lists, after the offer: a reference check (a short questionnaire to referees), a background check, then agreements."
+    },
+    {
+     "id": "s6",
+     "kind": "background",
+     "name": "Background Check",
+     "who": [],
+     "count": null,
+     "judge": "unknown",
+     "scale": null,
+     "criteria": [],
+     "outcomes": [
+      "advance",
+      "decline"
+     ],
+     "scheduled": false,
+     "rubric": "",
+     "conf": "guess",
+     "src": [
+      "HB",
+      "DEC1"
+     ],
+     "note": "Added Dec 2: review runs until someone is fully accepted, so the checks are steps (Dec 1 review). Who runs it is one of the questions for BiT. Their participation record is created only once both checks pass."
     }
    ],
    "after": [
     {
-     "id": "a1",
-     "text": "Conditional offer",
+     "id": "a5",
+     "text": "Fully accepted once both checks pass: their participation record is created, pending until they confirm",
      "conf": "doc",
      "src": [
-      "HB"
-     ]
-    },
-    {
-     "id": "a2",
-     "text": "Reference check (a short questionnaire to referees)",
-     "conf": "doc",
-     "src": [
-      "HB",
-      "LIFE"
-     ]
-    },
-    {
-     "id": "a3",
-     "text": "Background check",
-     "conf": "guess",
-     "src": [
-      "HB"
+      "DEC1"
      ]
     },
     {
@@ -408,7 +538,7 @@
      "why": "This starts the Participation setup."
     }
    ],
-   "pattern": "Accelerator · 4-stage (v1)",
+   "pattern": "Accelerator · 6-stage (v1)",
    "phases": {
     "participation": {
      "basics": {
@@ -1866,7 +1996,15 @@
      "count": null,
      "judge": "scored",
      "scale": 4,
-     "criteria": [],
+     "criteria": [
+      "Founder",
+      "Product (problem and solution)",
+      "Business model",
+      "Traction",
+      "Market",
+      "Team",
+      "Need for the Female Founders Pitch Night workshops"
+     ],
      "outcomes": [
       "advance",
       "decline"
@@ -1878,7 +2016,7 @@
       "FF-PM",
       "FF"
      ],
-     "note": "Booked on Calendly, held on Zoom. Panelists fill in scorecards and a recommendation for the cohort. No-shows are recorded."
+     "note": "Booked on Calendly, held on Zoom. Panelists fill in scorecards and a recommendation for the cohort. No-shows are recorded. The draft gives it the same rubric as application scoring: is the interview scorecard really the same?"
     },
     {
      "id": "s4",
@@ -4714,25 +4852,25 @@
     {
      "id": "s1",
      "kind": "screen",
-     "name": "Application screening",
+     "name": "Application Screening",
      "who": [
       "staff"
      ],
-     "count": null,
+     "count": 1,
      "judge": "scored",
      "scale": 4,
      "criteria": [
-      "Tulsa location / relocation readiness",
-      "Company age (founded less than 5 years ago)",
-      "Incorporated status",
-      "Number of paying clients, users or contracts",
-      "KPI tracking readiness",
-      "Accelerator saturation (at most 1 prior accelerator)",
-      "Revenue generated (recent)",
-      "Stage and product-market fit (in market, emerging or strong PMF)",
-      "Recurring revenue / early revenue quality",
-      "Customer acquisition strategy clarity",
-      "Commitment to 25% growth",
+      "Tulsa Location / Relocation Readiness",
+      "Company Age (founded < 5 years from 2026)",
+      "Incorporated Status",
+      "# of Paying Clients / Users / Contracts",
+      "KPI Tracking Readiness",
+      "Accelerator Saturation (≤ 1 prior accelerator)",
+      "Revenue Generated (recent)",
+      "Stage & PMF (in-market, Emerging / Strong PMF)",
+      "Recurring Revenue / Early Revenue Quality",
+      "Customer Acquisition Strategy Clarity",
+      "Commitment to 25% Growth",
       "Revenue"
      ],
      "outcomes": [
@@ -4746,27 +4884,27 @@
      "src": [
       "HB"
      ],
-     "note": "Assumed to work like W.E. Build."
+     "note": "Assumed to work like W.E. Build: program setup has ARCH on the same workflow."
     },
     {
      "id": "s2",
      "kind": "interview",
-     "name": "First round interview",
+     "name": "First Round Interview",
      "who": [
       "staff"
      ],
-     "count": null,
+     "count": 1,
      "judge": "scored",
      "scale": 4,
      "criteria": [
-      "Founder / solution fit",
-      "Market and go-to-market strategy",
-      "Tulsa commitment",
-      "ICP clarity",
-      "Traction proof",
-      "Sales process and pipeline",
-      "Business acumen",
-      "25% growth potential"
+      "Founder / Solution Fit",
+      "Market & GTM Strategy",
+      "Tulsa Commitment",
+      "ICP Clarity",
+      "Traction Proof",
+      "Sales Process & Pipeline",
+      "Business Acumen",
+      "25% Growth Potential"
      ],
      "outcomes": [
       "advance",
@@ -4783,22 +4921,22 @@
     {
      "id": "s3",
      "kind": "interview",
-     "name": "Second round interview",
+     "name": "Second Round Interview",
      "who": [
       "committee"
      ],
-     "count": null,
+     "count": 1,
      "judge": "scored",
      "scale": 4,
      "criteria": [
-      "Founder / solution fit",
-      "Market and go-to-market strategy",
-      "Tulsa commitment",
-      "ICP clarity",
-      "Traction proof",
-      "Sales process and pipeline",
-      "Business acumen",
-      "25% growth potential"
+      "Founder / Solution Fit",
+      "Market & GTM Strategy",
+      "Tulsa Commitment",
+      "ICP Clarity",
+      "Traction Proof",
+      "Sales Process & Pipeline",
+      "Business Acumen",
+      "25% Growth Potential"
      ],
      "outcomes": [
       "advance",
@@ -4815,11 +4953,11 @@
     {
      "id": "s4",
      "kind": "committee",
-     "name": "Committee decision",
+     "name": "Committee Review",
      "who": [
       "committee"
      ],
-     "count": null,
+     "count": 1,
      "judge": "discussion",
      "scale": null,
      "criteria": [],
@@ -4835,15 +4973,60 @@
       "HB"
      ],
      "note": ""
+    },
+    {
+     "id": "s5",
+     "kind": "reference",
+     "name": "Reference Check",
+     "who": [],
+     "count": null,
+     "judge": "questionnaire",
+     "scale": null,
+     "criteria": [],
+     "outcomes": [
+      "advance",
+      "decline"
+     ],
+     "scheduled": false,
+     "rubric": "",
+     "conf": "guess",
+     "src": [
+      "HB",
+      "DEC1"
+     ],
+     "note": "Assumed to match W.E. Build, where the checks were added Dec 2. Confirm they apply to ARCH."
+    },
+    {
+     "id": "s6",
+     "kind": "background",
+     "name": "Background Check",
+     "who": [],
+     "count": null,
+     "judge": "unknown",
+     "scale": null,
+     "criteria": [],
+     "outcomes": [
+      "advance",
+      "decline"
+     ],
+     "scheduled": false,
+     "rubric": "",
+     "conf": "guess",
+     "src": [
+      "HB",
+      "DEC1"
+     ],
+     "note": "Assumed to match W.E. Build, where the checks were added Dec 2. Confirm they apply to ARCH."
     }
    ],
    "after": [
     {
-     "id": "a1",
-     "text": "Assumed to match W.E. Build: offer, checks, agreements, orientation",
+     "id": "a2",
+     "text": "Assumed to match W.E. Build: fully accepted once both checks pass, then agreements and orientation",
      "conf": "guess",
      "src": [
-      "HB"
+      "HB",
+      "DEC1"
      ]
     }
    ],
@@ -4866,7 +5049,7 @@
      "why": ""
     }
    ],
-   "pattern": "Accelerator · 4-stage (v1)",
+   "pattern": "Accelerator · 6-stage (v1)",
    "phases": {
     "participation": {
      "basics": {

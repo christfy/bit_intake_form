@@ -961,33 +961,6 @@
     "notes": ""
    },
    {
-    "id": "pw-afrotech",
-    "program": "afrotech",
-    "cohort": "",
-    "workflow": "wf-screening",
-    "active": "Yes",
-    "from": "",
-    "notes": ""
-   },
-   {
-    "id": "pw-business-coaching",
-    "program": "business-coaching",
-    "cohort": "",
-    "workflow": "wf-screening",
-    "active": "Yes",
-    "from": "",
-    "notes": ""
-   },
-   {
-    "id": "pw-bookkeeping",
-    "program": "bookkeeping",
-    "cohort": "",
-    "workflow": "wf-screening",
-    "active": "Yes",
-    "from": "",
-    "notes": ""
-   },
-   {
     "id": "pw-future-ceo",
     "program": "future-ceo",
     "cohort": "",
@@ -1010,6 +983,33 @@
     "program": "arch",
     "cohort": "",
     "workflow": "wf-accelerator-4-stage",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-afrotech",
+    "program": "afrotech",
+    "cohort": "",
+    "workflow": "wf-screening-afrotech-scholarship",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-business-coaching",
+    "program": "business-coaching",
+    "cohort": "",
+    "workflow": "wf-screening-business-coaching",
+    "active": "Yes",
+    "from": "",
+    "notes": ""
+   },
+   {
+    "id": "pw-bookkeeping",
+    "program": "bookkeeping",
+    "cohort": "",
+    "workflow": "wf-screening-bookkeeping-services",
     "active": "Yes",
     "from": "",
     "notes": ""
@@ -1062,7 +1062,7 @@
     "status": "Draft",
     "version": "1",
     "prev": "",
-    "desc": "Drafted from the check-in for First Friday Founders Market, AfroTech Scholarship, Business Coaching, Bookkeeping Services. Not reviewed yet."
+    "desc": "Drafted from the check-in for First Friday Founders Market. Not reviewed yet."
    },
    {
     "id": "wf-knock-out-screening",
@@ -1071,6 +1071,30 @@
     "version": "1",
     "prev": "",
     "desc": "Drafted from the check-in for Future CEO Camp, Post-Accelerator Support. Not reviewed yet."
+   },
+   {
+    "id": "wf-screening-afrotech-scholarship",
+    "name": "Screening (AfroTech Scholarship)",
+    "status": "Draft",
+    "version": "1",
+    "prev": "",
+    "desc": "Drafted from the check-in for AfroTech Scholarship. Not reviewed yet."
+   },
+   {
+    "id": "wf-screening-business-coaching",
+    "name": "Screening (Business Coaching)",
+    "status": "Draft",
+    "version": "1",
+    "prev": "",
+    "desc": "Drafted from the check-in for Business Coaching. Not reviewed yet."
+   },
+   {
+    "id": "wf-screening-bookkeeping-services",
+    "name": "Screening (Bookkeeping Services)",
+    "status": "Draft",
+    "version": "1",
+    "prev": "",
+    "desc": "Drafted from the check-in for Bookkeeping Services. Not reviewed yet."
    }
   ],
   "stages": [
@@ -1080,7 +1104,7 @@
     "name": "Application Screening",
     "type": "Screening",
     "rubric": "rub-we-build-screening",
-    "reviewers": "3",
+    "reviewers": "1",
     "active": "Yes",
     "starts": "After the previous stage"
    },
@@ -1090,7 +1114,7 @@
     "name": "First Round Interview",
     "type": "Interview",
     "rubric": "rub-accelerator-interview",
-    "reviewers": "3",
+    "reviewers": "1",
     "active": "Yes",
     "starts": "After the previous stage"
    },
@@ -1100,7 +1124,7 @@
     "name": "Second Round Interview",
     "type": "Interview",
     "rubric": "rub-accelerator-interview",
-    "reviewers": "4",
+    "reviewers": "1",
     "active": "Yes",
     "starts": "After the previous stage"
    },
@@ -1110,7 +1134,7 @@
     "name": "Committee Review",
     "type": "Committee",
     "rubric": "",
-    "reviewers": "3",
+    "reviewers": "1",
     "active": "Yes",
     "starts": "After the previous stage"
    },
@@ -1278,6 +1302,36 @@
     "id": "ws-knock-out-screening-2",
     "workflow": "wf-knock-out-screening",
     "name": "Application review",
+    "type": "Screening",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-screening-afrotech-scholarship-1",
+    "workflow": "wf-screening-afrotech-scholarship",
+    "name": "Staff review",
+    "type": "Screening",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-screening-business-coaching-1",
+    "workflow": "wf-screening-business-coaching",
+    "name": "Intake review",
+    "type": "Screening",
+    "rubric": "",
+    "reviewers": "",
+    "active": "Yes",
+    "starts": "After the previous stage"
+   },
+   {
+    "id": "ws-screening-bookkeeping-services-1",
+    "workflow": "wf-screening-bookkeeping-services",
+    "name": "Review",
     "type": "Screening",
     "rubric": "",
     "reviewers": "",
@@ -1809,36 +1863,58 @@
   "workflow:wf-screening": "draft",
   "stage:ws-screening-1": "draft",
   "pw:pw-first-friday": "draft",
-  "pw:pw-afrotech": "draft",
-  "pw:pw-business-coaching": "draft",
-  "pw:pw-bookkeeping": "draft",
   "workflow:wf-knock-out-screening": "draft",
   "stage:ws-knock-out-screening-1": "draft",
   "stage:ws-knock-out-screening-2": "draft",
   "pw:pw-future-ceo": "draft",
   "pw:pw-post-accelerator": "draft",
-  "pw:pw-arch": "draft"
+  "pw:pw-arch": "draft",
+  "workflow:wf-screening-afrotech-scholarship": "draft",
+  "stage:ws-screening-afrotech-scholarship-1": "draft",
+  "pw:pw-afrotech": "draft",
+  "workflow:wf-screening-business-coaching": "draft",
+  "stage:ws-screening-business-coaching-1": "draft",
+  "pw:pw-business-coaching": "draft",
+  "workflow:wf-screening-bookkeeping-services": "draft",
+  "stage:ws-screening-bookkeeping-services-1": "draft",
+  "pw:pw-bookkeeping": "draft"
  },
  "notes": {
   "cohort:we-build-c5|start": [
    "tbc",
    "The day isn’t set yet."
   ],
+  "cohort:we-build-c5|open": [
+   "tbc",
+   "From the handbook’s worked example for C5. Confirm the real dates."
+  ],
+  "cohort:we-build-c5|deadline": [
+   "tbc",
+   "From the handbook’s worked example for C5. Confirm the real dates. C4 closed April 10, 2026."
+  ],
   "cohort:we-build-c5|form": [
    "tbc",
    "A placeholder until the C5 form exists."
   ],
+  "stage:ws-acc4-1|reviewers": [
+   "tbc",
+   "Nov 19: one person files the review for a stage. More can be added later. The data model page showed 3 as a target."
+  ],
+  "stage:ws-acc4-2|reviewers": [
+   "tbc",
+   "Nov 19: one person files the review for a stage. The data model page showed 3 as a target."
+  ],
   "stage:ws-acc4-3|reviewers": [
-   "pend",
-   "The journey pages show a committee of 4 internal and 3–5 community reviewers here."
+   "tbc",
+   "Nov 19: one person files the review for a stage. The panel is 4 internal and 3–5 community members; the data model page showed 4."
   ],
   "stage:ws-acc4-4|rubric": [
    "tbc",
    "The worked example scores this stage on Accelerator Interview. The data model page says no rubric yet."
   ],
   "stage:ws-acc4-4|reviewers": [
-   "pend",
-   "Three community committee members in the worked example."
+   "tbc",
+   "Nov 19: one person files the review, even when the committee talks it through. The worked example had 3 community committee members."
   ],
   "crit:rc-webs-02|name": [
    "tbc",
@@ -1947,7 +2023,28 @@
  "revisions": {
   "we-build": {
    "date": "2026-12-02",
-   "what": "reference and background checks after the committee, scoring types on the rubrics, and C5 as the only cohort"
+   "v": "2026-12-02b",
+   "what": "reference and background checks after the committee, scoring types on the rubrics, C5 as the only cohort, and one reviewer per stage (Nov 19)"
+  },
+  "first-friday": {
+   "date": "2026-12-02",
+   "v": "2026-12-02b",
+   "what": "its own workflow, so its step keeps the name it has in the check-in form"
+  },
+  "afrotech": {
+   "date": "2026-12-02",
+   "v": "2026-12-02b",
+   "what": "its own workflow, so its step keeps the name it has in the check-in form"
+  },
+  "business-coaching": {
+   "date": "2026-12-02",
+   "v": "2026-12-02b",
+   "what": "its own workflow, so its step keeps the name it has in the check-in form"
+  },
+  "bookkeeping": {
+   "date": "2026-12-02",
+   "v": "2026-12-02b",
+   "what": "its own workflow, so its step keeps the name it has in the check-in form"
   }
  }
 }

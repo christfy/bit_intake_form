@@ -25,6 +25,7 @@ SOURCES = {
     'QBIT':   {'title': 'Questions for Build in Tulsa - internal, with evidence', 'url': CONF + '473104407'},
     'LIFE':   {'title': 'BIT - Application lifecycle, review and conversion', 'url': CONF + '481951804'},
     'SC':     {'title': 'BIT - Service Catalog', 'url': CONF + '499384323'},
+    'DEC1':   {'title': 'Review of program setup with Gabe, Dec 1, 2026', 'url': ''},
 }
 
 def f(v, conf='doc', src=(), note=''):
@@ -51,14 +52,26 @@ def after(id, text, conf='doc', src=()):
 def q(id, text, why=''):
     return {'id': id, 'q': text, 'why': why}
 
-WE_SCREEN = ['Tulsa location / relocation readiness', 'Company age (founded less than 5 years ago)',
-             'Incorporated status', 'Number of paying clients, users or contracts', 'KPI tracking readiness',
-             'Accelerator saturation (at most 1 prior accelerator)', 'Revenue generated (recent)',
-             'Stage and product-market fit (in market, emerging or strong PMF)',
-             'Recurring revenue / early revenue quality', 'Customer acquisition strategy clarity',
-             'Commitment to 25% growth', 'Revenue']
-WE_INTERVIEW = ['Founder / solution fit', 'Market and go-to-market strategy', 'Tulsa commitment', 'ICP clarity',
-                'Traction proof', 'Sales process and pipeline', 'Business acumen', '25% growth potential']
+# The handbook's own criterion names, word for word. Program setup uses the same lists (it checks they match).
+WE_SCREEN = ['Tulsa Location / Relocation Readiness', 'Company Age (founded < 5 years from 2026)', 'Incorporated Status',
+             '# of Paying Clients / Users / Contracts', 'KPI Tracking Readiness', 'Accelerator Saturation (≤ 1 prior accelerator)',
+             'Revenue Generated (recent)', 'Stage & PMF (in-market, Emerging / Strong PMF)', 'Recurring Revenue / Early Revenue Quality',
+             'Customer Acquisition Strategy Clarity', 'Commitment to 25% Growth', 'Revenue']
+WE_INTERVIEW = ['Founder / Solution Fit', 'Market & GTM Strategy', 'Tulsa Commitment', 'ICP Clarity', 'Traction Proof',
+                'Sales Process & Pipeline', 'Business Acumen', '25% Growth Potential']
+
+# Questions for BiT that belong to a kind of step, so every step of that kind asks them. Program setup shows the same
+# ones under each stage of that Stage Type (its Stage Type tab is written from this list).
+STAGE_QUESTIONS = {
+    'screen': ['What kind of screening is this? For example, reading the application, or a phone screen.'],
+    'reference': ['Who contacts the referees, and how?', 'How many referees does each applicant need?', 'What would make a reference a no?'],
+    'background': ['Which provider runs the background check?', 'How is the applicant’s consent collected?', 'How long are the results kept?'],
+}
+ONE_REVIEWER = 'Nov 19: one person files the review for a stage, even when a group talks it through. More can be added later.'
+CHECKS_NOTE = 'Added Dec 2: review runs until someone is fully accepted, so the checks are steps (Dec 1 review). Who runs it is one of the questions for BiT.'
+
+FFPN_CRIT = ['Founder', 'Product (problem and solution)', 'Business model', 'Traction', 'Market', 'Team',
+             'Need for the Female Founders Pitch Night workshops']
 
 programs = []
 
@@ -68,10 +81,10 @@ programs.append({
     'short': 'Twelve-week, full-time, in-person accelerator for women founders who are already in market and ready to scale.',
     'basics': {
         'entry': f('applying online', 'doc', ['HB']),
-        'form': f('W.E. Build Application 2026', 'doc', ['FORMS']),
+        'form': f('the C5 application form, not made yet', 'guess', ['HB'], 'C4 used W.E. Build Application 2026. Program setup holds a placeholder until the C5 form exists.'),
         'first': f('an optional interest form', 'doc', ['HB', 'FORMS']),
         'rhythm': f('once a year', 'doc', ['HB']),
-        'deadline': f('April 10, 2026', 'doc', ['QBIT']),
+        'deadline': f('March 26, 2027, for C5', 'guess', ['HB', 'QBIT'], 'From the handbook’s worked example for C5, which opens January 12, 2027. Confirm the real dates. C4 closed April 10, 2026.'),
         'size': f('about 10 founders', 'doc', ['QBIT']),
         'decider': f('a selection committee of staff and community members', 'doc', ['HB']),
     },
@@ -80,23 +93,29 @@ programs.append({
             'The handbook calls this the knock-out question. The screening rubric also scores "at most 1 prior accelerator", so which is it?'),
         chk('c2', 'Lives in Tulsa or will relocate for the program', 'noted', 'guess', ['QBIT', 'INV'], 'Scored in screening, not a hard no.'),
         chk('c3', 'Company is incorporated (LLC, S-Corp or C-Corp)', 'noted', 'guess', ['QBIT', 'INV']),
-        chk('c4', 'Can commit 40 hours a week in person, Sept 1 to Nov 20', 'unknown', 'doc', ['FORMS']),
+        chk('c4', 'Can commit 40 hours a week in person for the twelve weeks', 'unknown', 'doc', ['FORMS', 'HB'],
+            'C4 ran Sept 1 to Nov 20. C5 starts in August 2027, day not set (the handbook’s worked example).'),
     ],
     'steps': [
-        step('s1', 'screen', 'Application screening', ['staff'], 'scored', ['advance', 'hold', 'decline'], 'doc', ['HB', 'INV'],
+        step('s1', 'screen', 'Application Screening', ['staff'], 'scored', ['advance', 'hold', 'decline'], 'doc', ['HB', 'INV', 'DEC1'],
              count=1, scale=4, criteria=WE_SCREEN, rubric='W.E. Build Screening',
-             note='Nov 19: one person files the review for a stage. The older pages showed 3 screeners.'),
-        step('s2', 'interview', 'First round interview', ['staff'], 'scored', ['advance', 'decline'], 'doc', ['HB', 'INV'],
-             count=1, scale=4, criteria=WE_INTERVIEW, scheduled=True, rubric='Accelerator Interview'),
-        step('s3', 'interview', 'Second round interview', ['committee', 'community'], 'scored', ['advance', 'decline'], 'doc', ['HB'],
+             note=ONE_REVIEWER + ' The older pages showed 3 screeners. Dec 1 review: the scores combine as a weighted average, and Tulsa Location / Relocation Readiness may be a Yes / No rather than 1 to 4.'),
+        step('s2', 'interview', 'First Round Interview', ['staff'], 'scored', ['advance', 'decline'], 'doc', ['HB', 'INV'],
              count=1, scale=4, criteria=WE_INTERVIEW, scheduled=True, rubric='Accelerator Interview',
-             note='Same rubric as round one. Panel of 4 internal and 3 to 5 community members.'),
-        step('s4', 'committee', 'Committee decision', ['committee'], 'discussion', ['advance', 'waitlist', 'decline'], 'doc', ['HB']),
+             note=ONE_REVIEWER + ' The older pages showed 3 interviewers. The scores are assumed to combine as a weighted average, like screening.'),
+        step('s3', 'interview', 'Second Round Interview', ['committee', 'community'], 'scored', ['advance', 'decline'], 'doc', ['HB'],
+             count=1, scale=4, criteria=WE_INTERVIEW, scheduled=True, rubric='Accelerator Interview',
+             note='Same rubric as round one. A panel of 4 internal and 3 to 5 community members. ' + ONE_REVIEWER),
+        step('s4', 'committee', 'Committee Review', ['committee'], 'discussion', ['advance', 'waitlist', 'decline'], 'doc', ['HB'],
+             count=1, note='A yes here is a conditional offer; the reference and background checks come next. ' + ONE_REVIEWER +
+             ' The worked example scores this stage on the interview rubric; the data model page says no rubric yet.'),
+        step('s5', 'reference', 'Reference Check', [], 'questionnaire', ['advance', 'decline'], 'guess', ['HB', 'LIFE', 'DEC1'],
+             note=CHECKS_NOTE + ' The handbook lists, after the offer: a reference check (a short questionnaire to referees), a background check, then agreements.'),
+        step('s6', 'background', 'Background Check', [], 'unknown', ['advance', 'decline'], 'guess', ['HB', 'DEC1'],
+             note=CHECKS_NOTE + ' Their participation record is created only once both checks pass.'),
     ],
     'after': [
-        after('a1', 'Conditional offer', 'doc', ['HB']),
-        after('a2', 'Reference check (a short questionnaire to referees)', 'doc', ['HB', 'LIFE']),
-        after('a3', 'Background check', 'guess', ['HB']),
+        after('a5', 'Fully accepted once both checks pass: their participation record is created, pending until they confirm', 'doc', ['DEC1']),
         after('a4', 'Agreements signed, then orientation', 'guess', ['HB']),
     ],
     'today': ['Accepted', 'Rejected', 'Accepted/Declined Offer', 'Active Cohort', 'Declination'],
@@ -117,7 +136,7 @@ programs.append({
         q('q9', 'Between being accepted and the first day, what happens? Orientation, onboarding, anything else?',
           'This starts the Participation setup.'),
     ],
-    'pattern': 'Accelerator · 4-stage (v1)',
+    'pattern': 'Accelerator · 6-stage (v1)',
 })
 
 # ---------------------------------------------------------------- BUILD UP
@@ -200,13 +219,12 @@ programs.append({
         step('s1', 'check', 'Eligibility check', ['staff'], 'checklist', ['advance', 'decline'], 'doc', ['FF-PM'],
              note='Checks location, prior participation and industry. A no reads "did not meet criteria".'),
         step('s2', 'screen', 'Application scoring', ['staff', 'judges'], 'scored', ['advance', 'decline'], 'doc', ['FF-PM', 'FF'],
-             scale=4, rubric='FFPN Screening',
-             criteria=['Founder', 'Product (problem and solution)', 'Business model', 'Traction', 'Market', 'Team',
-                       'Need for the Female Founders Pitch Night workshops'],
+             scale=4, rubric='FFPN Screening', criteria=FFPN_CRIT,
              note='Staff and/or panelists score in Google Sheets or the 2026 Airtable base.'),
         step('s3', 'interview', 'Interview', ['committee'], 'scored', ['advance', 'decline'], 'doc', ['FF-PM', 'FF'],
-             scale=4, scheduled=True, rubric='FFPN Screening',
-             note='Booked on Calendly, held on Zoom. Panelists fill in scorecards and a recommendation for the cohort. No-shows are recorded.'),
+             scale=4, scheduled=True, rubric='FFPN Screening', criteria=FFPN_CRIT,
+             note='Booked on Calendly, held on Zoom. Panelists fill in scorecards and a recommendation for the cohort. No-shows are recorded. '
+                  'The draft gives it the same rubric as application scoring: is the interview scorecard really the same?'),
         step('s4', 'committee', 'Final selection', ['committee'], 'discussion', ['advance', 'decline'], 'guess', ['FF-PM'],
              note='"Scores are aggregated for final selection." Is this a meeting, or does the top score win a place?'),
     ],
@@ -460,15 +478,20 @@ programs.append({
         chk('c3', 'Can commit 20 hours a week in person from March 30', 'unknown', 'doc', ['FORMS']),
     ],
     'steps': [
-        step('s1', 'screen', 'Application screening', ['staff'], 'scored', ['advance', 'hold', 'decline'], 'guess', ['HB'],
-             scale=4, criteria=WE_SCREEN, rubric='W.E. Build Screening', note='Assumed to work like W.E. Build.'),
-        step('s2', 'interview', 'First round interview', ['staff'], 'scored', ['advance', 'decline'], 'guess', ['HB'],
-             scale=4, criteria=WE_INTERVIEW, scheduled=True, rubric='Accelerator Interview'),
-        step('s3', 'interview', 'Second round interview', ['committee'], 'scored', ['advance', 'decline'], 'guess', ['HB'],
-             scale=4, criteria=WE_INTERVIEW, scheduled=True, rubric='Accelerator Interview'),
-        step('s4', 'committee', 'Committee decision', ['committee'], 'discussion', ['advance', 'waitlist', 'decline'], 'guess', ['HB']),
+        step('s1', 'screen', 'Application Screening', ['staff'], 'scored', ['advance', 'hold', 'decline'], 'guess', ['HB'],
+             count=1, scale=4, criteria=WE_SCREEN, rubric='W.E. Build Screening',
+             note='Assumed to work like W.E. Build: program setup has ARCH on the same workflow.'),
+        step('s2', 'interview', 'First Round Interview', ['staff'], 'scored', ['advance', 'decline'], 'guess', ['HB'],
+             count=1, scale=4, criteria=WE_INTERVIEW, scheduled=True, rubric='Accelerator Interview'),
+        step('s3', 'interview', 'Second Round Interview', ['committee'], 'scored', ['advance', 'decline'], 'guess', ['HB'],
+             count=1, scale=4, criteria=WE_INTERVIEW, scheduled=True, rubric='Accelerator Interview'),
+        step('s4', 'committee', 'Committee Review', ['committee'], 'discussion', ['advance', 'waitlist', 'decline'], 'guess', ['HB'], count=1),
+        step('s5', 'reference', 'Reference Check', [], 'questionnaire', ['advance', 'decline'], 'guess', ['HB', 'DEC1'],
+             note='Assumed to match W.E. Build, where the checks were added Dec 2. Confirm they apply to ARCH.'),
+        step('s6', 'background', 'Background Check', [], 'unknown', ['advance', 'decline'], 'guess', ['HB', 'DEC1'],
+             note='Assumed to match W.E. Build, where the checks were added Dec 2. Confirm they apply to ARCH.'),
     ],
-    'after': [after('a1', 'Assumed to match W.E. Build: offer, checks, agreements, orientation', 'guess', ['HB'])],
+    'after': [after('a2', 'Assumed to match W.E. Build: fully accepted once both checks pass, then agreements and orientation', 'guess', ['HB', 'DEC1'])],
     'today': [],
     'todaySrc': [],
     'questions': [
@@ -476,7 +499,7 @@ programs.append({
         q('q2', 'Does it use W.E. Build\'s scoring and interview rounds?'),
         q('q3', 'Do ARCH advisors sit on the selection committee?'),
     ],
-    'pattern': 'Accelerator · 4-stage (v1)',
+    'pattern': 'Accelerator · 6-stage (v1)',
 })
 
 # ---------------------------------------------------------------- AfroTech Scholarship
@@ -605,10 +628,27 @@ for p in programs:
     missing = {'participation', 'post', 'tracking'} - set(p['phases'])
     assert not missing, (p['id'], missing)
 
+# A program's draft changed after people may have saved work on it. Saved work that's older picks this one up once:
+# by itself if nobody answered anything yet, otherwise from a "Load the new draft" banner. `was` lists the draft's
+# ids before the change, so a step or rule someone removed on purpose isn't brought back.
+REVISIONS = {
+    'we-build': {'date': '2026-12-02', 'v': '2026-12-02b',
+                 'what': 'the reference and background checks are now steps after the committee, the names match the handbook, one reviewer per stage (Nov 19), and C5’s details',
+                 'was': {'steps': ['s1', 's2', 's3', 's4'], 'checks': ['c1', 'c2', 'c3', 'c4'], 'after': ['a1', 'a2', 'a3', 'a4']}},
+    'arch': {'date': '2026-12-02', 'v': '2026-12-02b',
+             'what': 'the reference and background checks after the committee, as for W.E. Build, which shares its workflow',
+             'was': {'steps': ['s1', 's2', 's3', 's4'], 'checks': ['c1', 'c2', 'c3'], 'after': ['a1']}},
+    'ffpn': {'date': '2026-12-02', 'v': '2026-12-02b',
+             'what': 'the interview now lists the criteria of the rubric it shares with application scoring, as program setup does',
+             'was': {'steps': ['s1', 's2', 's3', 's4'], 'checks': ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'], 'after': ['a1', 'a2', 'a3', 'a4', 'a5']}},
+}
+
 out = {
     'version': '2026-12-02',
     'org': 'Build in Tulsa',
     'sources': SOURCES,
+    'stageQuestions': STAGE_QUESTIONS,
+    'revisions': REVISIONS,
     'programs': programs,
     'signups': signups,
     'dormant': dormant,

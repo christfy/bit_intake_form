@@ -513,9 +513,10 @@ function lookupTabs() {
   return out;
 }
 const META_HEADERS = ['Key', 'Value', 'Note'];
-const metaRow = (pid, date) => [pid, date, `Draft of ${date} loaded on the setup page, ${fmtDate(now())}`];
+const metaRow = (pid, v) => [pid, v, v ? `Draft of ${fmtDate(String(v).slice(0, 10) + 'T12:00:00')} loaded on the setup page, ${fmtDate(now())}` : `Started on the setup page, ${fmtDate(now())}`];
 function metaFrom(tab) { const out = {}; if (tab) tab.rows.forEach(r => { if (r[0]) out[String(r[0])] = String(r[1] || ''); }); return out; }
-const currentRevs = () => Object.fromEntries(Object.entries(SEED.revisions || {}).map(([k, v]) => [k, v.date]));
+const revKey = rv => rv.v || rv.date;   // what Setup Meta records: the draft's date, with a letter when it changed twice in a day
+const currentRevs = () => Object.fromEntries(Object.entries(SEED.revisions || {}).map(([k, v]) => [k, revKey(v)]));
 function payloadFor(pid, kind) {
   const sc = scopeOf(pid), p = programOf(pid) || {name: pid}, gone = Object.keys(S.deleted[pid] || {});
   const tabs = [tabOf('program', sc.programs),
@@ -759,7 +760,7 @@ function formHTML() {
   out.push(`<div class="formhead"><span class="k">${esc(SEED.phase)} · ${SEED.source[pk] === 'handbook' ? 'from the handbook' : 'drafted from the check-in'}</span>
     <h1>${esc(P.name)} setup</h1>
     <p>Each level opens inside the one above it, in setup order: the program, its cohorts, which workflow its cohorts follow, that workflow’s stages, and what each stage scores. Open a level with its round button. Stop at any level; every change saves on its own. Changing a value doesn’t answer for BiT: use Yes, No and Comment for that.</p>
-    <p class="scope"><b>Intake &amp; Review</b> runs from Application Submitted until someone is fully accepted, reference and background checks included. Their participation record starts the next phase.</p>
+    <p class="scope"><b>Intake &amp; Review</b> runs from Application Submitted until someone is fully accepted, including any reference and background checks. Their participation record starts the next phase.</p>
     <div class="legend">${['doc', 'draft', 'changed', 'tbc', 'pend', 'prop', 'calc', 'yes', 'no'].map(t => tagHTML(t, t === 'changed' ? 'Changed on this page from the drafted value. Hover a Changed tag on a field to see what the draft said.' : '')).join('')}</div>
     <div class="frow"><button type="button" class="tg" data-act="open-all" data-tip="Open every level, all the way down to the rubric criteria.">Open every level</button><button type="button" class="tg" data-act="close-all" data-tip="Close everything below the program.">Close every level</button><span class="phone-tools frow">${toolsHTML()}</span></div></div>`);
   out.push(`<div class="banner pilot" role="note"><b>New, and a pilot.</b> We’re trying this tool to make these reviews faster. Say Yes or No as you go. If something is missing or wrong, a Comment on the closest thing is enough: we read every one.</div>`);
@@ -1431,6 +1432,7 @@ async function confirm(v) {
 function applyRevision(pid) {
   const rv = (SEED.revisions || {})[pid]; if (!rv) return;
   const before = scopeOf(pid), neu = scopeOf(pid, SEED.records);
+  const was = Object.fromEntries(before.keys.map(k => [k, clone(objOf(k) || {})]));
   const drop = (list, recs) => { const ids = new Set(recs.map(o => o.id)); CFG[list] = CFG[list].filter(o => !ids.has(o.id)); };
   const at = CFG.programs.findIndex(x => x.id === pid);
   drop('programs', before.programs); drop('cohorts', before.cohorts); drop('pws', before.pws);
@@ -1441,7 +1443,16 @@ function applyRevision(pid) {
   ['cohorts', 'pws', 'workflows', 'stages', 'rubrics', 'crit'].forEach(l => CFG[l].push(...clone(neu[l])));
   const keep = new Set(scopeOf(pid).keys);
   before.keys.forEach(k => { if (!keep.has(k)) dropAnswers(k); });
-  S.meta[pid] = rv.date; S.metaDirty[pid] = true; ui.open = {['program:' + pid]: true};
+  // A Yes or No was given to what the old draft said. Where the new draft says something else, it no longer applies;
+  // a comment stays. The check-in form does the same.
+  const unsay = ak => { if (!ANS[ak]) return; if (ANS[ak].c) delete ANS[ak].v; else delete ANS[ak]; };
+  keep.forEach(k => {
+    const o = objOf(k), w = was[k]; if (!o || !w) return;
+    const moved = Object.keys(Object.assign({}, o, w)).filter(f => f !== 'id' && String(o[f] == null ? '' : o[f]).toLowerCase() !== String(w[f] == null ? '' : w[f]).toLowerCase());
+    moved.forEach(f => unsay(k + '|' + f));
+    if (moved.length) unsay(k);
+  });
+  S.meta[pid] = revKey(rv); S.metaDirty[pid] = true; ui.open = {['program:' + pid]: true};
   touch(pid);
 }
 function pickProgram(id) {
@@ -1626,8 +1637,8 @@ async function boot(code) {
   const touched = pid => !!S.log[pid] || scopeOf(pid).keys.some(rk => Object.keys(ANS).some(k => (k === rk || k.indexOf(rk + '|') === 0) && (ANS[k].v || ANS[k].c)));
   const loaded = [];
   Object.entries(SEED.revisions || {}).forEach(([pid, rv]) => {
-    if ((S.meta[pid] || '') >= rv.date || !SEED.records.programs.some(x => x.id === pid)) return;
-    if (programOf(pid) && touched(pid)) S.pendingRev[pid] = rv.date; else { applyRevision(pid); loaded.push(pid); }
+    if ((S.meta[pid] || '') >= revKey(rv) || !SEED.records.programs.some(x => x.id === pid)) return;
+    if (programOf(pid) && touched(pid)) S.pendingRev[pid] = revKey(rv); else { applyRevision(pid); loaded.push(pid); }
   });
   const want = decodeURIComponent(location.hash.slice(1));
   pickProgram(programOf(want) ? want : programOf(ui.pid) ? ui.pid : SEED.showcase);

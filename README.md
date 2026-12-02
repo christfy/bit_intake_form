@@ -48,6 +48,7 @@ One passcode opens both: the home page checks it once and both pages reuse it fo
 | `api/setup.js` | `GET /api/setup`: the setup schema, shared lists and drafts plus the setup tabs from the sheet. `POST /api/setup`: saves one program's setup, writes the drafts into empty tabs, or logs a final Yes or No. Same passcode. |
 | `data/setup-seed.json` | Built by `tools/build_setup_seed.py`: the schema (every model object, its tab and fields), the shared lists, W.E. Build from the handbook and the other 11 programs converted from the check-in drafts. Not public. |
 | `tools/build_setup_seed.py` | Source of the setup seed. Edit it, then run `python3 tools/build_setup_seed.py`. |
+| `tools/check_versions.py` | Checks the check-in drafts and the setup seed say the same thing. Run it after either build. |
 
 ## `/setup`: the data-model version
 
@@ -63,7 +64,7 @@ A second page at `/setup`, next to the check-in at `/checkin`, so the two can be
 - **Same data, other views:** the form, a **Detailed flowchart** (the default: three lanes for Application Status, review and where an application can go, a Decision after every stage with Decline, Hold and Waitlist, stages that run alongside each other side by side, colored by BiT's answers; click a stage to open it in the form; **Full screen**, **Download PNG**, **Download SVG**), the original **Flowchart** (**Copy as Mermaid**), and **Sheet**, which shows each tab exactly as it is written, for this program or all programs.
 - **Questions for BiT:** under each stage, the questions for its Stage Type (from the Stage Type tab's **Questions to ask** column, one per line, so the team can edit them there); at the end of a program, its open questions (W.E. Build: where Intake & Review ends and Participation starts). Answers save to BiT Answers with the question as the field, count as still to confirm until answered, and go in the Setup Log.
 - **The final answer:** at the bottom, a Yes or No on the whole setup with a name, role and comment. Yes turns everything nobody answered into a Yes; Nos stay. It's logged in **Setup Log**.
-- **All programs in one sheet, W.E. Build first.** W.E. Build opens by default and is filled in from the Intake & Review Handbook (Nov 19) and the Dec 1 review. The other 11 programs are listed under "Drafts from the check-in", converted from the check-in drafts; programs with the same stages and rubrics share one workflow (12 programs, 6 workflows in use). The first visit writes them all into the sheet. **+ New program** at the bottom of the picker starts one from scratch; it's listed under "Added on this page".
+- **All programs in one sheet, W.E. Build first.** W.E. Build opens by default and is filled in from the Intake & Review Handbook (Nov 19) and the Dec 1 review. The other 11 programs are listed under "Drafts from the check-in", converted from the check-in drafts; programs with the same stages and rubrics share one workflow (12 programs, 10 workflows in use; a workflow is shared only when the steps match exactly, names included). The first visit writes them all into the sheet. **+ New program** at the bottom of the picker starts one from scratch; it's listed under "Added on this page".
 - Scope for now: Intake & Review only, from Application Submitted until someone is fully accepted, reference and background checks included. The flowcharts end at Accepted, then the participation record (pending). Participation, Post-participation and Tracking stay on the check-in page until their models exist. A pilot note at the top says so.
 - The form is built from the schema in `data/setup-seed.json`, so it can move to SurveyJS later without changing the data. SurveyJS wasn't used yet: it couldn't be downloaded and tested where this was built.
 
@@ -106,6 +107,17 @@ To turn it on: deploy the new `Code.gs` as a new version (the same one the check
 - Open questions for BiT at the end of W.E. Build; the check-in form's W.E. Build Intake & Review asks the same four (q6 to q9). Saved check-in work picks up new draft questions by ID, unanswered, and keeps its answers.
 - **+ New program**, **Hide** views, the pilot note and the scope line.
 - The check-in form has **+ New program** too (see **How the page behaves**). Still no new `Code.gs`.
+
+**Both versions say the same thing** (Dec 2, second pass). Program setup had the Dec 1 changes and the check-in form didn't, so they were brought into line, and `tools/check_versions.py` now checks it: every program's name and type, each step in order (name, stage type, rubric, reviewers), each rubric's criteria and scale, the questions each stage type asks, and the open questions. Run it after either build; it lists every difference and exits 1.
+
+- W.E. Build in the check-in: **Reference Check** and **Background Check** are steps 5 and 6 (they were under "After someone is picked"); step and criterion names are the handbook's, as in setup; the committee's yes is a conditional offer; "After someone is picked" is now *fully accepted, participation record pending*, then agreements and orientation; C5's dates and form, as in setup (marked as from the handbook's worked example).
+- Reviewers per stage: **1** in both, the Nov 19 decision ("one person files the review for a stage"). Setup had 3, 3, 4 and 3 from the pages before that decision; its notes say so.
+- ARCH in the check-in gets the same six steps, as guesses, because setup has it on W.E. Build's workflow.
+- Female Founders Pitch Night: the interview uses the same rubric as application scoring, so it lists the same criteria in the check-in too.
+- AfroTech, Business Coaching and Bookkeeping each get their own workflow in setup. They had shared First Friday's, so their stage showed as "Vendor selection".
+- Questions per kind of step come from one list (`STAGE_QUESTIONS` in `tools/build_programs.py`). Setup writes them to the Stage Type tab; the check-in shows them in the step's Details and under Open questions, each step with its own answers.
+- The check-in loads newer drafts into saved work, like setup: `REVISIONS` in `tools/build_programs.py`. Saved work on an older draft takes the new one by itself if nobody answered or edited anything (your Nov 30 W.E. Build save is like that), otherwise it shows **Load the new draft**. Anything BiT answered or someone edited stays; a Yes or No stays only where the wording didn't change. `was` lists the old draft's IDs so something removed on purpose stays removed.
+- Setup's revisions now carry `v` (here `2026-12-02b`), so a sheet that took this morning's draft picks this one up. Loading a new draft clears a Yes or No on any value the draft changed, and keeps the comment.
 
 **How a changed draft reaches a sheet that already has one.** `revisions` in `tools/build_setup_seed.py` gives a program's draft a date; the sheet's **Setup Meta** tab records which draft each program holds. On load, if the sheet holds an older draft and nobody has answered anything on that program (no answers, no final answer), the page replaces that program's records with the new draft by itself and says so. Otherwise it shows a **Load the new draft** banner. Either way: answers on records that stay are kept, answers on removed records go, it happens once, and the program's own rows are rewritten (workflows or rubrics it shares are updated in place). Retired rows no program uses any more (for example C2/C3-era workflows, or the old "Check" stage type) stay in their tabs; delete them by hand if you like. Option lists are merged the same way on every load: the sheet's rows win, and new options or columns from the draft are added.
 
@@ -150,7 +162,9 @@ Node 18 or newer. No packages to install.
 
 Edit `tools/build_programs.py` (Intake & Review) or `tools/phase_drafts.py` (the other three phases), run `python3 tools/build_programs.py`, and redeploy. Bump `version` at the bottom of that file when you do, so people can see which drafts they confirmed against. Every value carries a confidence (`doc`, `guess` or `unknown`) and the source ids it came from.
 
-Program setup's drafts come from `tools/build_setup_seed.py` (W.E. Build from the handbook, the rest converted from `data/programs.json`): edit it, run `python3 tools/build_setup_seed.py`, and redeploy. If you change a program whose draft may already be in someone's sheet, give it a new date in `revisions` there, with one line on what changed, so the sheet picks it up (see **How a changed draft reaches a sheet**).
+After changing either, run `python3 tools/check_versions.py` to confirm the two versions still agree.
+
+Program setup's drafts come from `tools/build_setup_seed.py` (W.E. Build from the handbook, the rest converted from `data/programs.json`): edit it, run `python3 tools/build_setup_seed.py`, and redeploy. If you change a program whose draft may already be in someone's sheet, give it a new `v` in `revisions` there (and, for the check-in, in `REVISIONS` in `tools/build_programs.py`), with one line on what changed, so saved work picks it up (see **How a changed draft reaches a sheet**).
 
 ## How the page behaves
 
