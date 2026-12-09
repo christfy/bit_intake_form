@@ -11,6 +11,13 @@ A page Richard uses with Build in Tulsa staff to confirm, program by program and
 
 It follows Gabe's Workflow Intake Form: the form on the left, the picture BiT sees on the right, updating as you type. Every answer, step and rule has **Yes** and **No** buttons and a **Comment** button. Everything autosaves to a Google Sheet, and each Yes or No at the end is logged there, ready to turn into the data dictionaries.
 
+## Two ways to run it
+
+- **Vercel and a Google Sheet** (this README): a shared passcode, and everything saves to the team sheet through Apps Script.
+- **Firebase** ([`firebase/README.md`](firebase/README.md)): the same two pages, with email-link sign-in for the people on a list, the data in Firestore, a change log with a **What changed** page (who, when, what it was and what it is now), and a five-tab report that goes to a Google Sheet every 15 minutes and downloads as Excel. It can bring over everything the Vercel site's sheet holds.
+
+Both are built from the same page files, so a fix to either page reaches both.
+
 ## The addresses
 
 | Address | What it is |
@@ -38,6 +45,8 @@ One passcode opens both: the home page checks it once and both pages reuse it fo
 | `tools/build_programs.py` | Source of the Intake & Review drafts. Edit this, then run it to rebuild `data/programs.json`. |
 | `tools/phase_drafts.py` | Source of the Participation, Post-participation and Tracking drafts (read by `build_programs.py`). |
 | `tools/dev-server.js` | Local test server with a fake sheet that runs the real `Code.gs`. |
+| `firebase/` | The Firebase version: `site/` (sign-in and home, What changed, admin, and `js/bit.js`, which stands in for the Vercel API), `functions/` (Cloud Functions), `firestore.rules`, `test/` (a local stand-in for Firebase and an end-to-end test). See [`firebase/README.md`](firebase/README.md). |
+| `tools/build-firebase.js` | Builds `firebase/web` from `firebase/site` plus the two pages in `public/`. Runs by itself before each `firebase deploy`. |
 | `tools/build-preview.js` | Builds the one-file version with the drafts embedded: `dist/bit-intake-review-offline.html` (opens from disk, saves in that browser) or, with `--artifact`, `dist/bit-intake-review.html` for a Claude artifact. Also refreshes both guide pages from `guide/`. |
 | `guide/bit-checkin-guide.html` | The visual guide to the check-in form, for Richard and the team. Edit this one, then run `build-preview.js`. |
 | `guide/bit-setup-guide.html` | The visual guide to program setup. Same: edit it, then run `build-preview.js`. |

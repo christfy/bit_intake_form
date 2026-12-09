@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Who can read and write. Only people on the list (the `people` collection, one document per lowercase email
+// address) can see anything. Admins manage the list. Cloud Functions write the drafts and are not bound by these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    function personPath() { return /databases/$(database)/documents/people/$(email()); }
+    function member() { return signedIn() && exists(personPath()) && get(personPath()).data.active != false; }
+    function admin() { return member() && get(personPath()).data.role == 'admin'; }
+    // Every write records who made it, as the signed-in address
+    function stamped() { return request.resource.data.byEmail == email(); }
+
+    match /people/{address} {
+      allow read: if member() || (signedIn() && address == email());
+      allow create, update, delete: if admin();
+    }
+
+    // The drafts both pages start from. Written only by the loadDrafts function.
+    match /drafts/{name} {
+      allow read: if member();
+      allow write: if false;
+    }
+
+    // The check-in form: one document per program and phase, and the quick checks
+    match /checkin/{key} { allow read: if member(); allow write: if member() && stamped(); }
+    match /checkin_triage/{doc} { allow read: if member(); allow write: if member() && stamped(); }
+
+    // Program setup: one document per row of a data-model tab, option list, answer or draft marker
+    match /setup/{row} { allow read: if member(); allow create, update: if member() && stamped(); allow delete: if member(); }
+    // Each program's summary for the report: what's open, what BiT said no to, what changed from the draft
+    match /setup_status/{program} { allow read: if member(); allow write: if member() && stamped(); }
+
+    // Final Yes or No answers and the change log: added to, never edited
+    match /finals/{id} { allow read: if member(); allow create: if member() && stamped(); allow update, delete: if false; }
+    match /changes/{id} { allow read: if member(); allow create: if member() && stamped(); allow update, delete: if false; }
+
+    // Settings such as which Google Sheet the report goes to
+    match /config/{name} { allow read: if member(); allow write: if admin(); }
+  }
+}

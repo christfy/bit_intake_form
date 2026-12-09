@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What changed · BiT Intake &amp; Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/bit.js"></script>
+<script src="/js/ui.js"></script>
+<style>
+.intro{display:flex;flex-direction:column;gap:6px;max-width:70ch}
+.intro h1{font-weight:780;font-size:clamp(28px,4vw,38px);line-height:1.04}
+.intro p{color:var(--sh-ink-2)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px 12px;align-items:end}
+.filters .f.wide{grid-column:span 2}
+@media (max-width:560px){.filters .f.wide{grid-column:auto}}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;font-size:13.5px;color:var(--sh-ink-2)}
+.bar .counts b{color:var(--sh-ink);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--sh-rule-2);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--sh-sheet);padding:6px 12px;font-size:13px;font-weight:650;cursor:pointer;color:var(--sh-ink-2)}
+.seg button[aria-pressed=true]{background:var(--sh-ink);color:var(--sh-sheet)}
+.newdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sh-accent);margin-right:2px}
+.grp{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:18px 0 6px;border-bottom:1px solid var(--sh-rule)}
+.grp:first-child{padding-top:0}
+.grp h3{font-size:18px;font-weight:760}
+.grp span{font-size:12.5px;color:var(--sh-ink-3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="top"></header>
+  <main id="main" style="display:flex;flex-direction:column;gap:20px">
+    <div class="intro">
+      <h1>What changed</h1>
+      <p>Every edit on both versions, newest first, with what it was before. Pick a program or a person to see only theirs.</p>
+    </div>
+    <section class="panel" aria-label="Filters">
+      <div class="filters">
+        <label class="f"><span>Program</span><select id="fProg"><option value="">All programs</option></select></label>
+        <label class="f"><span>Version</span><select id="fApp"><option value="">Both</option><option value="checkin">Check-in form</option><option value="setup">Program setup</option><option value="site">Site (drafts, import)</option></select></label>
+        <label class="f"><span>Who</span><select id="fWho"><option value="">Everyone</option></select></label>
+        <label class="f"><span>Kind</span><select id="fKind"><option value="">Every kind</option><option value="edit">Edits</option><option value="answer">BiT’s answers and comments</option><option value="addremove">Added or removed</option><option value="final">Final answers</option><option value="site">Drafts and imports</option></select></label>
+        <label class="f"><span>When</span><select id="fWhen"><option value="">Any time</option><option value="new">New since my last visit</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+        <label class="f wide"><span>Search</span><input type="search" id="fText" placeholder="A step, a rubric, a word someone typed"></label>
+      </div>
+    </section>
+    <div class="bar">
+      <p class="counts" id="counts" role="status"></p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span>Group by</span>
+        <div class="seg" role="group" aria-label="Group by"><button type="button" data-g="day" aria-pressed="true">Day</button><button type="button" data-g="program" aria-pressed="false">Program</button></div>
+        <button type="button" class="btn sm" id="seen">Mark all as seen</button>
+        <button type="button" class="linkish" id="clear" hidden>Clear filters</button>
+      </div>
+    </div>
+    <section class="panel"><div class="feed" id="feed"><p class="sub">Loading…</p></div>
+      <div style="display:flex;justify-content:center"><button type="button" class="btn" id="older" hidden>Show older changes</button></div>
+    </section>
+  </main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const {$, esc} = BITUI;
+  BITUI.top($('#top'), '/changes/');
+  const SEEN_KEY = 'bit:changes-seen';
+  const ls = {get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
+  const lastSeen = ls.get(SEEN_KEY);          // fixed for this visit, so what's new stays marked until you leave
+  let ALL = [], LIMIT = 500, more = false, group = 'day', unsub = null;
+  const q = new URLSearchParams(location.search);
+  const F = {prog: q.get('program') || '', app: q.get('app') || '', who: q.get('who') || '', kind: q.get('kind') || '', when: q.get('when') || '', text: q.get('q') || ''};
+  group = q.get('group') === 'program' ? 'program' : 'day';
+
+  function keepUrl() {
+    const p = new URLSearchParams();
+    if (F.prog) p.set('program', F.prog); if (F.app) p.set('app', F.app); if (F.who) p.set('who', F.who); if (F.kind) p.set('kind', F.kind); if (F.when) p.set('when', F.when); if (F.text) p.set('q', F.text);
+    if (group === 'program') p.set('group', 'program');
+    const s = p.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+  }
+  const isNew = c => !!lastSeen && String(c.at) > lastSeen && c.byEmail !== BIT.me.email;
+  function match(c) {
+    if (F.prog && c.programId !== F.prog) return false;
+    if (F.app && (c.app || 'site') !== F.app) return false;
+    if (F.who && (c.byEmail || '') !== F.who) return false;
+    if (F.kind) {
+      const k = c.kind || 'edit';
+      if (F.kind === 'addremove' ? !(k === 'add' || k === 'remove') : F.kind === 'site' ? !(k === 'draft' || k === 'import') : k !== F.kind) return false;
+    }
+    if (F.when === 'new') { if (!isNew(c)) return false; }
+    else if (F.when) { const d = +F.when; const since = d === 1 ? BITUI.dayKey(new Date().toISOString()) : null; if (since ? BITUI.dayKey(c.at) !== since : (Date.now() - new Date(c.at)) > d * 864e5) return false; }
+    if (F.text) { const t = F.text.toLowerCase(); if (![c.what, c.from, c.to, c.programName, c.where, c.by, (c.affects || []).join(' ')].join(' ').toLowerCase().includes(t)) return false; }
+    return true;
+  }
+  function options() {
+    const progs = new Map(), people = new Map();
+    ALL.forEach(c => { if (c.programId) progs.set(c.programId, c.programName || c.programId); if (c.byEmail) people.set(c.byEmail, c.by || c.byEmail); });
+    const fill = (sel, first, map, cur) => {
+      const list = [...map.entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+      if (cur && !map.has(cur)) list.unshift([cur, cur]);
+      sel.innerHTML = `<option value="">${first}</option>` + list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+      sel.value = cur;
+    };
+    fill($('#fProg'), 'All programs', progs, F.prog);
+    fill($('#fWho'), 'Everyone', people, F.who);
+  }
+  function draw() {
+    const list = ALL.filter(match);
+    const progs = new Set(list.map(c => c.programId).filter(Boolean)), people = new Set(list.map(c => c.byEmail).filter(Boolean)), fresh = list.filter(isNew).length;
+    $('#counts').innerHTML = list.length ? `<b>${list.length}</b> change${list.length === 1 ? '' : 's'} by <b>${people.size}</b> ${people.size === 1 ? 'person' : 'people'} across <b>${progs.size}</b> program${progs.size === 1 ? '' : 's'}${fresh ? ` · <span class="newdot" aria-hidden="true"></span><b>${fresh}</b> new since your last visit` : ''}` : 'No changes match.';
+    $('#clear').hidden = !Object.values(F).some(Boolean);
+    $('#seen').hidden = !ALL.some(isNew);
+    document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === group)));
+    let html = '';
+    if (!list.length) html = ALL.length ? '<p class="empty">Nothing matches these filters.</p>' : '<p class="empty">Nothing has changed yet. Edits show up here as people make them.</p>';
+    else if (group === 'program') {
+      const by = new Map();
+      list.forEach(c => { const k = c.programId || '_site'; if (!by.has(k)) by.set(k, []); by.get(k).push(c); });
+      [...by.entries()].sort((a, b) => String(b[1][0].at).localeCompare(String(a[1][0].at))).forEach(([k, l]) => {
+        html += `<div class="grp"><h3>${esc(k === '_site' ? 'The site' : l[0].programName || k)}</h3><span>${l.length} change${l.length === 1 ? '' : 's'} · last ${esc(BITUI.when(l[0].at))}</span></div>`;
+        html += BITUI.burstsHTML(l, {full: true, isNew});
+      });
+    } else html = BITUI.feedHTML(list, {isNew});
+    $('#feed').innerHTML = html;
+    $('#older').hidden = !more;
+  }
+  function listen() {
+    if (unsub) unsub();
+    const Fb = BIT.F;
+    unsub = Fb.onSnapshot(Fb.query(BIT.col('changes'), Fb.orderBy('at', 'desc'), Fb.limit(LIMIT)), snap => {
+      ALL = []; snap.forEach(d => ALL.push(Object.assign({_id: d.id}, d.data())));
+      more = ALL.length >= LIMIT;
+      options(); draw();
+    }, err => { $('#feed').innerHTML = `<p class="msg err">The change log didn’t load: ${esc(BITUI.errText(err))}</p>`; });
+  }
+  const on = (id, key, ev) => $(id).addEventListener(ev || 'change', e => { F[key] = e.target.value.trim(); keepUrl(); draw(); });
+  on('#fProg', 'prog'); on('#fApp', 'app'); on('#fWho', 'who'); on('#fKind', 'kind'); on('#fWhen', 'when'); on('#fText', 'text', 'input');
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { group = b.dataset.g; keepUrl(); draw(); }));
+  $('#clear').addEventListener('click', () => { Object.keys(F).forEach(k => F[k] = ''); ['#fApp', '#fKind', '#fWhen', '#fText'].forEach(s => $(s).value = ''); options(); keepUrl(); draw(); });
+  $('#older').addEventListener('click', () => { LIMIT += 500; listen(); });
+  const markSeen = () => { const top = ALL.reduce((m, c) => String(c.at) > m ? String(c.at) : m, lastSeen || ''); if (top) ls.set(SEEN_KEY, top); };
+  $('#seen').addEventListener('click', () => { markSeen(); location.reload(); });
+  addEventListener('pagehide', markSeen);
+  ['#fApp', '#fKind', '#fWhen'].forEach(s => { $(s).value = F[{'#fApp': 'app', '#fKind': 'kind', '#fWhen': 'when'}[s]]; });
+  $('#fText').value = F.text;
+
+  BIT.ready.then(() => { BITUI.top($('#top'), '/changes/'); listen(); }, () => { location.replace('/?next=' + encodeURIComponent(location.pathname + location.search)); });
+})();
+</script>
+</body>
+</html>

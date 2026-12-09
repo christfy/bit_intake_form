@@ -1,0 +1,7 @@
+# Built by tools/build-firebase.js before each deploy
+web/
+functions/report.js
+functions/data/
+functions/node_modules/
+.firebase/
+*.log

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin · BiT Intake &amp; Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/report.js"></script>
+<script src="/js/xlsx.js"></script>
+<script src="/js/bit.js"></script>
+<script src="/js/ui.js"></script>
+<style>
+.intro{display:flex;flex-direction:column;gap:6px;max-width:70ch}
+.intro h1{font-weight:780;font-size:clamp(28px,4vw,38px);line-height:1.04}
+.intro p{color:var(--sh-ink-2)}
+.jump{display:flex;flex-wrap:wrap;gap:6px}
+.jump a{font-size:13px;font-weight:650;text-decoration:none;padding:5px 10px;border-radius:8px;background:var(--sh-sheet);border:1px solid var(--sh-rule)}
+.panel{scroll-margin-top:16px}
+.panel > p.sub{color:var(--sh-ink-2);max-width:75ch}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--sh-ink-2);max-width:75ch}
+.steps li::marker{font-weight:700;color:var(--sh-accent-ink)}
+.check{display:flex;gap:9px;align-items:flex-start;font-size:14px;color:var(--sh-ink-2)}
+.check input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--sh-accent)}
+.sheetline{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule);flex:1 1 100%}
+.sheetline b{font-size:14px}
+.sheetline span{font-size:13px;color:var(--sh-ink-3)}
+.ver{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.ver > div{padding:12px;border-radius:12px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule);display:flex;flex-direction:column;gap:3px}
+.ver b{font-size:14px}
+.ver span{font-size:12.5px;color:var(--sh-ink-3)}
+.ver .same{color:var(--sh-ok);font-weight:650}
+.ver .diff{color:var(--sh-warn);font-weight:650}
+td .you{font-size:12px;color:var(--sh-ink-3)}
+td.act{text-align:right;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="top"></header>
+  <main id="main"><p class="sub" style="text-align:center;margin-top:12vh">Loading…</p></main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const {$, esc} = BITUI;
+  const main = $('#main');
+  const now = () => new Date().toISOString();
+  BITUI.top($('#top'), '/admin/');
+  const say = (el, text, kind) => { el.className = 'msg' + (kind ? ' ' + kind : ''); el.textContent = text || ''; };
+  const log = (key, kind, what, from, to) => { BIT.note({app: 'site', programId: '', programName: '', where: 'Admin', key: key + ':' + now(), kind, what, from: from || '', to: to || ''}); return BIT.flushChanges(); };
+
+  function page() {
+    BITUI.top($('#top'), '/admin/');
+    if (BIT.me.role !== 'admin') {
+      main.innerHTML = `<div class="panel" style="max-width:520px;margin:8vh auto 0"><h2>Only admins can open this page</h2><p class="sub">Ask an admin if you need someone added to the list or the report sheet changed.</p><p><a href="/">Back to the home page</a></p></div>`;
+      return;
+    }
+    main.innerHTML = `<div style="display:flex;flex-direction:column;gap:20px">
+      <div class="intro"><h1>Admin</h1><p>Who can sign in, which drafts the pages start from, bringing over the old site’s data, and where the report goes.</p></div>
+      <nav class="jump" aria-label="On this page"><a href="#people">People</a><a href="#drafts">Drafts</a><a href="#import">Bring over old data</a><a href="#export">Report sheet</a></nav>
+
+      <section class="panel" id="people" aria-labelledby="h1">
+        <div class="head"><h2 id="h1">People</h2><span class="sub" id="pCount"></span></div>
+        <p class="sub">Only addresses on this list can see or change anything. Editors use both versions and the report. Admins can also open this page.</p>
+        <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Can sign in</th><th></th></tr></thead><tbody id="pBody"><tr><td colspan="5" class="sub">Loading…</td></tr></tbody></table></div>
+        <form class="row" id="pAdd">
+          <label class="f"><span>Name</span><input type="text" id="pName" autocomplete="off" required></label>
+          <label class="f"><span>Email</span><input type="email" id="pEmail" autocomplete="off" required></label>
+          <label class="f" style="flex:0 1 150px"><span>Role</span><select id="pRole"><option value="editor">Editor</option><option value="admin">Admin</option></select></label>
+          <button type="submit" class="btn pri">Add to the list</button>
+        </form>
+        <p class="msg" id="pMsg" role="status"></p>
+      </section>
+
+      <section class="panel" id="drafts" aria-labelledby="h2">
+        <h2 id="h2">Drafts</h2>
+        <p class="sub">Both pages start from the drafts built from the repo. Each deploy carries the latest ones, but the app keeps using the loaded ones until you load the new ones here. When you do, each page picks up the newer draft the next time someone opens a program, and keeps everything already answered.</p>
+        <div class="ver" id="dVer"><div><span>Loading…</span></div></div>
+        <div class="row"><button type="button" class="btn" id="dLoad">Load this deploy’s drafts</button></div>
+        <p class="msg" id="dMsg" role="status"></p>
+      </section>
+
+      <section class="panel" id="import" aria-labelledby="h3">
+        <h2 id="h3">Bring over the old site’s data</h2>
+        <p class="sub">Copies what the Vercel site and its Google Sheet hold into this app: the newest check-in save for each program and phase, the quick checks, every program setup tab and the final answers. Do it once, right after setting this up. The old site and its sheet stay as they are.</p>
+        <form class="stack" id="iForm" style="display:flex;flex-direction:column;gap:12px">
+          <div class="row">
+            <label class="f"><span>Old site’s address</span><input type="url" id="iUrl" placeholder="https://bit-intake.vercel.app" required></label>
+            <label class="f"><span>Its passcode</span><input type="password" id="iCode" autocomplete="off" required></label>
+          </div>
+          <label class="check"><input type="checkbox" id="iReplace"><span>Replace what’s there. Only tick this if the app already holds work you want to throw away, such as a test import.</span></label>
+          <div class="row"><button type="submit" class="btn pri" id="iGo">Bring it over</button></div>
+          <div id="iConfirm"></div>
+          <p class="msg" id="iMsg" role="status"></p>
+        </form>
+      </section>
+
+      <section class="panel" id="export" aria-labelledby="h4">
+        <h2 id="h4">Report sheet</h2>
+        <p class="sub">The app writes the report to a Google Sheet of your choosing: Summary, What changed, Nos and comments, Still open and Setup values. It rewrites those five tabs every 15 minutes when something changed, and leaves any other tab in that sheet alone.</p>
+        <ol class="steps">
+          <li>Make a new Google Sheet, or pick one, in the team’s Drive.</li>
+          <li>Share it with the app as an <b>Editor</b>:<div class="copy" style="margin-top:6px"><code id="sa">Loading…</code><button type="button" class="btn sm" id="saCopy">Copy</button></div></li>
+          <li>Paste the sheet’s link below and save.</li>
+        </ol>
+        <form class="row" id="eForm">
+          <label class="f"><span>Google Sheet link</span><input type="text" inputmode="url" autocomplete="off" spellcheck="false" id="eSheet" placeholder="https://docs.google.com/spreadsheets/d/…" required></label>
+          <button type="submit" class="btn">Save</button>
+        </form>
+        <div class="stats" id="eStats"></div>
+        <div class="row"><button type="button" class="btn pri" id="eNow">Update the sheet now</button><button type="button" class="btn" id="eDl">Download as Excel</button></div>
+        <p class="msg" id="eMsg" role="status"></p>
+      </section>
+    </div>`;
+    people(); drafts(); importer(); exporter();
+    if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+  }
+
+  /* ------------------------------------------------------------------ people */
+  let PEOPLE = [];
+  async function people() {
+    const F = BIT.F;
+    F.onSnapshot(BIT.col('people'), snap => {
+      PEOPLE = []; snap.forEach(d => PEOPLE.push(Object.assign({email: d.id}, d.data())));
+      PEOPLE.sort((a, b) => (a.active === false) - (b.active === false) || String(a.name).localeCompare(String(b.name)));
+      drawPeople();
+    }, err => { $('#pBody').innerHTML = `<tr><td colspan="5" class="msg err">${esc(BITUI.errText(err))}</td></tr>`; });
+    $('#pAdd').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = $('#pEmail').value.trim().toLowerCase(), name = $('#pName').value.trim(), role = $('#pRole').value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say($('#pMsg'), 'That doesn’t look like an email address.', 'err'); return; }
+      if (PEOPLE.some(p => p.email === email)) { say($('#pMsg'), `${email} is already on the list.`, 'err'); return; }
+      try {
+        await BIT.commit([{set: [BIT.ref('people', email), {name, role, active: true, addedBy: BIT.me.name, at: now()}]}]);
+        await log('people:' + email, 'add', `Added ${name} to the list`, '', `${email}, ${role === 'admin' ? 'admin' : 'editor'}`);
+        $('#pAdd').reset(); say($('#pMsg'), `Added ${name}. They can sign in with ${email} now.`, 'ok');
+      } catch (err) { say($('#pMsg'), BITUI.errText(err), 'err'); }
+    });
+  }
+  function drawPeople() {
+    const admins = PEOPLE.filter(p => p.role === 'admin' && p.active !== false).length;
+    $('#pCount').textContent = `${PEOPLE.filter(p => p.active !== false).length} can sign in`;
+    $('#pBody').innerHTML = PEOPLE.map(p => {
+      const me = p.email === BIT.me.email;
+      return `<tr data-email="${esc(p.email)}">
+        <td>${esc(p.name || '')}${me ? ' <span class="you">(you)</span>' : ''}</td>
+        <td class="mono">${esc(p.email)}</td>
+        <td><select data-role aria-label="Role for ${esc(p.email)}" ${me ? 'disabled title="You can’t change your own role."' : ''}><option value="editor"${p.role !== 'admin' ? ' selected' : ''}>Editor</option><option value="admin"${p.role === 'admin' ? ' selected' : ''}>Admin</option></select></td>
+        <td><label class="check" style="font-size:13px"><input type="checkbox" data-active ${p.active !== false ? 'checked' : ''} ${me ? 'disabled' : ''}><span>${p.active !== false ? 'Yes' : 'Paused'}</span></label></td>
+        <td class="act">${me ? '' : '<button type="button" class="btn sm" data-del>Remove</button>'}</td></tr>`;
+    }).join('') || '<tr><td colspan="5" class="sub">Nobody yet.</td></tr>';
+    $('#pBody').querySelectorAll('tr[data-email]').forEach(tr => {
+      const email = tr.dataset.email, p = PEOPLE.find(x => x.email === email);
+      const save = async (patch, what, from, to) => {
+        try { await BIT.commit([{set: [BIT.ref('people', email), Object.assign({}, p, patch, {email: undefined})]}]); await log('people:' + email, 'edit', what, from, to); say($('#pMsg'), 'Saved.', 'ok'); }
+        catch (err) { say($('#pMsg'), BITUI.errText(err), 'err'); drawPeople(); }
+      };
+      const role = tr.querySelector('[data-role]'), active = tr.querySelector('[data-active]'), del = tr.querySelector('[data-del]');
+      role.addEventListener('change', () => {
+        if (p.role === 'admin' && role.value !== 'admin' && admins <= 1) { say($('#pMsg'), 'Keep at least one admin.', 'err'); role.value = 'admin'; return; }
+        save({role: role.value}, `${p.name || email}’s role`, p.role || 'editor', role.value);
+      });
+      active.addEventListener('change', () => save({active: active.checked}, `${p.name || email} can sign in`, p.active !== false ? 'Yes' : 'Paused', active.checked ? 'Yes' : 'Paused'));
+      if (del) del.addEventListener('click', () => {
+        const cell = del.parentElement;
+        cell.innerHTML = `<span class="confirm" style="display:inline-flex"><span>Remove ${esc(p.name || email)}?</span><button type="button" class="btn sm danger pri" data-yes>Remove</button><button type="button" class="btn sm" data-no>Keep</button></span>`;
+        cell.querySelector('[data-no]').addEventListener('click', drawPeople);
+        cell.querySelector('[data-yes]').addEventListener('click', async () => {
+          if (p.role === 'admin' && admins <= 1) { say($('#pMsg'), 'Keep at least one admin.', 'err'); drawPeople(); return; }
+          try { await BIT.commit([{del: BIT.ref('people', email)}]); await log('people:' + email, 'remove', `Removed ${p.name || email} from the list`, email, ''); say($('#pMsg'), 'Removed.', 'ok'); }
+          catch (err) { say($('#pMsg'), BITUI.errText(err), 'err'); drawPeople(); }
+        });
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------ drafts */
+  let INFO = null;
+  async function drafts() {
+    const box = $('#dVer');
+    let loaded = {};
+    try {
+      const [info, ci, su] = await Promise.all([BIT.call('info'), BIT.one('drafts', 'checkin'), BIT.one('drafts', 'setup')]);
+      INFO = info; loaded = {checkin: ci, setup: su};
+      $('#sa').textContent = info.serviceAccount || '(the app couldn’t tell. In the Google Cloud console it’s the “Default compute service account” under IAM.)';
+    } catch (err) { box.innerHTML = `<div><b>Couldn’t check the drafts</b><span class="msg err">${esc(BITUI.errText(err))}</span></div>`; return; }
+    const row = (label, k) => {
+      const b = INFO.bundled[k] || '', l = loaded[k];
+      const state = !l ? '<span class="diff">Not loaded yet</span>' : l.version === b ? '<span class="same">Up to date</span>' : '<span class="diff">This deploy has a newer one</span>';
+      return `<div><b>${label}</b><span>This deploy: <span class="mono">${esc(b || '?')}</span></span><span>In the app: <span class="mono">${esc(l ? l.version : 'none')}</span>${l && l.at ? `, loaded ${esc(BITUI.when(l.at))}${l.by ? ' by ' + esc(l.by) : ''}` : ''}</span>${state}</div>`;
+    };
+    box.innerHTML = row('Check-in form', 'checkin') + row('Program setup', 'setup');
+    const stale = ['checkin', 'setup'].some(k => !loaded[k] || loaded[k].version !== INFO.bundled[k]);
+    $('#dLoad').className = 'btn' + (stale ? ' pri' : '');
+    $('#dLoad').onclick = async () => {
+      $('#dLoad').disabled = true; say($('#dMsg'), 'Loading…');
+      try { const r = await BIT.call('loadDrafts'); say($('#dMsg'), `Loaded: check-in ${r.checkin}, setup ${r.setup}.`, 'ok'); drafts(); }
+      catch (err) { say($('#dMsg'), BITUI.errText(err), 'err'); }
+      $('#dLoad').disabled = false;
+    };
+  }
+
+  /* ------------------------------------------------------------------ bringing over old data */
+  function importer() {
+    const go = async replace => {
+      $('#iConfirm').innerHTML = ''; $('#iGo').disabled = true; say($('#iMsg'), 'Reading the old site… this can take a minute.');
+      try {
+        const r = await BIT.call('importOld', {url: $('#iUrl').value.trim(), passcode: $('#iCode').value, replace});
+        say($('#iMsg'), `Done${r.replaced ? ', replacing what was there' : ''}: ${r.checkin} check-in save${r.checkin === 1 ? '' : 's'}, ${r.setupRows} setup rows and ${r.finals} final answer${r.finals === 1 ? '' : 's'}.`, 'ok');
+        $('#iCode').value = ''; $('#iReplace').checked = false;
+      } catch (err) {
+        if (err && /already-exists/.test(err.code || '')) {
+          say($('#iMsg'), '');
+          $('#iConfirm').innerHTML = `<div class="confirm"><span>The app already holds saved work. Replacing it deletes every check-in save and setup row in the app and brings the old site’s over instead. The change log is kept.</span><button type="button" class="btn sm danger pri" id="iYes">Replace it</button><button type="button" class="btn sm" id="iNo">Cancel</button></div>`;
+          $('#iYes').addEventListener('click', () => go(true));
+          $('#iNo').addEventListener('click', () => { $('#iConfirm').innerHTML = ''; });
+        } else say($('#iMsg'), BITUI.errText(err), 'err');
+      }
+      $('#iGo').disabled = false;
+    };
+    $('#iForm').addEventListener('submit', e => { e.preventDefault(); go($('#iReplace').checked); });
+  }
+
+  /* ------------------------------------------------------------------ the report sheet */
+  let CFG = {};
+  function exporter() {
+    BITUI.copyBtn($('#saCopy'), () => $('#sa').textContent);
+    const F = BIT.F;
+    F.onSnapshot(BIT.ref('config', 'export'), d => { CFG = (d.exists() && d.data()) || {}; drawExport(); }, () => {});
+    $('#eForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = $('#eSheet').value.trim();
+      if (!/\/spreadsheets\/d\/[A-Za-z0-9_-]{20,}/.test(v) && !/^[A-Za-z0-9_-]{30,}$/.test(v)) { say($('#eMsg'), 'That doesn’t look like a Google Sheet link. It should contain /spreadsheets/d/.', 'err'); return; }
+      try {
+        await F.setDoc(BIT.ref('config', 'export'), {sheet: v, url: '', lastError: '', setBy: BIT.me.name, setAt: now()}, {merge: true});
+        await log('export', 'edit', 'Report sheet', CFG.sheet || '', v);
+        say($('#eMsg'), 'Saved. Now update the sheet to check the app can write to it.', 'ok');
+      } catch (err) { say($('#eMsg'), BITUI.errText(err), 'err'); }
+    });
+    $('#eNow').addEventListener('click', async () => {
+      $('#eNow').disabled = true; say($('#eMsg'), 'Writing the report…');
+      try { await BIT.flushChanges(); const r = await BIT.call('exportSheet'); say($('#eMsg'), `Done: ${r.tabs.map(t => `${t.name} (${t.rows} rows)`).join(', ')}.`, 'ok'); }
+      catch (err) { say($('#eMsg'), BITUI.errText(err), 'err'); }
+      $('#eNow').disabled = false;
+    });
+    $('#eDl').addEventListener('click', async () => {
+      $('#eDl').disabled = true; say($('#eMsg'), 'Putting it together…');
+      try { const tabs = await BIT.downloadReport(); say($('#eMsg'), `Downloaded, with ${tabs.length} tabs.`, 'ok'); }
+      catch (err) { say($('#eMsg'), BITUI.errText(err), 'err'); }
+      $('#eDl').disabled = false;
+    });
+  }
+  function drawExport() {
+    if (document.activeElement !== $('#eSheet')) $('#eSheet').value = CFG.sheet || '';
+    const url = CFG.url || '';
+    const by = CFG.lastExportBy === 'every 15 minutes' ? 'automatically' : CFG.lastExportBy ? 'by ' + CFG.lastExportBy : '';
+    $('#eStats').innerHTML = !CFG.sheet ? '<p class="sub">No sheet saved yet.</p>' :
+      `<div class="sheetline"><b>${CFG.lastExportAt ? 'Last written ' + esc(BITUI.ago(CFG.lastExportAt)) + (by ? ', ' + esc(by) : '') : 'Not written yet'}</b>${url ? `<span><a href="${esc(url)}" target="_blank" rel="noopener">Open the sheet ↗</a></span>` : ''}` +
+      (CFG.lastError ? `<span style="color:var(--sh-ns)">The last update didn’t go through: ${esc(CFG.lastError)}</span>` : '') + '</div>';
+    $('#eNow').disabled = !CFG.sheet;
+  }
+
+  BIT.ready.then(page, () => { location.replace('/?next=/admin/'); });
+})();
+</script>
+</body>
+</html>

@@ -821,14 +821,89 @@ function markDirty(id) {
   LS.set(KEY + 'prog:' + id, {p: w.p, meta: w.meta, synced: false});
   schedule(id);
 }
+/* The Firebase build keeps a change log: each save sends the form flattened, {path: {l: label, v: value, t: kind}},
+   with the version it replaces, and the site compares the two. 'item' marks a step, rule or list entry as a whole, so
+   adding or removing one is one change; 'answer' marks BiT's Yes, No, comments and answers. */
+const FIREBASE = !!window.BIT_FIREBASE;
+// Why the Firebase build couldn't load (bit.js answers /api with these)
+function loadError(status, code) {
+  if (code === 'no_drafts') return 'The drafts haven’t been loaded into the app yet. An admin loads them on the Admin page, then this page opens.';
+  if (status === 403 || code === 'forbidden') return 'The app didn’t let you read this. Ask an admin to check you’re on the list.';
+  if (status === 401) return 'You’re signed out. Sign in again from the home page.';
+  return 'The page could not load its data. Check your connection and try again.';
+}
+const SAVED_FLAT = {};
+function flatOf(p) {
+  const out = {}, put = (k, l, v, t) => { out[k] = {l, v: v == null ? '' : String(v)}; if (t) out[k].t = t; };
+  const said = (k, l, x) => {
+    const v = verdictOf(x);
+    if (v) put(k + '.said', l + ' · BiT said', v === 'yes' ? 'Yes' : v === 'no' ? 'No' : v, 'answer');
+    if (String(x.comment || '').trim()) put(k + '.comment', l + ' · comment', String(x.comment).trim(), 'answer');
+  };
+  const short = t => { t = String(t || '').trim(); return t.length > 60 ? t.slice(0, 57) + '…' : t; };
+  const FIELD = {who: 'Who', freq: 'How often', need: 'Required or optional', kind: 'Kind', effect: 'What it means'};
+  if (isPhase(p)) {
+    const S = PSPEC[p.phase];
+    Object.keys(S.basics).forEach(k => { const b = (p.basics || {})[k] || {}; put('b.' + k, S.basics[k].ask, b.v || ''); said('b.' + k, S.basics[k].ask, b); });
+    Object.keys(S.lists).forEach(ln => {
+      const L = S.lists[ln];
+      listOf(p, ln).forEach((x, i) => {
+        const base = ln + '.' + x.id, l = `${L.title} · ${short(x.text) || 'item ' + (i + 1)}`;
+        put(base, l, x.text || '', 'item');
+        put(base + '.text', `${L.title} · item ${i + 1}`, x.text || '');
+        Object.keys(x).forEach(f => { if (['id', 'text', 'conf', 'src', 'verdict', 'ok', 'comment', 'changed', 'added', 'note'].includes(f)) return; put(base + '.' + f, `${l} › ${FIELD[f] || f}`, Array.isArray(x[f]) ? x[f].map(w => WHO[w] || w).join(', ') : x[f]); });
+        put(base + '.note', l + ' › Notes', x.note || '');
+        said(base, l, x);
+      });
+    });
+  } else {
+    Object.keys(BASICS).forEach(k => { const b = (p.basics || {})[k] || {}; put('b.' + k, BASICS[k].ask, b.v || ''); said('b.' + k, BASICS[k].ask, b); });
+    (p.checks || []).forEach((c, i) => {
+      const base = 'c.' + c.id, l = `Rule ${i + 1} · ${short(c.text)}`;
+      put(base, l, c.text, 'item'); put(base + '.text', `Rule ${i + 1}`, c.text); put(base + '.effect', l + ' › What happens', EFFECT[c.effect] || c.effect || '');
+      put(base + '.note', l + ' › Notes', c.note || ''); said(base, l, c);
+    });
+    (p.steps || []).forEach((st, i) => {
+      const base = 's.' + st.id, l = `Step ${i + 1} · ${st.name || '(no name)'}`;
+      put(base, l, st.name, 'item');
+      put(base + '.name', `Step ${i + 1} › Name`, st.name);
+      put(base + '.kind', l + ' › Kind of step', (KINDS[st.kind] || KINDS.other).label);
+      put(base + '.who', l + ' › Who does it', (st.who || []).map(w => WHO[w] || w).join(', '));
+      put(base + '.count', l + ' › Reviewers', st.count == null ? '' : st.count);
+      put(base + '.judge', l + ' › How they decide', (JUDGE[st.judge] || {label: st.judge || ''}).label);
+      put(base + '.scale', l + ' › Score scale', st.scale ? '1 to ' + st.scale : '');
+      put(base + '.rubric', l + ' › Rubric', st.rubric || '');
+      put(base + '.criteria', l + ' › Questions they score', (st.criteria || []).concat(...(st.groups || []).map(g => (g.items || []).map(x => `${g.label}: ${x}`))).join('; '));
+      put(base + '.outcomes', l + ' › What can happen next', (st.outcomes || []).map(o => (OUT[o] || {label: o}).label).join(', '));
+      put(base + '.scheduled', l + ' › Booked ahead', st.scheduled ? 'Yes' : 'No');
+      put(base + '.note', l + ' › Notes', st.note || '');
+      Object.entries(st.asks || {}).forEach(([k, v]) => put(base + '.ask.' + k, `${l} › Question: ${stageQs(st.kind).find(t => qslug(t) === k) || k}`, v, 'answer'));
+      said(base, l, st);
+    });
+    (p.after || []).forEach((a, i) => {
+      const base = 'a.' + a.id, l = `After someone is picked · ${short(a.text)}`;
+      put(base, l, a.text, 'item'); put(base + '.text', `After someone is picked · item ${i + 1}`, a.text); said(base, l, a);
+    });
+    if (p.added) PROG_FIELDS.forEach(f => put('p.' + f, {name: 'Program name', kind: 'Kind of program', short: 'What it is, in one line'}[f], p[f] || ''));
+    if (p.added) put('p.removed', 'Removed this program', p.removed ? 'Yes' : '');
+  }
+  (p.questions || []).forEach(q => put('q.' + q.id, 'Open question: ' + q.q, q.answer || '', 'answer'));
+  return out;
+}
+function withFlat(key, w, payload) {
+  if (!FIREBASE) return payload;
+  const k = splitKey(key), flat = flatOf(w.p);
+  return Object.assign(payload, {flat, flatPrev: SAVED_FLAT[key] || flatOf(phaseDraft(k.pid, k.phase))});
+}
 async function saveNow(key) {
   if (key === '_triage') return saveTriage();
   const w = WORK[key]; if (!w) return {ok: true};
   if (S.mode === 'hosted') {
     const k = splitKey(key);
-    const r = await post({kind: 'autosave', at: w.meta.savedAt || now(), programId: k.pid, phase: k.phase, phaseName: PHASES[k.phase].label, programName: w.p.name, draftVersion: DATA.version,
+    const body = withFlat(key, w, {kind: 'autosave', at: w.meta.savedAt || now(), programId: k.pid, phase: k.phase, phaseName: PHASES[k.phase].label, programName: w.p.name, draftVersion: DATA.version,
       summary: sentenceAny(w.p), changes: changesAny(w.p), open: openAny(w.p), comments: remarkLines(w.p), profile: w.p, meta: w.meta});
-    if (r.ok) LS.set(KEY + 'prog:' + key, {p: w.p, meta: w.meta, synced: true});
+    const r = await post(body);
+    if (r.ok) { LS.set(KEY + 'prog:' + key, {p: w.p, meta: w.meta, synced: true}); if (body.flat) SAVED_FLAT[key] = body.flat; }
     return r;
   }
   if (S.mode === 'artifact') {
@@ -866,7 +941,7 @@ function adoptRemote(id, profile, meta, at, by) {
   return true;
 }
 async function confirmSave(key, w, payload) {
-  if (S.mode === 'hosted') return post(payload);
+  if (S.mode === 'hosted') { withFlat(key, w, payload); const r = await post(payload); if (r.ok && payload.flat) SAVED_FLAT[key] = payload.flat; return r; }
   if (S.mode === 'artifact') {
     if (S.readOnly) return {ok: false, error: 'readonly'};
     try {
@@ -962,6 +1037,7 @@ function renderSave() {
   else if (S.state === 'readonly') { cls = 'err'; txt = 'View only: changes aren’t saved'; }
   else if (S.state === 'local' || S.mode === 'local') { cls = S.mode === 'hosted' ? 'busy' : 'local'; txt = S.mode === 'hosted' ? 'Saved in this browser only · sheet not connected' : 'Saved in this browser only'; }
   else if (S.state === 'connecting') { cls = 'busy'; txt = 'Connecting…'; }
+  else if (FIREBASE) { txt = t ? `Saved · ${t}` : 'Autosaves as you go'; }
   else { txt = t ? `Saved to ${where} · ${t}` : `Autosaves to ${where}`; }
   el.className = 'save ' + cls; el.innerHTML = `<i></i>${esc(txt)}`;
   renderNotice();
@@ -2761,6 +2837,11 @@ function loadLocal() {
   syncAdded();
 }
 function gateHTML(msg) {
+  // The Firebase build signs people in on the home page, so there is no passcode here: only why the page couldn't open
+  if (FIREBASE) return `<div class="gate"><p style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--sh-accent-ink);font-weight:650">Build in Tulsa · Intake &amp; Review</p><h1>This page couldn’t open</h1>
+    <p style="font-size:13.5px;color:var(--sh-ink-2)">${esc(msg || 'Something went wrong while loading.')}</p>
+    <button type="button" class="btn pri" id="gateRetry">Try again</button>
+    <p style="font-size:13px"><a href="/">Back to the home page</a></p></div>`;
   return `<form class="gate" id="gate"><p style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--sh-accent-ink);font-weight:650">Build in Tulsa · Intake &amp; Review</p><h1>Enter the passcode</h1>
     <p style="font-size:13px;color:var(--sh-ink-3)">This page holds draft notes about BiT's programs. Ask Chris or Gabe for the passcode.</p>
     <label class="f" for="passcode"><span class="lbl">Passcode</span><input type="password" id="passcode" autocomplete="current-password" required></label>
@@ -2772,7 +2853,11 @@ async function bootHosted() {
   const tryCode = async code => {
     let r;
     try { r = await fetch('/api/programs', {headers: {'x-access-code': code}, cache: 'no-store'}); } catch (e) { r = null; }
-    if (!r || r.status === 401 || !r.ok) { SS.del(KEY + 'code'); $('#app').innerHTML = gateHTML(!r ? 'The page could not load. Check your connection.' : r.status === 401 ? (code ? 'That passcode did not work.' : '') : 'The page could not load its data. Try again in a minute.'); wireGate(); return; }
+    if (!r || r.status === 401 || !r.ok) {
+      let why = !r ? 'The page could not load. Check your connection.' : r.status === 401 ? (code ? 'That passcode did not work.' : '') : 'The page could not load its data. Try again in a minute.';
+      if (FIREBASE && r) { const e = await r.json().catch(() => ({})); why = loadError(r.status, e.error); }
+      SS.del(KEY + 'code'); $('#app').innerHTML = gateHTML(why); wireGate(); return;
+    }
     const j = await r.json();
     S.code = code; SS.set(KEY + 'code', code); DATA = j.data; S.sheet = j.sheet || '';
     restoreAdded(j.latest);
@@ -2780,13 +2865,14 @@ async function bootHosted() {
     // newest wins: a local copy that never reached the sheet is kept and sent again
     Object.entries(j.latest || {}).forEach(([id, v]) => { if (!keyValid(id)) return; const l = LS.get(KEY + 'prog:' + id); const localNewer = l && !l.synced && String(l.meta && l.meta.savedAt || '') > String(v.at || ''); if (!localNewer) { WORK[id] = {p: withDraftQs(id, v.profile), meta: Object.assign({}, v.meta || {status: v.kind === 'confirmed' ? 'confirmed' : 'progress', confirmedBy: v.confirmedBy, role: v.role, at: v.at}, {savedAt: v.at})}; LS.set(KEY + 'prog:' + id, {p: WORK[id].p, meta: WORK[id].meta, synced: true}); } });
     syncAdded();
+    if (FIREBASE) Object.entries(j.latest || {}).forEach(([id, v]) => { if (WORK[id] && v.profile) SAVED_FLAT[id] = flatOf(withDraftQs(id, clone(v.profile))); });
     if (j.triage && String(j.triage.at || '') >= String(TRI.at || '')) { TRI = {signups: {}, dormant: {}, at: j.triage.at}; (j.triage.signups || []).forEach(x => TRI.signups[x.id] = x.answer); (j.triage.dormant || []).forEach(x => TRI.dormant[x.id] = x.answer); }
     S.state = S.sheet === 'ok' ? 'saved' : 'local'; S.savedAt = '';
     startView();
     allKeys().forEach(k => { const l = LS.get(KEY + 'prog:' + k); if (l && !l.synced) schedule(k, 400); });
     if (checkRevisions().length || Object.keys(PENDING_REV).length) renderApp();
   };
-  const wireGate = () => { const f = $('#gate'); if (!f) return; f.addEventListener('submit', ev => { ev.preventDefault(); const v = $('#passcode').value.trim(); if (v) { $('#gateMsg').textContent = 'Checking…'; tryCode(v); } }); $('#passcode').focus(); };
+  const wireGate = () => { const g = $('#gateRetry'); if (g) g.addEventListener('click', () => location.reload()); const f = $('#gate'); if (!f || f.tagName !== 'FORM') return; f.addEventListener('submit', ev => { ev.preventDefault(); const v = $('#passcode').value.trim(); if (v) { $('#gateMsg').textContent = 'Checking…'; tryCode(v); } }); $('#passcode').focus(); };
   const saved = SS.get(KEY + 'code');
   if (saved) tryCode(saved); else { $('#app').innerHTML = gateHTML(''); wireGate(); }
 }

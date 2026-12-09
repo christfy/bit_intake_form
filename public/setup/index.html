@@ -528,7 +528,50 @@ function payloadFor(pid, kind) {
     Object.assign(tabOf('crit', sc.crit), {scope: {column: 'Rubric', values: sc.rubIds}}),
     {name: 'BiT Answers', headers: ANS_HEADERS, rows: answerRows(sc.keys), scope: {column: 'Record Key', values: sc.keys.concat(gone)}}
   ].concat(lookupTabs(), S.metaDirty[pid] ? [{name: 'Setup Meta', headers: META_HEADERS, rows: [metaRow(pid, S.meta[pid] || '')]}] : []);
-  return {kind, at: now(), programId: pid, programName: p.name, seedVersion: SEED.version, tabs};
+  const out = {kind, at: now(), programId: pid, programName: p.name, seedVersion: SEED.version, tabs};
+  if (FIREBASE) { out.describe = describeFor(pid); out.status = statusFor(pid); }
+  return out;
+}
+/* The Firebase build: each save also says, in words, what the rows are and which other programs share them, so the
+   site's change log can read "Stage 2 · First Round Interview › Reviewers per Application: 3 → 1, also ARCH Accelerator".
+   It also sends the program's summary for the report: what's open, what BiT said no to, every field's value. */
+const FIREBASE = !!window.BIT_FIREBASE;
+function sharedWith(rk, pid) {
+  return CFG.programs.filter(p => p.id !== pid && scopeOf(p.id).keys.includes(rk)).map(p => p.name || p.id);
+}
+function describeFor(pid) {
+  const sc = scopeOf(pid), out = {_cols: {}, _skip: {}};
+  SEED.schema.order.forEach(t => {
+    const e = E[t], tab = e.tab, d = out[tab] = {};
+    out._cols[tab] = {}; out._skip[tab] = [];
+    if (e.parent) out._skip[tab].push(e.parent.col);
+    e.fields.forEach(f => { if (!f.col) return; out._cols[tab][f.col] = f.label; if (f.type === 'calc') out._skip[tab].push(f.col); });
+    sc[e.list].forEach(o => {
+      const rk = t + ':' + o.id, show = {};
+      e.fields.forEach(f => { if (f.ref && f.col) show[f.col] = Object.fromEntries(listOf(f.ref).map(x => [x.id, x.name || x.id]).concat([['', f.ref === 'cohort' ? 'Every cohort' : 'None']])); });
+      const title = t === 'stage' ? `Stage ${seqOf(o)} · ${o.name || '(no name yet)'}` : t === 'crit' ? `${nameOf('rubric', o.rubric)} · ${recTitle(rk)}` : recTitle(rk);
+      d[o.id] = {what: title, level: e.label, affects: sharedWith(rk, pid), show};
+    });
+  });
+  return out;
+}
+function valuesOf(pid) {
+  const rows = [];
+  scopeOf(pid).keys.forEach(rk => {
+    const k = split(rk), e = E[k.t], o = objOf(rk); if (!o) return;
+    const shared = sharedWith(rk, pid).join(', ');
+    e.fields.forEach(f => {
+      const fk = rk + '|' + f.key, val = f.type === 'calc' ? calcVal(k.t, o, f.key) : o[f.key], a = ANS[fk] || {};
+      rows.push([e.label, recTitle(rk), f.label, shown(k.t, f, val) || '', f.type !== 'calc' && isChanged(fk, val) ? (shown(k.t, f, ORIG[fk]) || '(blank)') : '',
+        a.v === 'yes' ? 'Yes' : a.v === 'no' ? 'No' : '', a.c || '', shared]);
+    });
+  });
+  return rows;
+}
+function statusFor(pid) {
+  const all = [].concat(...levelKeys(pid).map(l => l[1])), p = programOf(pid) || {name: pid};
+  return {name: p.name || pid, open: stillOpen(pid), remarks: remarks(pid), changes: changes(pid), values: valuesOf(pid),
+    yes: all.filter(k => (ANS[k] || {}).v === 'yes').length, total: all.length};
 }
 function seedPayload() {
   const tabs = SEED.schema.order.map(t => tabOf(t, listOf(t))).concat(Object.keys(LOOK).map(n => ({name: n, headers: LOOK[n].headers, rows: LOOK[n].rows, onlyIfEmpty: true})),
@@ -616,7 +659,7 @@ const SHEET_WHY = {
 };
 function renderSave() {
   const el = $('#save'); if (!el) return;
-  const t = {saved: 'Saved to team sheet' + (S.savedAt ? ' · ' + new Date(S.savedAt).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : ''),
+  const t = {saved: (FIREBASE ? 'Saved' : 'Saved to team sheet') + (S.savedAt ? ' · ' + new Date(S.savedAt).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : ''),
     busy: 'Saving…', pending: 'Saving…', error: 'Not saved yet. Retrying…', local: 'Saved in this browser (sheet not connected)', idle: S.sheet === 'ok' ? 'Up to date' : 'Saved in this browser (sheet not connected)'}[S.state] || '';
   el.className = 'save ' + S.state; el.innerHTML = `<i aria-hidden="true"></i>${esc(t)}`;
 }
@@ -662,7 +705,7 @@ function renderBar() {
         <button type="button" class="opt add" data-act="add-program" data-tip="Start a program from scratch: a name, then its cohorts and workflow.">+ New program</button>
       </div>
     </div>
-    <span class="save" id="save" role="status" data-tip="Every change saves to the team sheet about a second after you stop. This shows the last save."></span>
+    <span class="save" id="save" role="status" data-tip="${FIREBASE ? 'Every change saves about a second after you stop, and goes in the change log.' : 'Every change saves to the team sheet about a second after you stop.'} This shows the last save."></span>
     <div class="tools">${toolsHTML()}</div>
   </div>`;
   renderSave();
@@ -1268,7 +1311,7 @@ function sheetHTML(pid) {
   const grid = `grid-template-columns:repeat(${n},minmax(140px,1fr))`, minW = n * 140;
   return `<div class="vbar"><div class="vtabs" role="group" aria-label="Rows to show">
       <button type="button" class="vt" aria-pressed="${!ui.sheetAll}" data-act="sheet-all" data-v="0" data-tip="Only the rows this program’s setup reaches.">This program</button>
-      <button type="button" class="vt" aria-pressed="${ui.sheetAll}" data-act="sheet-all" data-v="1" data-tip="Every program’s rows, as they are in the team sheet.">All programs</button></div></div>
+      <button type="button" class="vt" aria-pressed="${ui.sheetAll}" data-act="sheet-all" data-v="1" data-tip="Every program’s rows, as they are ${FIREBASE ? 'saved' : 'in the team sheet'}.">All programs</button></div></div>
     <div class="stabs">${Object.keys(T).map(name => `<button type="button" class="stab ${T[name].lk ? 'lk' : ''}" aria-pressed="${cur === T[name]}" data-act="tab" data-v="${esc(name)}" data-tip="${esc(T[name].note || '')}">${esc(name)}<small>${T[name].rows.length}</small></button>`).join('')}</div>
     <div class="snote">${esc(cur.note || '')}</div>
     <div class="sw"><div style="min-width:${minW}px">
@@ -1278,7 +1321,7 @@ function sheetHTML(pid) {
     </div></div>`;
 }
 const VIEWS = [['detail', 'Detailed flowchart', 'The full flowchart: each stage, the decision after it, where applications can go and the status they show. With downloads.'],
-  ['flow', 'Flowchart', 'A quick view of the stages in order and where applications can go.'], ['sheet', 'Sheet', 'Each tab exactly as the page writes it to the team sheet.']];
+  ['flow', 'Flowchart', 'A quick view of the stages in order and where applications can go.'], ['sheet', 'Sheet', FIREBASE ? 'Each data-model table exactly as the page saves it, as the report’s download has it.' : 'Each tab exactly as the page writes it to the team sheet.']];
 function renderViews() {
   const el = $('#views'); if (!el) return;
   if (!VIEWS.some(v => v[0] === ui.view)) ui.view = 'detail';
@@ -1588,6 +1631,14 @@ if ('ResizeObserver' in window) new ResizeObserver(() => { const h = $('#head');
 /* ============================================================ boot */
 function gate(msg) {
   $('#head').hidden = true;
+  if (FIREBASE) {      // signed in on the home page: say why the page couldn't open, with no passcode box
+    $('#app').innerHTML = `<div class="gate"><p style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--sh-accent-ink);font-weight:650">Build in Tulsa · Program setup</p><h1>This page couldn’t open</h1>
+      <p style="font-size:13.5px;color:var(--sh-ink-2)">${esc(msg || 'Something went wrong while loading.')}</p>
+      <button type="button" class="btn pri" id="gateRetry">Try again</button>
+      <p style="font-size:13px"><a href="/">Back to the home page</a></p></div>`;
+    $('#gateRetry').addEventListener('click', () => location.reload());
+    return;
+  }
   $('#app').innerHTML = `<form class="gate" id="gate"><p style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--sh-accent-ink);font-weight:650">Build in Tulsa · Program setup</p><h1>Enter the passcode</h1>
     <p style="font-size:13px;color:var(--sh-ink-3)">The same passcode as the check-in form. Ask Chris or Gabe for it.</p>
     <label class="f" for="passcode"><span>Passcode</span><input type="password" id="passcode" autocomplete="current-password" required></label>
@@ -1600,7 +1651,11 @@ async function boot(code) {
   if (!code) { gate(''); return; }
   let r, j;
   try { r = await fetch('/api/setup', {headers: {'x-access-code': code}, cache: 'no-store'}); j = await r.json(); } catch (e) { r = null; }
-  if (!r || r.status === 401 || !r.ok || !j || !j.seed) { SS.del(CODE_KEY); gate(!r ? 'The page could not load. Check your connection.' : r.status === 401 ? 'That passcode did not work.' : 'The page could not load its data. Try again in a minute.'); return; }
+  if (!r || r.status === 401 || !r.ok || !j || !j.seed) {
+    SS.del(CODE_KEY);
+    if (FIREBASE) { gate(j && j.error === 'no_drafts' ? 'The drafts haven’t been loaded into the app yet. An admin loads them on the Admin page, then this page opens.' : r && r.status === 403 ? 'The app didn’t let you read this. Ask an admin to check you’re on the list.' : 'The page could not load its data. Check your connection and try again.'); return; }
+    gate(!r ? 'The page could not load. Check your connection.' : r.status === 401 ? 'That passcode did not work.' : 'The page could not load its data. Try again in a minute.'); return;
+  }
   S.code = code; SS.set(CODE_KEY, code);
   SEED = j.seed; E = SEED.schema.entities; S.sheet = j.sheet || ''; S.log = j.log || {};
   buildOrig();
@@ -1646,9 +1701,10 @@ async function boot(code) {
   if (S.sheet === 'ok' && !haveSheet) {           // first visit: write every program's drafts into the empty tabs once
     setSave('busy');
     const s = await post(seedPayload());
-    if (s.ok) { S.savedAt = now(); setSave('saved'); toast('The setup tabs were added to the team sheet'); } else setSave('error', s.error);
+    if (s.ok) { S.savedAt = now(); setSave('saved'); toast(FIREBASE ? 'The setup was saved for the first time' : 'The setup tabs were added to the team sheet'); } else setSave('error', s.error);
   } else if (Object.keys(S.lookMissing).some(n => S.lookMissing[n]) || Object.keys(S.lookFix).length) dirty.add(ui.pid);   // new option lists, options or columns: write them once
   if (dirty.size) { setSave('pending'); saveTimer = setTimeout(flush, 600); } else if (S.state === 'idle') renderSave();
+  if (FIREBASE) setTimeout(() => { post({kind: 'setup-status', statuses: Object.fromEntries(CFG.programs.map(p => [p.id, statusFor(p.id)]))}); }, 1500);
 }
 boot(SS.get(CODE_KEY) || '');
 })();

@@ -1,0 +1,32 @@
+{
+  "hosting": {
+    "public": "web",
+    "predeploy": ["node ../tools/build-firebase.js"],
+    "ignore": ["firebase.json", "**/.*"],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {"key": "X-Content-Type-Options", "value": "nosniff"},
+          {"key": "Referrer-Policy", "value": "same-origin"},
+          {"key": "X-Robots-Tag", "value": "noindex, nofollow"},
+          {"key": "X-Frame-Options", "value": "DENY"},
+          {"key": "Cache-Control", "value": "no-cache"}
+        ]
+      }
+    ]
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "runtime": "nodejs22",
+      "ignore": ["node_modules", ".git", "*.log"],
+      "predeploy": ["node ../tools/build-firebase.js"]
+    }
+  ],
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "bit-intake-review-functions",
+  "private": true,
+  "description": "Loads the drafts, writes the report to a Google Sheet, and imports the old sheet's data.",
+  "main": "index.js",
+  "engines": {"node": "22"},
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.4.0",
+    "google-auth-library": "^9.15.0"
+  }
+}
