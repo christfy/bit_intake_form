@@ -7,35 +7,50 @@ The same two pages (check-in form and program setup), run on Firebase instead of
 - **Comment threads.** Each item (in the check-in) and each record or field (in program setup) has its own thread: every comment kept with who wrote it and when, replies, and Resolve / Reopen. Nobody overwrites anybody's comment, and new ones appear on everyone's screen as they're posted.
 - **The data lives in Firestore**, not in a sheet. The pages save as you type, exactly as before.
 - **A change log.** Every edit is recorded once, with who, when, which program, what it was and what it is now, and (for program setup) which other programs share the thing that changed. Quick typing in one field is one entry, not one per keystroke.
-- **What changed** (`/changes/`): the log, newest first, filterable by program, person, version, kind and date, grouped by day or by program, with the edits since your last visit marked.
+- **What changed** (`/bit/changes/`): the log, newest first, filterable by program, person, version, kind and date, grouped by day or by program, with the edits since your last visit marked.
 - **A report instead of the old sheet**: five tabs, each with one job (Summary, What changed, Nos and comments, Still open, Setup values). It goes to a Google Sheet of your choosing every 15 minutes when something changed, and anyone can download it as Excel, with the data-model tables added.
 - **Someone else saved**: if a teammate saves while you have a page open, a bar at the bottom says who and offers to reload.
-- **Option lists** (`/lists/`): the choices in program setup's dropdowns. Editors set options Active, Proposed or Retired, add new ones, and edit Stage Type's questions. (On the Vercel site this was done by editing the sheet's tabs.)
-- **Admin** (`/admin/`): who can sign in and with which role, loading new drafts, bringing over the old site's data, and the report sheet.
+- **Option lists** (`/bit/lists/`): the choices in program setup's dropdowns. Editors set options Active, Proposed or Retired, add new ones, and edit Stage Type's questions. (On the Vercel site this was done by editing the sheet's tabs.)
+- **Admin** (`/bit/admin/`): who can sign in and with which role, loading new drafts, bringing over the old site's data, and the report sheet.
 
 The pages themselves are the same files as the Vercel site (`public/checkin/index.html`, `public/setup/index.html`). `tools/build-firebase.js` copies them in and adds `site/js/bit.js`, which signs people in and answers the pages' `/api/...` calls from Firestore. So a fix to either page reaches both versions.
 
 ## Addresses
 
-The app lives under one path on its domain: **https://is.tulsaforyou.com/bit-intake-form/** (and the same path on `tulsa-for-you-424b3.web.app`). The path is set once, as `BASE` at the top of `tools/build-firebase.js`; every page and link follows it.
+The domain's root is the **IS hub**: **https://is.tulsaforyou.com/** (and `tulsa-for-you-424b3.web.app`). It says what the hub is and has the one sign-in for everything. Once you're in, it lists every tool and document, a section per program area. BiT lives under **`/bit/`**. That path is set once, as `BASE` at the top of `tools/build-firebase.js`; every page and link follows it.
 
 | Address | What it is |
 | --- | --- |
-| `/` | The Integrated Strategies home page: a card per tool. |
-| `/bit-intake-form/` | Sign in, then the home page: both versions, the latest changes, and the report. |
-| `/bit-intake-form/checkin/`, `/bit-intake-form/setup/` | The two versions, with the site's links in a thin bar above each. |
-| `/bit-intake-form/changes/` | What changed. Filters stay in the address, so a filtered view can be shared: `/bit-intake-form/changes/?program=we-build`. |
-| `/bit-intake-form/lists/` | Option lists. Everyone can read them; Editors and Admins change them. |
-| `/bit-intake-form/admin/` | Admins only. |
+| `/` | The IS hub. Signed out: what the hub is, and Sign in. Signed in: every tool and document. |
+| `/bit/` | BiT's home page: both versions, its handbooks, the latest changes, and the report. |
+| `/bit/checkin/`, `/bit/setup/` | The two versions, with BiT's links in a thin bar above each. |
+| `/bit/changes/` | What changed. Filters stay in the address, so a filtered view can be shared: `/bit/changes/?program=we-build`. |
+| `/bit/lists/` | Option lists. Everyone can read them; Editors and Admins change them. |
+| `/bit/admin/` | Admins only. |
+| `/bit/docs/<name>/` | A document, such as `/bit/docs/participation-handbook/`. |
 
-The domain's root, **https://is.tulsaforyou.com/**, is the Integrated Strategies home page (`firebase/root/index.html`), with a card for each tool; the BiT card opens `/bit-intake-form/`. To add a tool, add a card there and deploy. The home page needs no sign-in: each tool signs people in itself. The addresses from before the path (`/checkin/#we-build`, `/#we-build` and so on) forward to the same page under `/bit-intake-form/`.
+Everyone signs in at `/`. Open any other page while signed out and it sends you there, then back to that page once you're in.
+
+**Old addresses still work.** `/bit-intake-form/…` and the addresses from before that (`/checkin/`, `/setup/`, `/changes/`, `/lists/`, `/admin/`) redirect to the same page under `/bit/` (the redirects are in `firebase.json`). `/#we-build` opens the check-in at that program, as before.
+
+### Documents
+
+The handbooks (and any other document you add) are served only to people on the team's list. They are not public files on the site: they're bundled with the Cloud Functions, and a page at `/bit/docs/<name>/` asks for one after checking who you are, then becomes that document. Links inside a handbook (`#journey`, `#data-model` and so on) work as before.
+
+To add one:
+
+1. Put the file in `firebase/docs/`. It has to be a single self-contained HTML page (images, styles and scripts inside it), like the two handbooks. A link to Google Fonts is fine.
+2. Add an entry to `firebase/docs/docs.json`: `slug` (its address, lowercase with hyphens), `section` (`bit` for now), `program`, `kind` (Handbook, Data model, Resource…), `title`, a one-line `description`, `file` and `updated` (YYYY-MM-DD).
+3. `firebase deploy`. It shows on the hub and on BiT's home page.
+
+To replace a document, overwrite its file, change `updated`, and deploy. A new program area gets its own entry under `sections` in `docs.json` and a section in `firebase/root/index.html`.
 
 ### The custom domain
 
 1. **Connect it** (done): Hosting → Add custom domain → `is.tulsaforyou.com`, then add the records Firebase shows at whoever runs DNS for tulsaforyou.com. Remove any other A, AAAA or CNAME record for `is`. If the DNS is behind Cloudflare, set the record to DNS only (grey cloud), at least until the certificate is issued. Hosting shows Needs setup, then Pending, then Connected; the certificate can take up to 24 hours. Until then the address may not open, or warn about the certificate.
 2. **Let sign-in use it**: Authentication → Settings → Authorized domains → Add domain → `is.tulsaforyou.com`. Without it, “Email me a sign-in link” fails on that address with “This web address isn't on the project's list of authorized domains”.
-3. **Deploy** (`firebase deploy`), so the app moves under `/bit-intake-form/`.
-4. **Point the old Vercel site there**: `MOVED_TO` = `https://is.tulsaforyou.com/bit-intake-form` (see step 11 below).
+3. **Deploy** (`firebase deploy`).
+4. **Point the old Vercel site there**: `MOVED_TO` = `https://is.tulsaforyou.com/bit` (see step 11 below).
 
 Sign-in is kept per address, so everyone signs in once more the first time they use the new one.
 
@@ -55,14 +70,14 @@ You need Node 22 and the Firebase CLI: `npm install -g firebase-tools`, then `fi
    firebase deploy
    ```
    The first deploy may ask to turn on a few Google Cloud services (Cloud Functions, Cloud Build, Artifact Registry, Cloud Scheduler). Say yes. Each deploy first runs `node ../tools/build-firebase.js`, which builds `firebase/web` and copies the drafts into the functions.
-8. **Sign in** at `https://PROJECT.web.app/bit-intake-form/` (or your custom domain, see above) with your own email. The list is empty, so the page offers **Make me the first admin**. That only works while nobody is on the list.
+8. **Sign in** at `https://PROJECT.web.app/` (or your custom domain, see above) with your own email. The list is empty, so the page offers **Make me the first admin**. That only works while nobody is on the list.
 9. On the **Admin** page:
    - **Drafts → Load this deploy's drafts.** The pages won't open until you do.
    - **People → add** Gabe, Richard and anyone else, each with a role.
    - **Bring over the old site's data**: the Vercel address and its passcode. It copies the newest check-in save for each program and phase, the quick checks, every program setup tab and the setup final answers. The old site and its sheet are left as they are. Run it once; running it again asks before replacing.
    - **Report sheet**: make a new Google Sheet, share it as an **Editor** with the address shown there (the functions' service account, usually `NUMBER-compute@developer.gserviceaccount.com`), paste its link, Save, then **Update the sheet now**.
 10. **Turn on daily backups.** Firestore keeps none by default. In the Firebase console: Firestore Database → Disaster recovery → Edit → Daily, keep for 14 weeks. Or from this folder: `firebase firestore:backups:schedules:create --database '(default)' --recurrence DAILY --retention 14w`. A backup restores into a new database (Disaster recovery → the backup → Restore).
-11. **Retire the old site.** Tell the team the new address, then in Vercel add the environment variable `MOVED_TO` = `https://is.tulsaforyou.com/bit-intake-form` (no slash at the end) and redeploy. Every page there then says the site has moved, with a link to the same page here, and nothing saves on Vercel any more. Reading still works, so **Bring over the old site's data** can run again if needed. Remove `MOVED_TO` to undo.
+11. **Retire the old site.** Tell the team the new address, then in Vercel add the environment variable `MOVED_TO` = `https://is.tulsaforyou.com/bit` (no slash at the end) and redeploy. Every page there then says the site has moved, with a link to the same page here, and nothing saves on Vercel any more. Reading still works, so **Bring over the old site's data** can run again if needed. Remove `MOVED_TO` to undo.
 
 ## Who can do what
 
@@ -108,6 +123,8 @@ Access (`firestore.rules`): nobody reads anything unless they're on the list, an
 | `exportSheet` | Writes the report to the sheet now. |
 | `exportScheduled` | The same, every 15 minutes, when something changed. It rewrites only its five tabs; any other tab in the sheet is left alone. |
 | `importOld` | (Admin) brings over the old site's data. The passcode is used for that one call and not kept. |
+| `listDocs` | The documents in `firebase/docs/docs.json`, for anyone on the list. |
+| `getDoc` | One document, for anyone on the list, sent compressed. |
 
 ## Trying it on your computer
 
@@ -115,8 +132,8 @@ Access (`firestore.rules`): nobody reads anything unless they're on the list, an
 
 ```
 node tools/build-firebase.js
-node firebase/test/server.js          # then open http://localhost:5055/bit-intake-form/?fake
+node firebase/test/server.js          # then open http://localhost:5055/?fake
                                       # sign-in links: http://localhost:5055/__test__/mailbox
 ```
 
-`node firebase/test/e2e.js` runs the whole thing end to end (sign-in, the list, drafts, import from the old site running beside it, edits on both versions becoming change entries, the notice, What changed, each role's limits on the page and in the rules, comment threads, the sheet export, the download, phone widths). It needs Playwright: `npm i -D playwright && npx playwright install chromium`.
+`node firebase/test/e2e.js` runs the whole thing end to end (the hub, sign-in and the redirects, the documents and who can open them, the list, drafts, import from the old site running beside it, edits on both versions becoming change entries, the notice, What changed, each role's limits on the page and in the rules, comment threads, the sheet export, the download, phone widths). It needs Playwright: `npm i -D playwright && npx playwright install chromium`.

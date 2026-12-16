@@ -1,0 +1,32 @@
+{
+  "about": "The documents in the IS hub. Each one is served only to people on the list, by the getDoc function, at /<section>/docs/<slug>/. To add one: put the HTML file in this folder, add an entry here, and deploy.",
+  "sections": {
+    "bit": {
+      "title": "Build in Tulsa",
+      "short": "BiT",
+      "home": "/bit/"
+    }
+  },
+  "docs": [
+    {
+      "slug": "intake-review-handbook",
+      "section": "bit",
+      "program": "W.E. Build",
+      "kind": "Handbook",
+      "title": "Intake & Review Handbook",
+      "description": "How a W.E. Build application moves from the interest form to the cohort: the journey diagrams, the journey map, the data model and a worked example.",
+      "file": "intake-review-handbook.html",
+      "updated": "2026-11-20"
+    },
+    {
+      "slug": "participation-handbook",
+      "section": "bit",
+      "program": "W.E. Build",
+      "kind": "Handbook",
+      "title": "Participation Handbook",
+      "description": "How a W.E. Build team moves through the program, from a confirmed place to completion: the journey diagrams, the journey map, the workflow, the data model and a worked example.",
+      "file": "participation-handbook.html",
+      "updated": "2026-12-16"
+    }
+  ]
+}

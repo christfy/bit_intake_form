@@ -2,6 +2,7 @@
 web/
 functions/report.js
 functions/data/
+functions/docs/
 functions/node_modules/
 .firebase/
 *.log

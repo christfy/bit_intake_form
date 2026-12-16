@@ -191,6 +191,40 @@ exports.exportScheduled = onSchedule({region: REGION, schedule: 'every 15 minute
   try { await exportNow('every 15 minutes'); } catch (e) { console.error('export failed', e.message || e); }
 });
 
+/* ------------------------------------------------------------------ the hub's documents */
+// Handbooks and other pages the team makes. They're deployed with the functions (firebase/docs, copied here by
+// tools/build-firebase.js), never with the website, so nobody gets one without being signed in and on the list.
+const zlib = require('zlib');
+const DOCS_DIR = path.join(__dirname, 'docs');
+let DOCS = null;
+function docsManifest() {
+  if (!DOCS) {
+    try { DOCS = JSON.parse(fs.readFileSync(path.join(DOCS_DIR, 'docs.json'), 'utf8')); } catch (e) { DOCS = {sections: {}, docs: []}; }
+    DOCS.docs = (DOCS.docs || []).filter(d => d && /^[a-z0-9-]+$/.test(d.slug || '') && /^[a-z0-9-]+$/.test(d.section || '') && fs.existsSync(path.join(DOCS_DIR, path.basename(d.file || ''))));
+  }
+  return DOCS;
+}
+const GZ = new Map();          // slug -> base64 of the gzipped page, kept while the function stays warm
+exports.listDocs = onCall({region: REGION}, async req => {
+  await member(req);
+  const m = docsManifest();
+  return {sections: m.sections || {}, docs: m.docs.map(d => ({slug: d.slug, section: d.section, program: d.program || '', kind: d.kind || 'Document', title: d.title || d.slug,
+    description: d.description || '', updated: d.updated || '', size: fs.statSync(path.join(DOCS_DIR, path.basename(d.file))).size}))};
+});
+exports.getDoc = onCall({region: REGION, memory: '512MiB'}, async req => {
+  await member(req);
+  const want = req.data || {};
+  const d = docsManifest().docs.find(x => x.slug === want.slug && (!want.section || x.section === want.section));
+  if (!d) throw new HttpsError('not-found', 'There’s no document at this address.');
+  const file = path.join(DOCS_DIR, path.basename(d.file));
+  const out = {slug: d.slug, section: d.section, title: d.title || d.slug};
+  if (want.gz) {               // about a quarter of the size; the page unzips it
+    if (!GZ.has(d.slug)) GZ.set(d.slug, zlib.gzipSync(fs.readFileSync(file), {level: 9}).toString('base64'));
+    out.gz = GZ.get(d.slug);
+  } else out.html = fs.readFileSync(file, 'utf8');
+  return out;
+});
+
 /* ------------------------------------------------------------------ a reviewer's save in the check-in form */
 // Reviewers press Yes and No and give the final answer, but don't change values. Their page sends its whole copy of the
 // program, as an editor's does; this takes only BiT's answers from it (verdict and ok on each item, matched by id) and

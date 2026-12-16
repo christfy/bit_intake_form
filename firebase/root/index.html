@@ -4,90 +4,243 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Integrated Strategies</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="The Integrated Strategies team's tools at Tulsa For You.">
+<meta name="description" content="The Integrated Strategies team's hub at Tulsa For You.">
 <script>
   // Old check-in links (is.tulsaforyou.com/#we-build) still open the program in the check-in form. This page's own ids start with is-.
-  if (/^#(?!is-)[a-z0-9_-]+(\/|$)/i.test(location.hash)) location.replace('/bit-intake-form/checkin/' + location.hash);
+  if (/^#(?!is-)[a-z0-9_-]+(\/|$)/i.test(location.hash)) location.replace((window.BIT_BASE || '/bit') + '/checkin/' + location.hash);
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/bit.js"></script>
+<script src="/js/ui.js"></script>
 <style>
-/* The domain's home page. Same colours and type as the apps under it. Add a card to .tools for each new tool. */
-:root{
-  --paper:#eef1f4; --sheet:#ffffff; --sheet-2:#f5f7f9; --rule:#d7dde4; --rule-2:#c1cad4;
-  --ink:#141d27; --ink-2:#44515e; --ink-3:#5c6875;
-  --accent:#2f58c9; --accent-ink:#2347a6; --accent-soft:#e3e9fa; --accent-line:#9db0e6;
-  --f-display:"Archivo","DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-body:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --paper:#0e1317; --sheet:#161c21; --sheet-2:#1b2228; --rule:#2a333b; --rule-2:#3a454f;
-    --ink:#e6ebef; --ink-2:#b3bec7; --ink-3:#93a0ab;
-    --accent:#8aa8ff; --accent-ink:#a9c0ff; --accent-soft:#1f2a45; --accent-line:#3a4f86;
-    color-scheme:dark;
-  }
-}
-*,*::before,*::after{box-sizing:border-box}
-html{background:var(--paper)}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:15px/1.5 var(--f-body);-webkit-font-smoothing:antialiased}
-a{color:var(--accent-ink)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
-.wrap{width:100%;max-width:1040px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-header{padding-top:max(22px,env(safe-area-inset-top,0px))}
-.mark{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
-.mark i{width:34px;height:34px;border-radius:9px;background:var(--ink);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;font:800 14px/1 var(--f-display);font-style:normal;font-stretch:90%;letter-spacing:.02em}
-.mark b{display:block;font:760 15px/1.1 var(--f-display);font-stretch:88%}
-.mark span{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);font-weight:650}
-main{flex:1;padding-block:clamp(40px,9vh,96px) 56px}
-.hero{display:flex;flex-direction:column;gap:12px;max-width:62ch}
-.k{margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-ink);font-weight:700}
-h1{margin:0;font:800 clamp(38px,6.4vw,64px)/1 var(--f-display);font-stretch:82%;letter-spacing:-.015em;text-wrap:balance}
-.hero p.lede{margin:0;font-size:17px;color:var(--ink-2);text-wrap:pretty}
-h2{margin:clamp(40px,7vh,64px) 0 14px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
-.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
-.tool{position:relative;display:flex;flex-direction:column;gap:10px;padding:22px;border-radius:16px;background:var(--sheet);border:1px solid var(--rule);min-width:0;transition:border-color .15s, transform .15s}
-.tool:hover{border-color:var(--accent-line);transform:translateY(-1px)}
-.tool .tag{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink)}
-.tool h3{margin:0;font:780 24px/1.08 var(--f-display);font-stretch:86%}
-.tool h3 a{color:inherit;text-decoration:none}
-.tool h3 a::after{content:"";position:absolute;inset:0;border-radius:16px}          /* the whole card opens the tool */
-.tool p{margin:0;color:var(--ink-2);font-size:14.5px}
-.tool ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
-.tool li{font-size:12px;font-weight:650;color:var(--ink-2);padding:3px 9px;border-radius:7px;background:var(--sheet-2);border:1px solid var(--rule)}
-.tool .go{margin-top:auto;padding-top:6px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13.5px}
-.tool .go b{color:var(--accent-ink);font-weight:700}
-.tool .go a{position:relative;z-index:1;color:var(--ink-3);font-size:13px}
-.soon{display:flex;align-items:center;justify-content:center;text-align:center;padding:22px;border-radius:16px;border:1px dashed var(--rule-2);color:var(--ink-3);font-size:14px;min-height:160px}
-footer{padding-block:20px max(24px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule);color:var(--ink-3);font-size:13px}
-footer .wrap{display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:wrap}
+/* The IS hub's home page: what the hub is, signing in, then everything in it, a section per program area. */
+body{display:flex;flex-direction:column}
+.wrap{flex:1;width:100%}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px 48px;align-items:center;padding-block:clamp(24px,7vh,72px) 8px}
+.hero.in{grid-template-columns:minmax(0,1fr);padding-block:clamp(12px,3vh,28px) 0}
+@media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.pitch{display:flex;flex-direction:column;gap:14px;max-width:62ch;min-width:0}
+.pitch h1{font-weight:800;font-size:clamp(38px,6vw,62px);line-height:1;font-stretch:82%;letter-spacing:-.015em}
+.hero.in .pitch h1{font-size:clamp(30px,4.4vw,44px)}
+.lede{font-size:17px;color:var(--sh-ink-2);text-wrap:pretty}
+.hero.in .lede{font-size:15.5px}
+.kinds{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.kinds li{font-size:12.5px;font-weight:650;color:var(--sh-ink-2);padding:4px 10px;border-radius:8px;background:var(--sh-sheet);border:1px solid var(--sh-rule)}
+.door{display:flex;flex-direction:column;gap:14px;background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:16px;padding:24px;min-width:0}
+.door h2{font-size:26px;font-weight:780;line-height:1.08}
+.door .sub{font-size:14px;color:var(--sh-ink-2)}
+.door .aside{border-top:1px solid var(--sh-rule);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.door .aside p{font-size:13px;color:var(--sh-ink-3)}
+.lock{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--sh-ink-3)}
+.lock svg{width:14px;height:14px;flex:none}
+.sec{display:flex;flex-direction:column;gap:14px;padding-top:clamp(26px,5vh,44px)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;border-bottom:1px solid var(--sh-rule);padding-bottom:10px}
+.sec-h h2{font-size:24px;font-weight:780}
+.sec-h a{font-size:14px;font-weight:650;text-decoration:none}
+.sec-h a:hover{text-decoration:underline}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.tile{position:relative;display:flex;flex-direction:column;gap:9px;padding:20px;border-radius:16px;background:var(--sh-sheet);border:1px solid var(--sh-rule);min-width:0;transition:border-color .15s,transform .15s}
+.tile:hover{border-color:var(--sh-accent-line);transform:translateY(-1px)}
+.tile .tags{display:flex;flex-wrap:wrap;gap:6px}
+.tile .tag{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
+.tile .tag.alt{background:var(--sh-sheet-3);color:var(--sh-ink-2)}
+.tile .tag.tool{background:var(--sh-ok-soft);color:var(--sh-ok)}
+.tile h3{font-family:var(--sh-f-display);font-size:21px;font-weight:780;line-height:1.1;font-stretch:86%}
+.tile h3 a{color:inherit;text-decoration:none}
+.tile h3 a::after{content:"";position:absolute;inset:0;border-radius:16px}          /* the whole tile opens it */
+.tile p{color:var(--sh-ink-2);font-size:14px}
+.tile ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.tile li{font-size:12px;font-weight:650;color:var(--sh-ink-2);padding:3px 9px;border-radius:7px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule)}
+.tile .foot{margin-top:auto;padding-top:4px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--sh-ink-3)}
+.tile .foot b{color:var(--sh-accent-ink);font-weight:700}
+.tile .foot a{position:relative;z-index:1;color:var(--sh-ink-3)}
+.soon{display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;border-radius:16px;border:1px dashed var(--sh-rule-2);color:var(--sh-ink-3);font-size:14px;min-height:150px}
+footer{border-top:1px solid var(--sh-rule);color:var(--sh-ink-3);font-size:13px;padding-block:18px max(22px,env(safe-area-inset-bottom,0px))}
+footer .in{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:wrap}
 </style>
 </head>
 <body>
-<header class="wrap">
-  <a class="mark" href="/" aria-label="Integrated Strategies home"><i aria-hidden="true">IS</i><div><b>Integrated Strategies</b><span>Tulsa For You</span></div></a>
-</header>
-<main class="wrap">
-  <section class="hero" aria-labelledby="is-title">
-    <h1 id="is-title">Integrated Strategies</h1>
-    <p class="lede">The tools the team uses to document Tulsa For You’s programs and report on them accurately.</p>
-  </section>
+<div class="wrap">
+  <header class="top" id="top"></header>
+  <main id="main">
+    <section class="hero" id="is-hero" aria-labelledby="is-title">
+      <div class="pitch">
+        <p class="k" id="is-hi">Tulsa For You</p>
+        <h1 id="is-title">Integrated Strategies</h1>
+        <p class="lede">The IS hub is where the Integrated Strategies team keeps everything it makes: the tools we use with program teams, the handbooks and data models we write, and the resources behind how we document and report on each program.</p>
+        <ul class="kinds" aria-label="What's here" id="is-kinds"><li>Tools</li><li>Handbooks</li><li>Data models</li><li>Resources</li></ul>
+      </div>
+      <div id="is-side"><p class="sub">Loading…</p></div>
+    </section>
+    <div id="is-hub" hidden></div>
+  </main>
+</div>
+<footer><div class="in"><span>Integrated Strategies · Tulsa For You</span><span>Private: only people on the team’s list can open what’s here.</span></div></footer>
+<script>
+(() => {
+  'use strict';
+  const {$, esc} = BITUI;
+  const side = $('#is-side'), params = new URLSearchParams(location.search);
+  const next = BIT.safeNext(params.get('next'));
+  BITUI.top($('#top'), '', {hub: true});
 
-  <h2 id="is-tools">Tools</h2>
-  <div class="tools" aria-labelledby="is-tools">
-    <article class="tool">
-      <span class="tag">Build in Tulsa</span>
-      <h3><a href="/bit-intake-form/">BiT Intake &amp; Review</a></h3>
-      <p>Walk BiT through how each program takes people in, in plain words or in the data model’s terms. Everything saves as you go, with who changed what.</p>
-      <ul aria-label="What's inside"><li>Check-in form</li><li>Program setup</li><li>What changed</li><li>Team report</li></ul>
-      <div class="go"><b>Open <span aria-hidden="true">→</span></b><a href="/bit-intake-form/checkin/guide.html">Guide</a></div>
-    </article>
-    <div class="soon">More tools will be added here.</div>
-  </div>
-</main>
-<footer>
-  <div class="wrap"><span>Integrated Strategies · Tulsa For You</span><span>Sign-in happens inside each tool.</span></div>
-</footer>
+  // Each program area's own tools. Documents come from firebase/docs/docs.json, through the listDocs function.
+  const TOOLS = {
+    bit: [{title: 'Intake & Review', href: '/bit/', blurb: 'Walk BiT through how each program takes people in, in plain words or in the data model’s terms. Everything saves as you go, with who changed what.',
+      parts: ['Check-in form', 'Program setup', 'What changed', 'Team report'], guide: '/bit/checkin/guide.html'}]
+  };
+  const SECTIONS = {bit: {title: 'Build in Tulsa', short: 'BiT', home: '/bit/'}};
+  const LOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+
+  const door = inner => { side.innerHTML = `<div class="door">${inner}</div>`; };
+  const AUTH_ERR = {
+    'auth/invalid-email': 'That doesn’t look like an email address.',
+    'auth/missing-email': 'Type your email address first.',
+    'auth/operation-not-allowed': 'Email link sign-in isn’t turned on for this Firebase project yet. An admin turns it on under Authentication → Sign-in method.',
+    'auth/unauthorized-continue-uri': 'This web address isn’t on the project’s list of authorized domains. An admin adds it under Authentication → Settings.',
+    'auth/quota-exceeded': 'Too many sign-in emails were sent today. Try again tomorrow.',
+    'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
+    'auth/invalid-action-code': 'That sign-in link has expired or was already used. Send yourself a new one.',
+    'auth/expired-action-code': 'That sign-in link has expired. Send yourself a new one.',
+    'auth/network-request-failed': 'The page couldn’t reach Firebase. Check your connection.'
+  };
+  const authErr = e => AUTH_ERR[e && e.code] || BITUI.errText(e);
+
+  /* ------------------------------------------------------------------ signing in */
+  function signIn(msg) {
+    if (BIT.needsEmailToFinish) return confirmEmail();
+    door(`<h2>Sign in</h2>
+      <p class="sub">Type your work email and we’ll send you a link. Open it on this device and you’re in. No password to remember.</p>
+      <form class="stack" id="f">
+        <label class="f" for="email"><span>Email</span><input type="email" id="email" autocomplete="email" required></label>
+        <button type="submit" class="btn pri">Email me a sign-in link</button>
+        <p class="msg ${msg ? 'err' : ''}" id="msg" role="status">${esc(msg || '')}</p>
+      </form>
+      <div class="aside"><p class="lock">${LOCK}Only people on the team’s list can open anything here. If you’re new, ask an admin to add you.</p></div>`);
+    try { const last = localStorage.getItem('bit:last-email'); if (last) $('#email').value = last; } catch (e) {}
+    if (matchMedia('(min-width: 861px)').matches) $('#email').focus();
+    $('#f').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = $('#email').value.trim(); if (!email) return;
+      $('#msg').className = 'msg'; $('#msg').textContent = 'Sending…';
+      try { await BIT.sendLink(email, next); try { localStorage.setItem('bit:last-email', email); } catch (x) {} sent(email); }
+      catch (err) { $('#msg').className = 'msg err'; $('#msg').textContent = authErr(err); }
+    });
+  }
+  function sent(email) {
+    door(`<h2>Check your email</h2>
+      <p class="sub">We sent a sign-in link to <b>${esc(email)}</b>. Open it on this device. It can take a minute, and it may land in spam the first time.</p>
+      <div class="row"><button type="button" class="btn" id="again">Send it again</button><button type="button" class="btn" id="other">Use a different address</button></div>
+      <p class="msg" id="msg" role="status"></p>
+      ${BIT.fake ? `<div class="aside"><p>Test mode: the link is in the <a href="/__test__/mailbox" target="_blank" rel="noopener">test mailbox</a>.</p></div>` : ''}`);
+    $('#again').addEventListener('click', async () => { $('#msg').className = 'msg'; $('#msg').textContent = 'Sending…'; try { await BIT.sendLink(email, next); $('#msg').className = 'msg ok'; $('#msg').textContent = 'Sent again.'; } catch (e) { $('#msg').className = 'msg err'; $('#msg').textContent = authErr(e); } });
+    $('#other').addEventListener('click', () => signIn(''));
+  }
+  // The link was opened in a different browser than the one that asked for it
+  function confirmEmail(msg) {
+    door(`<h2>Confirm your email</h2>
+      <p class="sub">You opened the sign-in link in a different browser than the one you asked for it in. Type the same email address to finish.</p>
+      <form class="stack" id="f">
+        <label class="f" for="email"><span>Email</span><input type="email" id="email" autocomplete="email" required></label>
+        <button type="submit" class="btn pri">Finish signing in</button>
+        <p class="msg ${msg ? 'err' : ''}" id="msg" role="status">${esc(msg || '')}</p>
+      </form>`);
+    $('#email').focus();
+    $('#f').addEventListener('submit', async e => {
+      e.preventDefault();
+      $('#msg').className = 'msg'; $('#msg').textContent = 'Signing in…';
+      try { await BIT.finishLink($('#email').value); location.reload(); }
+      catch (err) { $('#msg').className = 'msg err'; $('#msg').textContent = err && err.code === 'auth/invalid-email' ? 'That isn’t the address the link was sent to.' : authErr(err); }
+    });
+  }
+  function notListed() {
+    door(`<h2>You’re not on the list yet</h2>
+      <p class="sub">You’re signed in as <b>${esc(BIT.me && BIT.me.email)}</b>, but that address isn’t on the team’s list. Ask an admin to add it, then reload this page.</p>
+      <div class="row"><button type="button" class="btn" id="reload">Reload</button><button type="button" class="btn" id="out">Sign out</button></div>
+      <div class="aside">
+        <p><b>Setting the hub up for the first time?</b> When nobody is on the list yet, the first person to sign in becomes its admin.</p>
+        <form class="stack" id="claim">
+          <label class="f" for="nm"><span>Your name, as the team will see it</span><input type="text" id="nm" autocomplete="name" required></label>
+          <button type="submit" class="btn">Make me the first admin</button>
+          <p class="msg" id="msg" role="status"></p>
+        </form>
+      </div>`);
+    $('#reload').addEventListener('click', () => location.reload());
+    $('#out').addEventListener('click', () => BIT.signOut());
+    $('#claim').addEventListener('submit', async e => {
+      e.preventDefault();
+      $('#msg').className = 'msg'; $('#msg').textContent = 'Setting up…';
+      try { await BIT.call('claimFirstAdmin', {name: $('#nm').value.trim()}); location.reload(); }
+      catch (err) { $('#msg').className = 'msg err'; $('#msg').textContent = BITUI.errText(err); }
+    });
+  }
+  function noConfig() {
+    door(`<h2>Not connected to Firebase</h2>
+      <p class="sub">The hub reads its Firebase settings from the address it’s served at, so it only works once it’s deployed with <span class="mono">firebase deploy</span>. <span class="mono">firebase/README.md</span> has the steps.</p>`);
+  }
+  function broken() {
+    door(`<h2>The hub didn’t start</h2>
+      <p class="sub">${esc(BITUI.errText(BIT.error))}</p>
+      <div class="row"><button type="button" class="btn pri" id="retry">Try again</button></div>`);
+    $('#retry').addEventListener('click', () => location.reload());
+  }
+
+  /* ------------------------------------------------------------------ signed in: everything in the hub */
+  const fmtDay = d => { const t = new Date(d + 'T12:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}); };
+  function toolHTML(t) {
+    return `<article class="tile">
+      <div class="tags"><span class="tag tool">Tool</span></div>
+      <h3><a href="${esc(t.href)}">${esc(t.title)}</a></h3>
+      <p>${esc(t.blurb)}</p>
+      <ul aria-label="What's inside">${t.parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+      <div class="foot"><b>Open <span aria-hidden="true">→</span></b>${t.guide ? `<a href="${esc(t.guide)}">Guide</a>` : ''}</div>
+    </article>`;
+  }
+  function docHTML(d) {
+    return `<article class="tile">
+      <div class="tags"><span class="tag">${esc(d.kind || 'Document')}</span>${d.program ? `<span class="tag alt">${esc(d.program)}</span>` : ''}</div>
+      <h3><a href="/${esc(d.section)}/docs/${esc(d.slug)}/">${esc(d.title)}</a></h3>
+      <p>${esc(d.description)}</p>
+      <div class="foot"><b>Read <span aria-hidden="true">→</span></b>${d.updated ? `<span>Updated ${esc(fmtDay(d.updated))}</span>` : ''}</div>
+    </article>`;
+  }
+  async function hub() {
+    if (next) { location.replace(next); return; }
+    BITUI.top($('#top'), '', {hub: true});
+    $('#is-hero').classList.add('in');
+    $('#is-hi').textContent = `Hi ${BIT.me.name.split(' ')[0]}`;
+    $('#is-kinds').hidden = true;
+    side.remove();
+    const box = $('#is-hub'); box.hidden = false;
+    box.innerHTML = `<p class="sub" style="padding-top:28px">Loading what’s in the hub…</p>`;
+    let listed = {sections: {}, docs: []}, err = '';
+    try { listed = await BIT.call('listDocs'); } catch (e) { err = BITUI.errText(e); }
+    const sections = Object.assign({}, SECTIONS, listed.sections || {});
+    const ids = [...new Set(Object.keys(TOOLS).concat((listed.docs || []).map(d => d.section)))];
+    box.innerHTML = ids.map(id => {
+      const s = sections[id] || {title: id, home: '/' + id + '/'}, docs = (listed.docs || []).filter(d => d.section === id);
+      return `<section class="sec" aria-labelledby="is-s-${esc(id)}">
+        <div class="sec-h"><h2 id="is-s-${esc(id)}">${esc(s.title)}</h2>${s.home ? `<a href="${esc(s.home)}">Open ${esc(s.short || s.title)} <span aria-hidden="true">→</span></a>` : ''}</div>
+        <div class="grid">${(TOOLS[id] || []).map(toolHTML).join('')}${docs.map(docHTML).join('')}</div>
+      </section>`;
+    }).join('') + `<section class="sec" aria-label="Coming"><div class="grid"><div class="soon">More program areas, tools and resources will be added here.</div></div></section>` +
+      (err ? `<p class="msg err" style="padding-top:14px">The documents didn’t load: ${esc(err)}</p>` : '');
+  }
+
+  /* ------------------------------------------------------------------ start */
+  BIT.ready.then(hub, () => {
+    BITUI.top($('#top'), '', {hub: true});
+    const s = BIT.state;
+    if (s === 'signin') signIn(BIT.linkError ? authErr(BIT.linkError) : '');
+    else if (s === 'not_listed') notListed();
+    else if (s === 'no_config') noConfig();
+    else broken();
+  });
+})();
+</script>
 </body>
 </html>

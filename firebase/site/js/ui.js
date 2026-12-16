@@ -35,14 +35,21 @@
 
   /* ------------------------------------------------------------ the top bar */
   const LOGO = '<svg viewBox="0 0 30 18" aria-hidden="true"><path d="M1 1h8l6 8-6 8H1l6-8z" fill="var(--sh-accent)" opacity=".45"/><path d="M8 1h8l6 8-6 8H8l6-8z" fill="var(--sh-accent)" opacity=".7"/><path d="M15 1h8l6 8-6 8h-8l6-8z" fill="var(--sh-accent)"/></svg>';
-  UI.top = (el, here) => {
+  // here: the BiT app path of this page ("/changes/"), or opt.hub for the IS hub's own pages
+  UI.top = (el, here, opt) => {
+    opt = opt || {};
     const me = window.BIT && BIT.me;
-    const links = [['/', 'Home'], ['/checkin/', 'Check-in'], ['/setup/', 'Program setup'], ['/changes/', 'What changed'], ['/lists/', 'Option lists']];
-    if (me && me.role === 'admin') links.push(['/admin/', 'Admin']);
-    const U = p => (window.BIT && BIT.url ? BIT.url(p) : p);
-    el.innerHTML = `<a class="brand" href="${U('/')}">${LOGO}<div><b>Intake &amp; Review</b><span>Build in Tulsa</span></div></a>` +
-      (me && me.role ? `<nav class="nav" aria-label="Pages">${links.map(([h, t]) => `<a href="${U(h)}"${h === here ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
-       <div class="who"><b>${esc(me.name)}</b>${me.role !== 'editor' ? `<span class="role">${esc(BIT.roleName(me.role))}</span>` : ''}<button type="button" class="linkish" data-signout>Sign out</button></div>` : '');
+    const who = me && me.role ? `<div class="who"><b>${esc(me.name)}</b>${me.role !== 'editor' ? `<span class="role">${esc(BIT.roleName(me.role))}</span>` : ''}<button type="button" class="linkish" data-signout>Sign out</button></div>` : '';
+    if (opt.hub) {
+      el.innerHTML = `<a class="brand" href="/"><i class="ismark" aria-hidden="true">IS</i><div><b>Integrated Strategies</b><span>Tulsa For You</span></div></a>${who}`;
+    } else {
+      const links = [['/', 'BiT home'], ['/checkin/', 'Check-in'], ['/setup/', 'Program setup'], ['/changes/', 'What changed'], ['/lists/', 'Option lists']];
+      if (me && me.role === 'admin') links.push(['/admin/', 'Admin']);
+      const U = p => (window.BIT && BIT.url ? BIT.url(p) : p);
+      el.innerHTML = `<a class="brand" href="${U('/')}">${LOGO}<div><b>Intake &amp; Review</b><span>Build in Tulsa</span></div></a>` +
+      (me && me.role ? `<nav class="nav" aria-label="Pages"><a href="/" class="up">← IS Hub</a>${links.map(([h, t]) => `<a href="${U(h)}"${h === here ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+       ${who}` : '');
+    }
     const so = el.querySelector('[data-signout]');
     if (so) so.addEventListener('click', () => BIT.signOut());
   };

@@ -226,6 +226,23 @@ function testApi(u, body) {
 }
 
 /* ================================================================== the web server */
+// Firebase Hosting's patterns, enough for firebase.json: ":name*" captures the rest, "*" one segment, "**" anything
+const HOSTING = JSON.parse(fs.readFileSync(path.join(ROOT, 'firebase', 'firebase.json'), 'utf8')).hosting || {};
+function matchRoute(source, pathname, destination) {
+  const names = [];
+  const rx = '^' + source.split('/').map(seg => {
+    let m;
+    if ((m = seg.match(/^:(\w+)\*$/))) { names.push(m[1]); return '(.*)'; }
+    if ((m = seg.match(/^:(\w+)$/))) { names.push(m[1]); return '([^/]+)'; }
+    if (seg === '**') return '.*';
+    return seg.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*');
+  }).join('/').replace(/\/\.\*$/, '(?:/.*)?') + '$';
+  const hit = pathname.match(new RegExp(rx));
+  if (!hit) return null;
+  let to = destination;
+  names.forEach((n, i) => { to = to.replace(new RegExp(':' + n + '\\*?', 'g'), hit[i + 1] || ''); });
+  return to;
+}
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon'};
 const send = (res, status, body, type) => { res.writeHead(status, {'Content-Type': type || 'application/json', 'Cache-Control': 'no-store'}); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
 const readBody = req => new Promise(r => { let s = ''; req.on('data', c => s += c); req.on('end', () => { try { r(s ? JSON.parse(s) : null); } catch (e) { r(null); } }); });
@@ -244,6 +261,11 @@ http.createServer(async (req, res) => {
       return send(res, 200, `<!doctype html><meta charset=utf-8><title>Test mailbox</title><body style="font:15px system-ui;padding:20px"><h1>Test mailbox</h1><ul>${rows || '<li>Empty</li>'}</ul>`, TYPES['.html']);
     }
     if (u.pathname.startsWith('/__test__/')) { const r = await testApi(u, req.method === 'POST' ? await readBody(req) : null); return r === undefined ? send(res, 404, {error: 'not found'}) : send(res, 200, r === null ? 'null' : r); }
+    // firebase.json's redirects, as Firebase Hosting does them (before any file)
+    for (const r of HOSTING.redirects || []) {
+      const to = matchRoute(r.source, u.pathname, r.destination);
+      if (to != null) { res.writeHead(r.type || 301, {Location: to + u.search}); return res.end(); }
+    }
     // static files from firebase/web, like Firebase Hosting: /x/ serves /x/index.html, /x redirects to /x/
     let p = path.normalize(decodeURIComponent(u.pathname)).replace(/^(\.\.[/\\])+/, '');
     let f = path.join(WEB, p);
@@ -252,6 +274,8 @@ http.createServer(async (req, res) => {
       if (!u.pathname.endsWith('/')) { res.writeHead(301, {Location: u.pathname + '/' + u.search}); return res.end(); }
       f = path.join(f, 'index.html');
     }
+    // then its rewrites, for addresses with no file
+    if (!fs.existsSync(f)) for (const r of HOSTING.rewrites || []) if (r.destination && matchRoute(r.source, u.pathname, '') != null) { f = path.join(WEB, r.destination); break; }
     if (!fs.existsSync(f)) return send(res, 404, 'Not found', 'text/plain');
     return send(res, 200, fs.readFileSync(f), TYPES[path.extname(f)] || 'application/octet-stream');
   } catch (e) {

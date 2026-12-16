@@ -1,17 +1,110 @@
 {
   "hosting": {
     "public": "web",
-    "predeploy": ["node ../tools/build-firebase.js"],
-    "ignore": ["firebase.json", "**/.*"],
+    "predeploy": [
+      "node ../tools/build-firebase.js"
+    ],
+    "ignore": [
+      "firebase.json",
+      "**/.*"
+    ],
+    "redirects": [
+      {
+        "source": "/bit-intake-form",
+        "destination": "/bit/",
+        "type": 301
+      },
+      {
+        "source": "/bit-intake-form/:rest*",
+        "destination": "/bit/:rest*",
+        "type": 301
+      },
+      {
+        "source": "/checkin",
+        "destination": "/bit/checkin/",
+        "type": 301
+      },
+      {
+        "source": "/checkin/:rest*",
+        "destination": "/bit/checkin/:rest*",
+        "type": 301
+      },
+      {
+        "source": "/setup",
+        "destination": "/bit/setup/",
+        "type": 301
+      },
+      {
+        "source": "/setup/:rest*",
+        "destination": "/bit/setup/:rest*",
+        "type": 301
+      },
+      {
+        "source": "/changes",
+        "destination": "/bit/changes/",
+        "type": 301
+      },
+      {
+        "source": "/changes/:rest*",
+        "destination": "/bit/changes/:rest*",
+        "type": 301
+      },
+      {
+        "source": "/lists",
+        "destination": "/bit/lists/",
+        "type": 301
+      },
+      {
+        "source": "/lists/:rest*",
+        "destination": "/bit/lists/:rest*",
+        "type": 301
+      },
+      {
+        "source": "/admin",
+        "destination": "/bit/admin/",
+        "type": 301
+      },
+      {
+        "source": "/admin/:rest*",
+        "destination": "/bit/admin/:rest*",
+        "type": 301
+      },
+      {
+        "source": "/guide.html",
+        "destination": "/bit/checkin/guide.html",
+        "type": 301
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/*/docs/**",
+        "destination": "/docs/index.html"
+      }
+    ],
     "headers": [
       {
         "source": "**",
         "headers": [
-          {"key": "X-Content-Type-Options", "value": "nosniff"},
-          {"key": "Referrer-Policy", "value": "same-origin"},
-          {"key": "X-Robots-Tag", "value": "noindex, nofollow"},
-          {"key": "X-Frame-Options", "value": "DENY"},
-          {"key": "Cache-Control", "value": "no-cache"}
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "same-origin"
+          },
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
         ]
       }
     ]
@@ -21,8 +114,14 @@
       "source": "functions",
       "codebase": "default",
       "runtime": "nodejs22",
-      "ignore": ["node_modules", ".git", "*.log"],
-      "predeploy": ["node ../tools/build-firebase.js"]
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.log"
+      ],
+      "predeploy": [
+        "node ../tools/build-firebase.js"
+      ]
     }
   ],
   "firestore": {

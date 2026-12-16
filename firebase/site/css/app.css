@@ -47,6 +47,8 @@ a{color:var(--sh-accent-ink)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
 .brand svg{width:34px;height:20px;flex:none}
+.ismark{width:34px;height:34px;border-radius:9px;background:var(--sh-ink);color:var(--sh-paper);display:inline-flex;align-items:center;justify-content:center;font:800 14px/1 var(--sh-f-display);font-stretch:90%;font-style:normal;flex:none}
+.nav a.up{color:var(--sh-accent-ink)}
 .brand b{display:block;font-family:var(--sh-f-display);font-weight:760;font-stretch:88%;font-size:16px;line-height:1.1}
 .brand span{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-ink-3);font-weight:600}
 .nav{display:flex;align-items:center;gap:2px;flex-wrap:wrap}

@@ -46,8 +46,8 @@ One passcode opens both: the home page checks it once and both pages reuse it fo
 | `tools/build_programs.py` | Source of the Intake & Review drafts. Edit this, then run it to rebuild `data/programs.json`. |
 | `tools/phase_drafts.py` | Source of the Participation, Post-participation and Tracking drafts (read by `build_programs.py`). |
 | `tools/dev-server.js` | Local test server with a fake sheet that runs the real `Code.gs`. |
-| `firebase/` | The Firebase version: `root/` (the Integrated Strategies home page, at the domain's root), `site/` (the app: sign-in and home, What changed, option lists, admin, and `js/bit.js`, which stands in for the Vercel API), `functions/` (Cloud Functions), `firestore.rules`, `test/` (a local stand-in for Firebase and an end-to-end test). See [`firebase/README.md`](firebase/README.md). |
-| `tools/build-firebase.js` | Builds `firebase/web`: the Integrated Strategies home page (`firebase/root/`) at the root, and the app (`firebase/site` plus the two pages in `public/`) under `/bit-intake-form/`. Runs by itself before each `firebase deploy`. |
+| `firebase/` | The Firebase version: `root/` (the IS hub at the domain's root, with the one sign-in, and the page that opens documents), `site/` (BiT, under `/bit/`: its home page, What changed, option lists, admin, and `js/bit.js`, which signs people in and stands in for the Vercel API), `docs/` (the handbooks and other documents, served only to people on the list, with `docs.json` listing them), `functions/` (Cloud Functions), `firestore.rules`, `test/` (a local stand-in for Firebase and an end-to-end test). See [`firebase/README.md`](firebase/README.md). |
+| `tools/build-firebase.js` | Builds `firebase/web`: the IS hub (`firebase/root/`) at the root, and BiT (`firebase/site` plus the two pages in `public/`) under `/bit/`. Copies `firebase/docs` into the functions, so the documents never sit on the public site. Runs by itself before each `firebase deploy`. |
 | `tools/build-preview.js` | Builds the one-file version with the drafts embedded: `dist/bit-intake-review-offline.html` (opens from disk, saves in that browser) or, with `--artifact`, `dist/bit-intake-review.html` for a Claude artifact. Also refreshes both guide pages from `guide/`. |
 | `guide/bit-checkin-guide.html` | The visual guide to the check-in form, for Richard and the team. Edit this one, then run `build-preview.js`. |
 | `guide/bit-setup-guide.html` | The visual guide to program setup. Same: edit it, then run `build-preview.js`. |
@@ -161,7 +161,7 @@ If the bar says **Saved on this device (sheet not connected)**, one of the two s
 
 ## Retiring this version
 
-Once the team uses the Firebase version, add `MOVED_TO` in Vercel (Settings → Environment Variables, Production) set to its address, `https://is.tulsaforyou.com/bit-intake-form`, and redeploy. Every page here then opens with **This site has moved**, linking to the same page on the new site; people can still look at the old copy, but nothing saves (`/api/submit` and `POST /api/setup` answer 410). Reading still works, so the Firebase version's import can run again. Remove `MOVED_TO` and redeploy to undo.
+Once the team uses the Firebase version, add `MOVED_TO` in Vercel (Settings → Environment Variables, Production) set to its address, `https://is.tulsaforyou.com/bit`, and redeploy. Every page here then opens with **This site has moved**, linking to the same page on the new site; people can still look at the old copy, but nothing saves (`/api/submit` and `POST /api/setup` answer 410). Reading still works, so the Firebase version's import can run again. Remove `MOVED_TO` and redeploy to undo.
 
 ## Running it locally
 

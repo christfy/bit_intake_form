@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BiT Intake &amp; Review</title>
+<title>BiT · Integrated Strategies</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="robots" content="noindex,nofollow">
 <script>
-  // Links from before the home page (/#we-build, /#we-build/participation/map) go straight to the check-in form.
+  // Links like /bit/#we-build or /bit/#we-build/participation/map go straight to the check-in form.
   if (location.hash.length > 1) location.replace((window.BIT_BASE || '') + '/checkin/' + location.hash);
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,11 +18,6 @@
 <script src="/js/bit.js"></script>
 <script src="/js/ui.js"></script>
 <style>
-.door{max-width:440px;width:100%;margin:6vh auto 0;display:flex;flex-direction:column;gap:14px;background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:16px;padding:24px}
-.door h1{font-size:28px;font-weight:780;line-height:1.08}
-.door .sub{font-size:14px;color:var(--sh-ink-2)}
-.door .aside{border-top:1px solid var(--sh-rule);padding-top:14px;display:flex;flex-direction:column;gap:10px}
-.door .aside p{font-size:13px;color:var(--sh-ink-3)}
 .intro{display:flex;flex-direction:column;gap:8px;max-width:70ch}
 .intro h1{font-weight:780;font-size:clamp(28px,4vw,40px);line-height:1.04}
 .intro p{color:var(--sh-ink-2);font-size:15.5px}
@@ -50,6 +45,12 @@
 .tabs li b{color:var(--sh-ink);font-weight:650}
 .stack{display:flex;flex-direction:column;gap:10px}
 .stack .btn{width:100%}
+.docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.doc{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:12px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule);text-decoration:none;color:inherit}
+.doc:hover{border-color:var(--sh-accent-line)}
+.doc .dk{font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--sh-accent-ink)}
+.doc b{font-family:var(--sh-f-display);font-size:18px;font-weight:760;font-stretch:88%}
+.doc span:last-child{font-size:13.5px;color:var(--sh-ink-2)}
 .rolenote{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--sh-prop-soft);color:var(--sh-ink-2);max-width:70ch}
 .rolenote b{color:var(--sh-prop)}
 </style>
@@ -64,104 +65,8 @@
   'use strict';
   const {$, esc} = BITUI;
   const U = p => BIT.url(p);
-  const main = $('#main'), params = new URLSearchParams(location.search);
-  const next = (() => { const n = params.get('next') || ''; return /^\/(?!\/)/.test(n) ? n : ''; })();
+  const main = $('#main');
   BITUI.top($('#top'), '/');
-
-  const door = (inner) => { main.innerHTML = `<div class="door">${inner}</div>`; };
-  const AUTH_ERR = {
-    'auth/invalid-email': 'That doesn’t look like an email address.',
-    'auth/missing-email': 'Type your email address first.',
-    'auth/operation-not-allowed': 'Email link sign-in isn’t turned on for this Firebase project yet. An admin turns it on under Authentication → Sign-in method.',
-    'auth/unauthorized-continue-uri': 'This web address isn’t on the project’s list of authorized domains. An admin adds it under Authentication → Settings.',
-    'auth/quota-exceeded': 'Too many sign-in emails were sent today. Try again tomorrow.',
-    'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
-    'auth/invalid-action-code': 'That sign-in link has expired or was already used. Send yourself a new one.',
-    'auth/expired-action-code': 'That sign-in link has expired. Send yourself a new one.',
-    'auth/network-request-failed': 'The page couldn’t reach Firebase. Check your connection.'
-  };
-  const authErr = e => AUTH_ERR[e && e.code] || BITUI.errText(e);
-
-  /* ------------------------------------------------------------------ signing in */
-  function signIn(msg) {
-    if (BIT.needsEmailToFinish) return confirmEmail();
-    door(`<p class="k">Build in Tulsa · Intake &amp; Review</p>
-      <h1>Sign in</h1>
-      <p class="sub">Type your work email and we’ll send you a link. Open it on this device and you’re in. No password to remember.</p>
-      <form class="stack" id="f">
-        <label class="f" for="email"><span>Email</span><input type="email" id="email" autocomplete="email" required></label>
-        <button type="submit" class="btn pri">Email me a sign-in link</button>
-        <p class="msg ${msg ? 'err' : ''}" id="msg" role="status">${esc(msg || '')}</p>
-      </form>
-      <div class="aside"><p>Only people on the team’s list can see anything here. If you’re new, ask Chris to add you.</p></div>`);
-    try { const last = localStorage.getItem('bit:last-email'); if (last) $('#email').value = last; } catch (e) {}
-    $('#email').focus();
-    $('#f').addEventListener('submit', async e => {
-      e.preventDefault();
-      const email = $('#email').value.trim(); if (!email) return;
-      $('#msg').className = 'msg'; $('#msg').textContent = 'Sending…';
-      try { await BIT.sendLink(email, next); try { localStorage.setItem('bit:last-email', email); } catch (x) {} sent(email); }
-      catch (err) { $('#msg').className = 'msg err'; $('#msg').textContent = authErr(err); }
-    });
-  }
-  function sent(email) {
-    door(`<p class="k">Check your email</p>
-      <h1>We sent you a link</h1>
-      <p class="sub">It went to <b>${esc(email)}</b>. Open it on this device to sign in. It can take a minute, and it may land in spam the first time.</p>
-      <div class="row"><button type="button" class="btn" id="again">Send it again</button><button type="button" class="btn" id="other">Use a different address</button></div>
-      <p class="msg" id="msg" role="status"></p>
-      ${BIT.fake ? `<div class="aside"><p>Test mode: the link is in the <a href="/__test__/mailbox" target="_blank" rel="noopener">test mailbox</a>.</p></div>` : ''}`);
-    $('#again').addEventListener('click', async () => { $('#msg').className = 'msg'; $('#msg').textContent = 'Sending…'; try { await BIT.sendLink(email, next); $('#msg').className = 'msg ok'; $('#msg').textContent = 'Sent again.'; } catch (e) { $('#msg').className = 'msg err'; $('#msg').textContent = authErr(e); } });
-    $('#other').addEventListener('click', () => signIn(''));
-  }
-  // The link was opened on a different device or browser than the one that asked for it
-  function confirmEmail(msg) {
-    door(`<p class="k">One more step</p>
-      <h1>Confirm your email</h1>
-      <p class="sub">You opened the sign-in link in a different browser than the one you asked for it in. Type the same email address to finish.</p>
-      <form class="stack" id="f">
-        <label class="f" for="email"><span>Email</span><input type="email" id="email" autocomplete="email" required></label>
-        <button type="submit" class="btn pri">Finish signing in</button>
-        <p class="msg ${msg ? 'err' : ''}" id="msg" role="status">${esc(msg || '')}</p>
-      </form>`);
-    $('#email').focus();
-    $('#f').addEventListener('submit', async e => {
-      e.preventDefault();
-      $('#msg').className = 'msg'; $('#msg').textContent = 'Signing in…';
-      try { await BIT.finishLink($('#email').value); location.reload(); }
-      catch (err) { $('#msg').className = 'msg err'; $('#msg').textContent = err && err.code === 'auth/invalid-email' ? 'That isn’t the address the link was sent to.' : authErr(err); }
-    });
-  }
-  function notListed() {
-    door(`<p class="k">Signed in</p>
-      <h1>You’re not on the list yet</h1>
-      <p class="sub">You’re signed in as <b>${esc(BIT.me && BIT.me.email)}</b>, but that address isn’t on the team’s list. Ask Chris or another admin to add it, then reload this page.</p>
-      <div class="row"><button type="button" class="btn" onclick="location.reload()">Reload</button><button type="button" class="btn" id="out">Sign out</button></div>
-      <div class="aside">
-        <p><b>Setting the site up for the first time?</b> When nobody is on the list yet, the first person to sign in becomes its admin.</p>
-        <form class="stack" id="claim">
-          <label class="f" for="nm"><span>Your name, as the team will see it</span><input type="text" id="nm" autocomplete="name" required></label>
-          <button type="submit" class="btn">Make me the first admin</button>
-          <p class="msg" id="msg" role="status"></p>
-        </form>
-      </div>`);
-    $('#out').addEventListener('click', () => BIT.signOut());
-    $('#claim').addEventListener('submit', async e => {
-      e.preventDefault();
-      $('#msg').className = 'msg'; $('#msg').textContent = 'Setting up…';
-      try { await BIT.call('claimFirstAdmin', {name: $('#nm').value.trim()}); location.reload(); }
-      catch (err) { $('#msg').className = 'msg err'; $('#msg').textContent = BITUI.errText(err); }
-    });
-  }
-  function noConfig() {
-    door(`<p class="k">Not connected</p><h1>This copy isn’t connected to Firebase</h1>
-      <p class="sub">The site reads its Firebase settings from the address it’s served at, so it only works once it’s deployed with <span class="mono">firebase deploy</span>. The README’s “Firebase” section has the steps.</p>`);
-  }
-  function broken() {
-    door(`<p class="k">Something went wrong</p><h1>The app didn’t start</h1>
-      <p class="sub">${esc(BITUI.errText(BIT.error))}</p>
-      <div class="row"><button type="button" class="btn pri" onclick="location.reload()">Try again</button></div>`);
-  }
 
   /* ------------------------------------------------------------------ signed in */
   const ROLE_NOTE = {
@@ -171,7 +76,6 @@
   };
   let CFG = {};
   function home() {
-    if (next) { location.replace(BIT.url(next)); return; }
     BITUI.top($('#top'), '/');
     const me = BIT.me;
     main.innerHTML = `<div style="display:flex;flex-direction:column;gap:26px">
@@ -199,6 +103,10 @@
           <div class="acts"><a class="btn pri" href="${U('/setup/')}">Open program setup <span aria-hidden="true">→</span></a><a class="btn" href="${U('/setup/guide.html')}" target="_blank" rel="noopener">Guide <span aria-hidden="true">↗</span></a></div>
         </section>
       </div>
+      <section class="panel" aria-labelledby="h-docs" id="docs">
+        <div class="head"><h2 id="h-docs">Handbooks</h2><a href="/" style="font-size:13.5px;font-weight:650">Everything in the IS hub →</a></div>
+        <div class="docs" id="docList"><p class="sub">Loading…</p></div>
+      </section>
       <div class="grid2">
         <section class="panel" aria-labelledby="h-ch">
           <div class="head"><h2 id="h-ch">What changed lately</h2><a href="${U('/changes/')}" style="font-size:13.5px;font-weight:650">See all changes →</a></div>
@@ -223,6 +131,11 @@
       </div>
     </div>`;
     $('#dl').addEventListener('click', download);
+    BIT.call('listDocs').then(r => {
+      const docs = (r.docs || []).filter(d => d.section === 'bit'), el = $('#docList');
+      el.innerHTML = docs.length ? docs.map(d => `<a class="doc" href="/bit/docs/${esc(d.slug)}/"><span class="dk">${esc(d.kind || 'Document')}${d.program ? ' · ' + esc(d.program) : ''}</span><b>${esc(d.title)}</b><span>${esc(d.description)}</span></a>`).join('')
+        : '<p class="empty">No handbooks yet.</p>';
+    }).catch(e => { $('#docList').innerHTML = `<p class="msg err">The handbooks didn’t load: ${esc(BITUI.errText(e))}</p>`; });
     watchFeed();
     BIT.one('config', 'export').then(c => { CFG = c || {}; drawSheet(); }).catch(() => drawSheet());
   }
@@ -268,14 +181,7 @@
   }
 
   /* ------------------------------------------------------------------ start */
-  BIT.ready.then(home, () => {
-    BITUI.top($('#top'), '/');
-    const s = BIT.state;
-    if (s === 'signin') signIn(BIT.linkError ? authErr(BIT.linkError) : '');
-    else if (s === 'not_listed') notListed();
-    else if (s === 'no_config') noConfig();
-    else broken();
-  });
+  BIT.ready.then(home, () => { if (BIT.state !== 'signin' && BIT.state !== 'not_listed') BIT.toSignIn(); });     // the hub's home page signs people in and explains any problem
 })();
 </script>
 </body>

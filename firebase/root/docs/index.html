@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Opening… · Integrated Strategies</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/bit.js"></script>
+<script src="/js/ui.js"></script>
+</head>
+<body>
+<!-- Opens one of the hub's documents at /<section>/docs/<slug>/ (firebase.json sends those addresses here). The page
+     itself isn't on the website: the getDoc function hands it over only to someone signed in and on the list, and this
+     page then becomes it, at the same address, so its own links and #sections work as they do anywhere else. -->
+<div class="wrap">
+  <header class="top" id="top"></header>
+  <main id="main"><div class="panel" style="max-width:520px;margin:10vh auto 0" id="box"><p class="sub" id="msg" role="status">Opening the document…</p></div></main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const {$, esc} = BITUI;
+  BITUI.top($('#top'), '', {hub: true});
+  const m = location.pathname.match(/^\/([a-z0-9-]+)\/docs\/([a-z0-9-]+)\/?$/);
+  const say = (title, text, link) => { $('#box').innerHTML = `<h2>${esc(title)}</h2><p class="sub">${esc(text)}</p><p><a href="${esc(link || '/')}">Back to the IS hub</a></p>`; document.title = title + ' · Integrated Strategies'; };
+  if (!m) { say('There’s nothing here', 'This address doesn’t name a document.'); return; }
+  const [, section, slug] = m;
+  async function unzip(b64) {
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  BIT.ready.then(async () => {
+    BITUI.top($('#top'), '', {hub: true});
+    let doc;
+    try { doc = await BIT.call('getDoc', {section, slug, gz: typeof DecompressionStream === 'function'}); }
+    catch (e) {
+      if (/not-found/.test(e.code || '')) return say('There’s no document here', 'It may have moved or been taken out of the hub.');
+      if (/permission/.test(e.code || '')) return BIT.toSignIn();
+      return say('The document didn’t open', BITUI.errText(e) + ' Try again in a moment.', location.href);
+    }
+    const html = doc.gz ? await unzip(doc.gz) : doc.html;
+    // Become the document. Its scripts run as they would on their own page, and the address (with any #section) stays.
+    document.open(); document.write(html); document.close();
+  }, () => {
+    if (BIT.state === 'signin' || BIT.state === 'not_listed') return;      // bit.js is already on its way to the sign-in page
+    say('The hub didn’t start', BITUI.errText(BIT.error));
+  });
+})();
+</script>
+</body>
+</html>

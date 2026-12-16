@@ -26,17 +26,20 @@
   const parse = s => { try { return typeof s === 'string' ? JSON.parse(s) : s; } catch (e) { return null; } };
   const arr = v => Array.isArray(v) ? v.map(x => String(x == null ? '' : x)) : [];
   const clean = o => JSON.parse(JSON.stringify(o));                       // Firestore refuses undefined
-  // Where the app lives on its domain, e.g. /bit-intake-form (tools/build-firebase.js sets it). PAGE is the path inside the
-  // app: "/" for home, "/checkin/" and so on, whatever the base.
-  const BASE = String(window.BIT_BASE || '').replace(/\/+$/, '');
+  // The IS hub's home page (/) signs people in. The BiT app lives under its own path, /bit (tools/build-firebase.js sets
+  // it). PAGE is the path inside the app ("/" for BiT's home, "/checkin/" …), or the whole path for pages outside it.
+  const BASE = String(window.BIT_BASE || '/bit').replace(/\/+$/, '');
   const PATH = location.pathname.replace(/index\.html$/, '');
-  const PAGE = BASE && (PATH === BASE || PATH.indexOf(BASE + '/') === 0) ? PATH.slice(BASE.length) || '/' : PATH;
-  const IS_HOME = PAGE === '/' || PAGE === '';
+  const IN_APP = PATH === BASE || PATH.indexOf(BASE + '/') === 0;
+  const PAGE = IN_APP ? PATH.slice(BASE.length) || '/' : PATH;
+  const IS_SIGNIN = PATH === '/';
   BIT.base = BASE;
-  BIT.url = p => BASE + p;                   // an app path ("/changes/") as a link on this domain
+  BIT.url = p => BASE + p;                   // a BiT app path ("/changes/") as a link on this domain
   BIT.page = PAGE;
-  // Back to sign-in, keeping where the person was going
-  BIT.toSignIn = () => location.replace(BASE + '/?next=' + encodeURIComponent(PAGE + location.search + location.hash));
+  BIT.inApp = IN_APP;
+  // Back to the hub to sign in, keeping where the person was going
+  BIT.toSignIn = () => location.replace('/?next=' + encodeURIComponent(location.pathname + location.search + location.hash));
+  BIT.safeNext = n => /^\/(?![\/\\])/.test(String(n || '')) ? String(n) : '';
 
   // A stand-in for Firebase, for trying the site on this computer (firebase/test/server.js). Never on a real address.
   const FAKE = (() => {
@@ -70,6 +73,8 @@
   BIT.state = 'starting';     // starting | no_config | signin | not_listed | ready | error
 
   async function start() {
+    // A sign-in link that lands anywhere but the hub's home page (links sent before the hub had one) finishes there
+    if (!IS_SIGNIN && /[?&]oobCode=/.test(location.search)) { location.replace('/' + location.search + location.hash); return; }
     try {
       F = await loadSDK();
       const cfg = await firebaseConfig();
@@ -77,10 +82,10 @@
       app = F.initializeApp(cfg);
       auth = F.getAuth(app); db = F.getFirestore(app); fns = F.getFunctions(app);
       BIT.F = F; BIT.db = db;
-      if (IS_HOME) await finishLinkIfAny();
+      if (IS_SIGNIN) await finishLinkIfAny();
       let first = true;
       F.onAuthStateChanged(auth, async user => {
-        if (!first) { if (!user && !IS_HOME) location.replace(BASE + '/'); return; }
+        if (!first) { if (!user && !IS_SIGNIN) location.replace('/'); return; }
         first = false;
         if (!user) { fail('signin'); return; }
         const email = String(user.email || '').toLowerCase();
@@ -102,14 +107,14 @@
     rejectReady(Object.assign(new Error(state), {code: state}));
     document.dispatchEvent(new CustomEvent('bit:state', {detail: state}));
     // The working pages need someone signed in: send them to the front door, which brings them back afterwards
-    if (!IS_HOME && (state === 'signin' || state === 'not_listed')) BIT.toSignIn();
+    if (!IS_SIGNIN && (state === 'signin' || state === 'not_listed')) BIT.toSignIn();
   }
 
   /* ============================================================ signing in with an email link */
   const MAIL_KEY = 'bit:signin-email';
   BIT.sendLink = async (email, next) => {
     email = String(email || '').trim().toLowerCase();
-    const url = location.origin + BASE + '/?finish=1' + (next ? '&next=' + encodeURIComponent(next) : '');
+    const url = location.origin + '/?finish=1' + (next ? '&next=' + encodeURIComponent(next) : '');
     await F.sendSignInLinkToEmail(auth, email, {url, handleCodeInApp: true});
     try { localStorage.setItem(MAIL_KEY, email); } catch (e) {}
   };
@@ -123,7 +128,7 @@
     catch (e) {                                                   // expired or already used: the home page says so
       BIT.linkError = e;
       const next = new URLSearchParams(location.search).get('next');
-      history.replaceState(null, '', BASE + '/' + (next ? '?next=' + encodeURIComponent(next) : ''));
+      history.replaceState(null, '', '/' + (next ? '?next=' + encodeURIComponent(next) : ''));
     }
   }
   BIT.finishLink = async email => {
@@ -131,7 +136,7 @@
     try { localStorage.removeItem(MAIL_KEY); } catch (e) {}
     BIT.needsEmailToFinish = false;
     const next = new URLSearchParams(location.search).get('next');
-    history.replaceState(null, '', BASE + '/' + (next ? '?next=' + encodeURIComponent(next) : ''));
+    history.replaceState(null, '', '/' + (next ? '?next=' + encodeURIComponent(next) : ''));
   };
   /* ============================================================ roles */
   // View only < Commenter < Reviewer < Editor < Admin. firestore.rules and the functions enforce the same ladder.
@@ -146,7 +151,7 @@
   };
   // What the save label says for people who can't change values
   BIT.roleNote = () => !BIT.me || BIT.can('edit') ? '' : BIT.can('answer') ? '' : BIT.can('comment') ? 'Comments only: values are locked' : 'View only';
-  BIT.signOut = async () => { await F.signOut(auth); location.replace(BASE + '/'); };
+  BIT.signOut = async () => { await F.signOut(auth); location.replace('/'); };
   BIT.call = async (name, data) => (await F.httpsCallable(fns, name)(data || {})).data;
 
   /* ============================================================ small Firestore helpers */
@@ -754,7 +759,7 @@
   function mainNav() {
     if (!/^\/(checkin|setup)\//.test(PAGE) || document.getElementById('bit-nav')) return;
     const here = PAGE.indexOf('/checkin/') === 0 ? '/checkin/' : '/setup/';
-    const links = [['/', 'Home'], ['/checkin/', 'Check-in'], ['/setup/', 'Program setup'], ['/changes/', 'What changed'], ['/lists/', 'Option lists']];
+    const links = [['/', 'BiT home'], ['/checkin/', 'Check-in'], ['/setup/', 'Program setup'], ['/changes/', 'What changed'], ['/lists/', 'Option lists']];
     if (BIT.can('admin')) links.push(['/admin/', 'Admin']);
     const st = document.createElement('style');
     st.textContent = `
@@ -773,7 +778,7 @@
     document.head.appendChild(st);
     const nav = document.createElement('nav');
     nav.id = 'bit-nav'; nav.setAttribute('aria-label', 'Site');
-    nav.innerHTML = `<div class="l">${links.map(([h, t]) => `<a href="${BASE + h}"${h === '/' ? ' class="home"' : ''}${h === here ? ' aria-current="page"' : ''}>${h === '/' ? '← ' : ''}${t}</a>`).join('')}</div>
+    nav.innerHTML = `<div class="l"><a href="/" class="home">← IS Hub</a>${links.map(([h, t]) => `<a href="${BASE + h}"${h === here ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>
       <div class="r"><b>${esc(BIT.me.name)}</b>${BIT.me.role !== 'editor' ? `<span class="role">${esc(BIT.roleName(BIT.me.role))}</span>` : ''}<button type="button" data-bit-signout>Sign out</button></div>`;
     nav.querySelector('[data-bit-signout]').addEventListener('click', async () => { await flushChanges(); BIT.signOut(); });
     document.body.insertBefore(nav, document.body.firstChild);
