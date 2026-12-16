@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex,nofollow">
 <script>
   // Links from before the home page (/#we-build, /#we-build/participation/map) go straight to the check-in form.
-  if (location.hash.length > 1) location.replace('/checkin/' + location.hash);
+  if (location.hash.length > 1) location.replace((window.BIT_BASE || '') + '/checkin/' + location.hash);
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
@@ -50,6 +50,8 @@
 .tabs li b{color:var(--sh-ink);font-weight:650}
 .stack{display:flex;flex-direction:column;gap:10px}
 .stack .btn{width:100%}
+.rolenote{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--sh-prop-soft);color:var(--sh-ink-2);max-width:70ch}
+.rolenote b{color:var(--sh-prop)}
 </style>
 </head>
 <body>
@@ -61,6 +63,7 @@
 (() => {
   'use strict';
   const {$, esc} = BITUI;
+  const U = p => BIT.url(p);
   const main = $('#main'), params = new URLSearchParams(location.search);
   const next = (() => { const n = params.get('next') || ''; return /^\/(?!\/)/.test(n) ? n : ''; })();
   BITUI.top($('#top'), '/');
@@ -161,9 +164,14 @@
   }
 
   /* ------------------------------------------------------------------ signed in */
+  const ROLE_NOTE = {
+    viewer: 'You can open everything, read the comments, follow What changed and download the report, but not change anything.',
+    commenter: 'You can comment on any item in either version. Values and BiT’s answers are locked for you.',
+    reviewer: 'You can comment, press Yes or No on any item, and give the final answer. Values are locked for you.'
+  };
   let CFG = {};
   function home() {
-    if (next) { location.replace(next); return; }
+    if (next) { location.replace(BIT.url(next)); return; }
     BITUI.top($('#top'), '/');
     const me = BIT.me;
     main.innerHTML = `<div style="display:flex;flex-direction:column;gap:26px">
@@ -171,6 +179,7 @@
         <p class="k">Build in Tulsa · Intake &amp; Review</p>
         <h1>Hi ${esc(me.name.split(' ')[0])}. Where are you picking up?</h1>
         <p>Both versions save to the same place as you type. Every change is logged with who made it and what it was before, so you can see what moved since you last looked.</p>
+        ${ROLE_NOTE[me.role] ? `<p class="rolenote"><b>${esc(BIT.roleName(me.role))}.</b> ${ROLE_NOTE[me.role]}</p>` : ''}
       </div>
       <div class="cards">
         <section class="card" aria-labelledby="c1">
@@ -179,7 +188,7 @@
           <p>Walk BiT through each program in plain words, one phase at a time, with the picture BiT sees beside the questions.</p>
           <div class="shape" aria-label="Organised by the four phases"><span class="ph">Intake &amp; Review</span><span class="ph">Participation</span><span class="ph">Post-participation</span><span class="ph">Tracking</span></div>
           <p class="last" id="last-checkin"></p>
-          <div class="acts"><a class="btn pri" href="/checkin/">Open the check-in form <span aria-hidden="true">→</span></a><a class="btn" href="/checkin/guide.html" target="_blank" rel="noopener">Guide <span aria-hidden="true">↗</span></a></div>
+          <div class="acts"><a class="btn pri" href="${U('/checkin/')}">Open the check-in form <span aria-hidden="true">→</span></a><a class="btn" href="${U('/checkin/guide.html')}" target="_blank" rel="noopener">Guide <span aria-hidden="true">↗</span></a></div>
         </section>
         <section class="card" aria-labelledby="c2">
           <p class="ck">Version 2 · Data model</p>
@@ -187,12 +196,12 @@
           <p>Intake &amp; Review in the data model’s own names, set up level by level, with shared workflows and rubrics.</p>
           <div class="shape" aria-label="Organised by the seven setup levels"><span class="lv"><b>1</b>Program</span><span class="lv"><b>2</b>Cohort</span><span class="lv"><b>3</b>Program Workflow</span><span class="lv"><b>4</b>Workflow</span><span class="lv"><b>5</b>Stage</span><span class="lv"><b>6</b>Rubric</span><span class="lv"><b>7</b>Criterion</span></div>
           <p class="last" id="last-setup"></p>
-          <div class="acts"><a class="btn pri" href="/setup/">Open program setup <span aria-hidden="true">→</span></a><a class="btn" href="/setup/guide.html" target="_blank" rel="noopener">Guide <span aria-hidden="true">↗</span></a></div>
+          <div class="acts"><a class="btn pri" href="${U('/setup/')}">Open program setup <span aria-hidden="true">→</span></a><a class="btn" href="${U('/setup/guide.html')}" target="_blank" rel="noopener">Guide <span aria-hidden="true">↗</span></a></div>
         </section>
       </div>
       <div class="grid2">
         <section class="panel" aria-labelledby="h-ch">
-          <div class="head"><h2 id="h-ch">What changed lately</h2><a href="/changes/" style="font-size:13.5px;font-weight:650">See all changes →</a></div>
+          <div class="head"><h2 id="h-ch">What changed lately</h2><a href="${U('/changes/')}" style="font-size:13.5px;font-weight:650">See all changes →</a></div>
           <div class="feed" id="feed"><p class="sub">Loading…</p></div>
         </section>
         <section class="panel" aria-labelledby="h-rep">
@@ -221,7 +230,7 @@
     const el = $('#sheet'); if (!el) return;
     const admin = BIT.me.role === 'admin';
     if (!CFG.sheet) {
-      el.innerHTML = `<div class="sheetline"><b>No Google Sheet connected yet</b><span>${admin ? 'Connect one on the <a href="/admin/#export">Admin page</a>. Until then, download the Excel copy.' : 'An admin connects it. Until then, download the Excel copy.'}</span></div>`;
+      el.innerHTML = `<div class="sheetline"><b>No Google Sheet connected yet</b><span>${admin ? `Connect one on the <a href="${U('/admin/#export')}">Admin page</a>. Until then, download the Excel copy.` : 'An admin connects it. Until then, download the Excel copy.'}</span></div>`;
       return;
     }
     const url = CFG.url || (/^https?:/.test(CFG.sheet) ? CFG.sheet : '');

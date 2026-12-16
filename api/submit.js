@@ -1,6 +1,6 @@
 // POST /api/submit: an autosave, a Yes (confirmed) or No (declined) answer for one program and phase, or the quick-check answers. Forwards to the team sheet.
 const data = require('../data/programs.json');
-const {codeOk, sheet, readBody} = require('./_lib');
+const {codeOk, sheet, readBody, movedTo} = require('./_lib');
 
 const KINDS = new Set(['autosave', 'confirmed', 'declined', 'progress', 'triage']);
 const PHASES = new Set(['intake', 'participation', 'post', 'tracking']);
@@ -11,6 +11,7 @@ const MAX = 200 * 1024;
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).json({error: 'method_not_allowed'}); return; }
+  if (movedTo()) { res.status(410).json({error: 'moved', movedTo: movedTo()}); return; }      // retired: see api/moved.js
   if (!codeOk(req)) { res.status(401).json({error: 'passcode'}); return; }
   const p = readBody(req);
   if (!p || typeof p !== 'object') { res.status(400).json({error: 'bad_json'}); return; }

@@ -38,6 +38,13 @@ async function member(req) {
   if (!c.person || c.person.active === false) throw new HttpsError('permission-denied', 'You’re not on the list. Ask an admin to add you.');
   return c;
 }
+// The roles, least to most. firestore.rules uses the same ladder.
+const LEVEL = {viewer: 1, commenter: 2, reviewer: 3, editor: 4, admin: 5};
+async function atLeast(req, role, what) {
+  const c = await member(req);
+  if ((LEVEL[c.person.role] || 0) < LEVEL[role]) throw new HttpsError('permission-denied', what || 'Your role can’t do this.');
+  return c;
+}
 async function admin(req) {
   const c = await member(req);
   if (c.person.role !== 'admin') throw new HttpsError('permission-denied', 'Only an admin can do this.');
@@ -92,13 +99,13 @@ exports.loadDrafts = onCall({region: REGION}, async req => {
 /* ------------------------------------------------------------------ the report sheet */
 async function reportData() {
   const get = async name => (await db.collection(name).get()).docs.map(d => Object.assign({_id: d.id}, d.data()));
-  const [checkin, statuses, finals, people] = await Promise.all([get('checkin'), get('setup_status'), get('finals'), get('people')]);
+  const [checkin, statuses, finals, people, comments] = await Promise.all([get('checkin'), get('setup_status'), get('finals'), get('people'), get('comments')]);
   const tri = await db.doc('checkin_triage/latest').get();
   const cs = await db.collection('changes').orderBy('at', 'desc').limit(5000).get();
   const draft = await db.doc('drafts/checkin').get();
   const ci = draft.exists ? parse(draft.get('json')) : null;
   return {checkin, triage: tri.exists ? tri.data() : null, setupStatus: statuses.map(s => Object.assign({programId: s.programId}, parse(s.json) || {})),
-    finals, changes: cs.docs.map(d => d.data()), people, programs: ((ci && ci.programs) || []).map(p => ({id: p.id, name: p.name}))};
+    finals, changes: cs.docs.map(d => d.data()), people, comments, programs: ((ci && ci.programs) || []).map(p => ({id: p.id, name: p.name}))};
 }
 function sheetIdOf(v) {
   const s = String(v || '').trim(), m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
@@ -179,9 +186,74 @@ exports.exportScheduled = onSchedule({region: REGION, schedule: 'every 15 minute
   const cfg = (await db.doc('config/export').get()).data() || {};
   if (!sheetIdOf(cfg.sheet)) return;
   const latest = async name => { const s = await db.collection(name).orderBy('savedAt', 'desc').limit(1).get(); return s.empty ? '' : String(s.docs[0].get('savedAt') || ''); };
-  const newest = (await Promise.all(['changes', 'checkin', 'setup_status', 'finals'].map(latest))).sort().pop() || '';
+  const newest = (await Promise.all(['changes', 'checkin', 'setup_status', 'finals', 'comments'].map(latest))).sort().pop() || '';
   if (cfg.lastExportAt && newest <= cfg.lastExportAt) return;
   try { await exportNow('every 15 minutes'); } catch (e) { console.error('export failed', e.message || e); }
+});
+
+/* ------------------------------------------------------------------ a reviewer's save in the check-in form */
+// Reviewers press Yes and No and give the final answer, but don't change values. Their page sends its whole copy of the
+// program, as an editor's does; this takes only BiT's answers from it (verdict and ok on each item, matched by id) and
+// the final answer, and applies them to the saved version, or to the draft if nobody has saved this one yet.
+const ANSWER_KEYS = ['verdict', 'ok'];
+function mergeAnswers(base, incoming) {
+  if (Array.isArray(base) && Array.isArray(incoming)) {
+    const byId = new Map();
+    base.forEach(x => { if (x && typeof x === 'object' && x.id != null) byId.set(String(x.id), x); });
+    incoming.forEach((x, i) => {
+      if (!x || typeof x !== 'object') return;
+      const b = x.id != null ? byId.get(String(x.id)) : (base.length === incoming.length ? base[i] : null);
+      if (b && typeof b === 'object') mergeAnswers(b, x);
+    });
+    return;
+  }
+  if (!base || !incoming || typeof base !== 'object' || typeof incoming !== 'object') return;
+  Object.keys(incoming).forEach(k => {
+    const v = incoming[k];
+    if (ANSWER_KEYS.includes(k)) {
+      if (k === 'verdict' && ['', 'yes', 'no'].includes(v)) base[k] = v;
+      if (k === 'ok' && typeof v === 'boolean') base[k] = v;
+    } else if (base[k] && typeof base[k] === 'object' && v && typeof v === 'object') mergeAnswers(base[k], v);
+  });
+}
+function draftProfile(data, key) {
+  const i = key.indexOf(':'), pid = i < 0 ? key : key.slice(0, i), phase = i < 0 ? 'intake' : key.slice(i + 1);
+  const d = ((data && data.programs) || []).find(p => p.id === pid);
+  if (!d) return null;
+  const copy = o => JSON.parse(JSON.stringify(o));
+  if (phase === 'intake') return copy(d);
+  const ph = (d.phases || {})[phase];
+  if (!ph) return null;
+  return {id: pid, phase, name: d.name, kind: d.kind, short: d.short, template: d.template, basics: copy(ph.basics || {}), items: copy(ph.items || {}), questions: copy(ph.questions || [])};
+}
+const META_KEYS = ['status', 'at', 'savedAt', 'confirmedBy', 'role', 'note', 'wasConfirmed', 'wasDeclined', 'pendingName', 'pendingRole', 'pendingNote'];
+const text = (v, n) => String(v == null ? '' : v).slice(0, n || 2000);
+const texts = a => (Array.isArray(a) ? a : []).slice(0, 400).map(x => text(x, 2000));
+exports.reviewSave = onCall({region: REGION}, async req => {
+  const c = await atLeast(req, 'reviewer', 'Only reviewers, editors and admins can answer.');
+  const d = req.data || {};
+  const key = String(d.key || '');
+  if (!/^[a-z0-9][a-z0-9-]{0,80}(:(participation|post|tracking))?$/.test(key)) throw new HttpsError('invalid-argument', 'Which program?');
+  const ref = db.doc('checkin/' + key), cur = await ref.get();
+  let base = cur.exists ? parse(cur.get('profile')) : null;
+  if (!base) { const dr = await db.doc('drafts/checkin').get(); base = draftProfile(dr.exists ? parse(dr.get('json')) : null, key); }
+  if (!base) throw new HttpsError('failed-precondition', 'There’s nothing saved for this program yet.');
+  mergeAnswers(base, d.profile);
+  if (d.profile && typeof d.profile === 'object' && d.profile.rev != null && base.rev == null) base.rev = d.profile.rev;
+  const was = cur.exists ? parse(cur.get('meta')) || {} : {};
+  const meta = Object.assign({}, was);
+  if (d.meta && typeof d.meta === 'object') META_KEYS.forEach(k => { if (d.meta[k] !== undefined) meta[k] = typeof d.meta[k] === 'object' ? parse(JSON.stringify(d.meta[k])) : text(d.meta[k], 2000); });
+  if (meta.status && !['draft', 'progress', 'confirmed', 'declined'].includes(meta.status)) meta.status = 'progress';
+  const final = d.kind === 'confirmed' || d.kind === 'declined';
+  const at = text(d.at, 40) || now();
+  const doc = {kind: final ? d.kind : 'autosave', programId: text(d.programId, 100), programName: text(d.programName, 200), phase: text(d.phase || 'intake', 20), phaseName: text(d.phaseName, 60), at,
+    profile: JSON.stringify(base), meta: JSON.stringify(meta), flat: 'null',
+    summary: text(d.summary, 4000), changes: texts(d.changes), open: texts(d.open), comments: texts(d.comments),
+    confirmedBy: final ? text(d.confirmedBy, 200) : (cur.exists ? cur.get('confirmedBy') || '' : ''), role: final ? text(d.role, 200) : (cur.exists ? cur.get('role') || '' : ''),
+    note: final ? text(d.note, 4000) : (cur.exists ? cur.get('note') || '' : ''),
+    by: c.person.name || c.email, byEmail: c.email, savedAt: now()};
+  await ref.set(doc);
+  return {ok: true, doc: {kind: doc.kind, confirmedBy: doc.confirmedBy, role: doc.role, note: doc.note, savedAt: doc.savedAt}};
 });
 
 /* ------------------------------------------------------------------ bringing over the old site's data */

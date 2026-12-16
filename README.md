@@ -39,14 +39,15 @@ One passcode opens both: the home page checks it once and both pages reuse it fo
 | `api/auth.js` | `GET /api/auth`: checks the passcode for the home page. Never touches the sheet. |
 | `api/programs.js` | `GET /api/programs`: checks the passcode, returns the drafts plus the latest saved answers from the sheet. |
 | `api/submit.js` | `POST /api/submit`: checks the passcode, validates, forwards to the sheet. |
+| `api/moved.js` | `GET /api/moved`: the Firebase version's address once `MOVED_TO` is set (see **Retiring this version**). |
 | `api/_lib.js` | Shared helpers (not a route). |
 | `data/programs.json` | The "here's what we think" drafts. Not public: only the API serves it, behind the passcode. |
 | `google-apps-script/Code.gs` | The script that writes to the Google Sheet. |
 | `tools/build_programs.py` | Source of the Intake & Review drafts. Edit this, then run it to rebuild `data/programs.json`. |
 | `tools/phase_drafts.py` | Source of the Participation, Post-participation and Tracking drafts (read by `build_programs.py`). |
 | `tools/dev-server.js` | Local test server with a fake sheet that runs the real `Code.gs`. |
-| `firebase/` | The Firebase version: `site/` (sign-in and home, What changed, admin, and `js/bit.js`, which stands in for the Vercel API), `functions/` (Cloud Functions), `firestore.rules`, `test/` (a local stand-in for Firebase and an end-to-end test). See [`firebase/README.md`](firebase/README.md). |
-| `tools/build-firebase.js` | Builds `firebase/web` from `firebase/site` plus the two pages in `public/`. Runs by itself before each `firebase deploy`. |
+| `firebase/` | The Firebase version: `root/` (the Integrated Strategies home page, at the domain's root), `site/` (the app: sign-in and home, What changed, option lists, admin, and `js/bit.js`, which stands in for the Vercel API), `functions/` (Cloud Functions), `firestore.rules`, `test/` (a local stand-in for Firebase and an end-to-end test). See [`firebase/README.md`](firebase/README.md). |
+| `tools/build-firebase.js` | Builds `firebase/web`: the Integrated Strategies home page (`firebase/root/`) at the root, and the app (`firebase/site` plus the two pages in `public/`) under `/bit-intake-form/`. Runs by itself before each `firebase deploy`. |
 | `tools/build-preview.js` | Builds the one-file version with the drafts embedded: `dist/bit-intake-review-offline.html` (opens from disk, saves in that browser) or, with `--artifact`, `dist/bit-intake-review.html` for a Claude artifact. Also refreshes both guide pages from `guide/`. |
 | `guide/bit-checkin-guide.html` | The visual guide to the check-in form, for Richard and the team. Edit this one, then run `build-preview.js`. |
 | `guide/bit-setup-guide.html` | The visual guide to program setup. Same: edit it, then run `build-preview.js`. |
@@ -157,6 +158,10 @@ To turn it on: deploy the new `Code.gs` as a new version (the same one the check
 
 Open the Vercel URL, enter the passcode on the home page, pick **Check-in form**, and change any answer, then press **Yes** on it. Within a couple of seconds the top bar should say **Saved to team sheet**, and the program appears in the sheet's **Working copy** tab. Change the answer back. (The row stays; that's fine. Delete it if you want a clean sheet, and the page falls back to the draft.)
 If the bar says **Saved on this device (sheet not connected)**, one of the two sheet variables is missing or wrong.
+
+## Retiring this version
+
+Once the team uses the Firebase version, add `MOVED_TO` in Vercel (Settings → Environment Variables, Production) set to its address, `https://is.tulsaforyou.com/bit-intake-form`, and redeploy. Every page here then opens with **This site has moved**, linking to the same page on the new site; people can still look at the old copy, but nothing saves (`/api/submit` and `POST /api/setup` answer 410). Reading still works, so the Firebase version's import can run again. Remove `MOVED_TO` and redeploy to undo.
 
 ## Running it locally
 

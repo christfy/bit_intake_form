@@ -393,7 +393,7 @@ code{font-family:var(--f-mono);font-size:.9em}
 <header class="hero">
   <p class="kick">Build in Tulsa · Program check-in</p>
   <h1>How the check-in works</h1>
-  <p class="lede">We drafted how each BiT program runs, in four phases. Richard opens one phase of one program, BiT says Yes or No to each part, and the phase ends with a Yes or a No. It saves as you go. On Vercel, the home page asks for the passcode and then offers this check-in form or the newer program setup.</p>
+  <p class="lede">We drafted how each BiT program runs, in four phases. Richard opens one phase of one program, BiT says Yes or No to each part, and the phase ends with a Yes or a No. It saves as you go. Everyone signs in with their email on the home page, which offers this check-in form or the newer program setup.</p>
   <div class="panel">
     <div class="flow" role="img" aria-label="Five steps: we drafted it, pick a phase and a program, BiT says yes or no, it saves itself, data dictionaries">
       <div class="fn"><span class="n">1</span><b>We drafted it</b><span>12 programs × 4 phases, from BiT's own documents</span></div>
@@ -412,42 +412,42 @@ code{font-family:var(--f-mono);font-size:.9em}
     <a class="btn" href="/" data-hosted>Home page</a>
     <a class="btn" href="/setup/guide.html" data-hosted>Program setup guide</a>
     <a class="btn" href="https://claude.ai/artifact/6fgcm6P9sZScFxwHwAob7V" target="_blank" rel="noopener">Open the Claude version</a>
-    <small>On the Vercel page, this guide is the <b>Guide</b> button in the top bar.</small>
+    <small>On the site, this guide is the <b>Guide</b> button in the top bar.</small>
   </div>
   <nav class="nav" aria-label="Sections">
-    <a href="#new" class="new">What's new</a><a href="#phases">Four phases</a><a href="#pieces">The pieces</a><a href="#marks">The marks</a><a href="#yesno" class="new">Yes and No</a><a href="#bar">Top bar</a><a href="#panes">Two panes</a><a href="#sections">Inside each phase</a><a href="#dropdowns" class="new">Dropdowns and help</a><a href="#confirm">The final answer</a><a href="#diagrams">Diagrams</a><a href="#extras">Quick checks</a><a href="#switches">Switches</a><a href="#session">A session</a><a href="#saving">Saving</a><a href="#setup">Setup</a><a href="#fixes">Fixes</a>
+    <a href="#new" class="new">What's new</a><a href="#phases">Four phases</a><a href="#pieces">The pieces</a><a href="#roles" class="new">Who can do what</a><a href="#marks">The marks</a><a href="#yesno" class="new">Yes, No and comments</a><a href="#bar">Top bar</a><a href="#panes">Two panes</a><a href="#sections">Inside each phase</a><a href="#dropdowns">Dropdowns and help</a><a href="#confirm">The final answer</a><a href="#diagrams">Diagrams</a><a href="#extras">Quick checks</a><a href="#switches">Switches</a><a href="#session">A session</a><a href="#saving">Saving</a><a href="#setup">Setup</a><a href="#fixes">Fixes</a>
   </nav>
 </header>
 
 <!-- WHAT'S NEW -->
 <section class="sec" id="new">
-  <div class="sh"><span class="k">Dec 1 and 2</span><h2>What's new</h2><p>Same layout as before. The check-in moved to its own address behind a home page, and a few things got clearer.</p></div>
+  <div class="sh"><span class="k">Dec 10</span><h2>What's new: the team's own site</h2><p>Same pages, same layout. They now run on a site where everyone signs in with their email, every change is kept with who made it, and comments are conversations.</p></div>
   <div class="split">
-    <div class="mock" role="img" aria-label="Sketch of the home page: two cards, Check-in form and Program setup, each with an Open button and a guide link">
-      <span class="clbl">Home page · after the passcode</span>
+    <div class="mock" role="img" aria-label="Sketch of the home page after signing in: two cards, Check-in form and Program setup, each with an Open button and a guide link">
+      <span class="clbl">Home page · after you sign in</span>
       <div class="home2">
-        <div class="hc on"><span class="v">Version 1 · in use</span><b>Check-in form</b><span>Organised by phase. 12 programs, each phase confirmed on its own.</span><span class="bt"><span class="mb pri">Open the check-in form →</span><span class="mb">Read the guide ↗</span></span></div>
-        <div class="hc"><span class="v">Version 2 · data model</span><b>Program setup</b><span>Intake &amp; Review in the data model's terms, level by level.</span><span class="bt"><span class="mb pri">Open program setup →</span><span class="mb">Read the guide ↗</span></span></div>
+        <div class="hc on"><span class="v">Version 1 · in use</span><b>Check-in form</b><span>Organised by phase. 12 programs, each phase confirmed on its own.</span><span class="bt"><span class="mb pri">Open the check-in form →</span><span class="mb">Guide ↗</span></span></div>
+        <div class="hc"><span class="v">Version 2 · data model</span><b>Program setup</b><span>Intake &amp; Review in the data model's terms, level by level.</span><span class="bt"><span class="mb pri">Open program setup →</span><span class="mb">Guide ↗</span></span></div>
       </div>
     </div>
     <ol class="legend">
-      <li><span class="nb">1</span><div><b>One passcode, two versions</b><span>The home page asks once. Both pages use it for the rest of the tab.</span></div></li>
-      <li><span class="nb">2</span><div><b>New address</b><span>The check-in is at <code>/checkin</code>. Old links like <code>/#we-build</code> still work: they go straight there.</span></div></li>
-      <li><span class="nb">3</span><div><b>Back home</b><span>The name in the top bar, Program check-in, goes back to the home page.</span></div></li>
+      <li><span class="nb">1</span><div><b>Sign in with your email</b><span>Type your work email and open the link it sends. No passcode. Only people on the team's list get in.</span></div></li>
+      <li><span class="nb">2</span><div><b>What changed</b><span>Under the two cards, and on its own page: every edit, who made it, and what it said before.</span></div></li>
+      <li><span class="nb">3</span><div><b>Old links still work</b><span><code>/#we-build</code> goes straight to the check-in, as before.</span></div></li>
     </ol>
   </div>
   <div class="new6">
-    <div class="nw"><div class="ill"><span class="fake" style="flex:1 1 90px">twice a year</span><span class="tag chg">Changed</span></div><b>An edit isn't a Yes</b><span>Changing an answer tags it Changed. BiT still says Yes or No.</span></div>
-    <div class="nw"><div class="ill"><span class="fake focus" style="flex:1 1 90px">Interview ▾</span></div><b>Search dropdowns</b><span>Type to filter the list; pick with the arrow keys and Enter.</span></div>
-    <div class="nw"><div class="ill"><span class="tipm">Yes: BiT confirms this is right as shown.</span></div><b>Help on every button</b><span>Hover, or tab to it, to see what it does.</span></div>
-    <div class="nw"><div class="ill"><span class="circ">⌄</span><span class="circ on">⌃</span><span class="mb more">Details ⌄</span></div><b>Clearer open buttons</b><span>Each section has a round button that fills in when it's open.</span></div>
-    <div class="nw"><div class="ill"><span class="phz"><i class="on">Intake</i><i>Participation</i></span></div><b>The bar stays put</b><span>On phones too. The switches move under the program name there.</span></div>
+    <div class="nw"><div class="ill" style="flex-direction:column;align-items:stretch;gap:4px"><span class="fake" style="font-size:12px"><b>Cole</b> · We only run it in spring now.</span><span class="fake" style="font-size:12px"><b>Gabe</b> · Spring and fall. I'll check.</span></div><b>Comments are threads</b><span>Every comment kept with who wrote it and when. Reply, then Resolve.</span></div>
+    <div class="nw"><div class="ill"><span class="tag ok">Reviewer</span><span class="tag guess">Commenter</span></div><b>Five roles</b><span>What you can change depends on your role. See <a href="#roles">Who can do what</a>.</span></div>
+    <div class="nw"><div class="ill"><span class="fake" style="flex:1 1 100%;font-size:12px">Gabe saved changes to W.E. Build. <b>Reload</b></span></div><b>Someone else saved</b><span>A bar at the bottom says who, and offers to reload.</span></div>
+    <div class="nw"><div class="ill"><span class="phz"><i class="on">Summary</i><i>What changed</i><i>Still open</i></span></div><b>A simpler report</b><span>Five tabs in a Google Sheet, every 15 minutes, or download it as Excel.</span></div>
+    <div class="nw"><div class="ill"><span class="fake" style="flex:1 1 90px">twice a year</span><span class="tag chg">Changed</span></div><b>An edit still isn't a Yes</b><span>Changing an answer tags it Changed. BiT still says Yes or No.</span></div>
     <div class="nw"><div class="ill"><span class="tag chg">Changed</span><span class="tag ok">Confirmed</span></div><b>The final Yes still fills gaps</b><span>Anything nobody answered becomes a Yes; Nos stay No.</span></div>
   </div>
   <div class="under">
-    <div class="note" style="flex:1 1 320px"><b>SAME AS SETUP</b><span>The check-in and program setup now say the same thing about every program. W.E. Build's reference and background checks are steps 5 and 6, with the handbook's names, one reviewer per stage (Nov 19) and C5's details.</span></div>
-    <div class="note" style="flex:1 1 320px"><b>QUESTIONS PER STEP</b><span>Screening, reference check and background check steps ask BiT the same questions as program setup: in the step's Details, and again under Open questions.</span></div>
-    <div class="note" style="flex:1 1 320px"><b>NEW DRAFTS</b><span>When a draft changes, saved work picks it up once: by itself if nothing was answered, otherwise from a <b>Load the new draft</b> banner. Answers and edits stay.</span></div>
+    <div class="note" style="flex:1 1 320px"><b>THE OLD PAGE</b><span>The Vercel page now points to the new address and doesn't save. Everything it held was brought over to the new site.</span></div>
+    <div class="note" style="flex:1 1 320px"><b>SAME AS SETUP</b><span>The check-in and program setup say the same thing about every program, including W.E. Build's reference and background checks as steps 5 and 6.</span></div>
+    <div class="note" style="flex:1 1 320px"><b>NEW DRAFTS</b><span>When an admin loads new drafts, saved work picks them up once: by itself if nothing was answered, otherwise from a <b>Load the new draft</b> banner. Answers and edits stay.</span></div>
   </div>
 </section>
 
@@ -471,12 +471,37 @@ code{font-family:var(--f-mono);font-size:.9em}
 
 <!-- PIECES -->
 <section class="sec" id="pieces">
-  <div class="sh"><span class="k">What's where</span><h2>Four pieces</h2><p>The Vercel page and the Claude version are the same page, but they save to different places and don't share answers. Richard runs sessions on the Vercel page.</p></div>
+  <div class="sh"><span class="k">What's where</span><h2>Four pieces</h2><p>The site and the Claude version are the same page, but they save to different places and don't share answers. Richard runs sessions on the site.</p></div>
   <div class="tiles">
-    <div class="tile main"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="6" width="26" height="18" rx="3"/><path d="M12 29h10M17 24v5"/><rect x="13" y="13" width="8" height="6" rx="1"/><path d="M15 13v-2a2 2 0 0 1 4 0v2"/></svg><span class="who">Richard + BiT</span><b>Vercel page</b><span>The real one. Passcode on the home page, then the check-in at <code>/checkin</code>. Saves to the Google Sheet.</span></div>
+    <div class="tile main"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="6" width="26" height="18" rx="3"/><path d="M12 29h10M17 24v5"/><rect x="13" y="13" width="8" height="6" rx="1"/><path d="M15 13v-2a2 2 0 0 1 4 0v2"/></svg><span class="who">Richard, BiT + the team</span><b>The site</b><span>At <code>is.tulsaforyou.com/bit-intake-form</code>. Sign in, then the check-in, program setup, What changed and Option lists. Saves as you type.</span></div>
+    <div class="tile"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="4" width="24" height="26" rx="3"/><path d="M5 12h24M5 20h24M14 4v26"/></svg><span class="who">Anyone with the link</span><b>The report</b><span>A Google Sheet with five tabs, rewritten every 15 minutes when something changed. Or <b>Download as Excel</b> on the home page.</span></div>
     <div class="tile"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17s5-9 14-9 14 9 14 9-5 9-14 9S3 17 3 17z"/><circle cx="17" cy="17" r="4"/></svg><span class="who">Chris, Gabe + anyone shared</span><b>Claude version</b><span>Saves to its own shared storage. Adds a box that drafts Intake &amp; Review changes from plain words.</span></div>
-    <div class="tile"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="4" width="24" height="26" rx="3"/><path d="M5 12h24M5 20h24M14 4v26"/></svg><span class="who">The team</span><b>Google Sheet</b><span>Working copy: one row per program and phase. Responses: one row per final Yes or No.</span></div>
-    <div class="tile"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 10l13-6 13 6v14l-13 6-13-6z"/><path d="M4 10l13 6 13-6M17 16v14"/></svg><span class="who">Whoever deploys</span><b>The repo</b><span>Code, drafts, sheet script, this guide, README. Push it and Vercel redeploys.</span></div>
+    <div class="tile"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 10l13-6 13 6v14l-13 6-13-6z"/><path d="M4 10l13 6 13-6M17 16v14"/></svg><span class="who">Whoever deploys</span><b>The repo</b><span>Code, drafts, this guide, the README. <code>firebase deploy</code> puts it live.</span></div>
+  </div>
+</section>
+
+<!-- ROLES -->
+<section class="sec" id="roles">
+  <div class="sh"><span class="k">Set on the Admin page</span><h2>Who can do what</h2><p>Everyone on the list has one of five roles. Fields you can't change look the same but don't take typing, and the add, remove and move buttons are hidden.</p></div>
+  <div class="panel">
+    <div class="tw">
+      <table class="sheet">
+        <caption>Roles, least to most</caption>
+        <thead><tr><th>Role</th><th>See everything</th><th>Comment</th><th>Yes, No and the final answer</th><th>Change values</th><th>People and settings</th></tr></thead>
+        <tbody>
+          <tr><td><b>View only</b></td><td class="c">✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td><b>Commenter</b></td><td class="c">✓</td><td class="c">✓</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td><b>Reviewer</b></td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td>—</td><td>—</td></tr>
+          <tr><td><b>Editor</b></td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td>—</td></tr>
+          <tr><td><b>Admin</b></td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="under">
+      <div class="note" style="flex:1 1 300px"><b>RICHARD</b><span>Editor: he runs sessions and fixes answers as BiT talks.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>BIT STAFF ON THEIR OWN</b><span>Commenter to leave notes for the next session, or Reviewer to say Yes or No and sign off.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>WHERE IT SHOWS</b><span>Your role is next to your name at the top of the home page, and the save label says “View only” or “Comments only” when that's you.</span></div>
+    </div>
   </div>
 </section>
 
@@ -510,11 +535,12 @@ code{font-family:var(--f-mono);font-size:.9em}
       <div class="yst"><span class="cap no">No</span>
         <div class="mrow no"><span class="clbl">How long does it run?</span><div class="ir"><span class="fake">about three months</span><span class="tag no">BiT said no</span><span class="ynm"><i class="y">Yes</i><i class="n on">✕ No</i><i class="c">Comment</i></span></div>
           <span class="clbl">What isn't right?</span><span class="fake area focus">It's 14 weeks: Sept 1 to Dec 5.</span></div>
-        <span>Turns red and opens a comment box with the cursor in it. A comment is asked for, not required.</span></div>
+        <span>Turns red and opens the comment thread, asking what isn't right. A comment is asked for, not required.</span></div>
     </div>
     <div class="under">
-      <div class="note" style="flex:1 1 300px"><b>COMMENT</b><span>Opens the same box without changing the answer. Good for "check with Richard" or "this changes next year".</span></div>
-      <div class="note" style="flex:1 1 300px"><b>CHANGE YOUR MIND</b><span>Press the same button again to clear it. Every No and comment is listed again at the end, before the final answer.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>COMMENT</b><span>Opens the item's thread without changing the answer. Every comment keeps who wrote it and when, so nobody's note replaces anybody else's. The button counts them: <b>Comment · 2</b>.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>REPLY, THEN RESOLVE</b><span>Anyone who can comment can reply. <b>Resolve</b> marks the thread dealt with; <b>Reopen</b> undoes it. You can edit or delete only your own comments. New ones show up on everyone's screen as they're posted.</span></div>
+      <div class="note" style="flex:1 1 300px"><b>CHANGE YOUR MIND</b><span>Press Yes or No again to clear it. Every No, and every thread, is listed again at the end, before the final answer.</span></div>
     </div>
   </div>
 </section>
@@ -529,7 +555,7 @@ code{font-family:var(--f-mono);font-size:.9em}
         <span class="it"><span class="nb">1</span><span class="phz"><i>Intake &amp; Review</i><i class="on">Participation</i><i>Post-participation</i><i>Tracking</i></span></span>
         <span class="it"><span class="nb">2</span><span class="pick"><span class="dt n"></span>W.E. Build ▾</span><span class="ib">‹</span><span class="ib">›</span></span>
         <span class="it"><span class="nb">3</span><span class="meter"><i></i></span><span class="sv">3 of 12 confirmed in Participation</span></span>
-        <span class="it"><span class="nb">4</span><span class="dt c"></span><span class="sv">Saved to team sheet · 9:41 AM</span></span>
+        <span class="it"><span class="nb">4</span><span class="dt c"></span><span class="sv">Saved · 9:41 AM</span></span>
         <span class="it"><span class="nb">5</span><i class="tg">Session notes</i><i class="tg">Team view</i><i class="tg gd">Guide ↗</i></span>
       </div>
       <div class="dd">
@@ -672,7 +698,7 @@ code{font-family:var(--f-mono);font-size:.9em}
       <ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--ink2);display:flex;flex-direction:column;gap:4px">
         <li>A name is required either way. Open items can stay open.</li>
         <li>The name and role carry over to the next phase.</li>
-        <li>Either answer adds a row to the sheet's <b>Responses</b> tab.</li>
+        <li>Either answer is kept for good, and shows in What changed and the report's Summary.</li>
         <li>Editing afterwards shows “Changed since confirmed” until someone answers again.</li>
       </ul>
     </div>
@@ -774,11 +800,11 @@ code{font-family:var(--f-mono);font-size:.9em}
   <div class="sh"><span class="k">For Richard</span><h2>Running a session</h2><p>Pick the phase that matches who's in the room. The phase stays put when you press ›, so one person can do Tracking for all 12 programs in one sitting.</p></div>
   <div class="panel">
     <div class="flow" role="img" aria-label="Before, during for each program, after">
-      <div class="fn"><b>Before</b><ul><li>Passcode in, Session notes on</li><li>Pick the phase, then the first program</li><li>Test edit: the bar says “Saved to team sheet”</li></ul></div>
+      <div class="fn"><b>Before</b><ul><li>Signed in, Session notes on</li><li>Pick the phase, then the first program</li><li>Test edit: the bar says “Saved”</li></ul></div>
       <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <div class="fn acc" style="flex-grow:1.5"><b>Each program · 10–15 min</b><ul><li>Read the sentence on the right out loud</li><li>Go down the sections: Yes or No on each item</li><li>Every No gets a short comment</li><li>Open the journey map together</li><li>Name, then <strong>Yes, confirm</strong> or <strong>No, not yet</strong></li></ul><span style="margin-top:4px;font-family:var(--f-mono);font-size:11px;color:var(--acc-ink)">› next arrow, repeat</span></div>
       <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <div class="fn"><b>After</b><ul><li>Other forms and programs (quick checks)</li><li>Look at the sheet's Responses tab</li><li>Follow up on anything red or amber</li></ul></div>
+      <div class="fn"><b>After</b><ul><li>Other forms and programs (quick checks)</li><li>Look at What changed, filtered to today</li><li>Follow up on anything red, amber or with an open thread</li></ul></div>
     </div>
     <div class="under">
       <div class="note" style="flex:1 1 320px"><b>OPEN WITH</b><span>“We already read what you shared. Tell us where we got it wrong.”</span></div>
@@ -789,57 +815,57 @@ code{font-family:var(--f-mono);font-size:.9em}
 
 <!-- SAVING -->
 <section class="sec" id="saving">
-  <div class="sh"><span class="k">Where work goes</span><h2>It saves as you type</h2><p>No save button. About a second after you stop typing, the change is in the sheet.</p></div>
+  <div class="sh"><span class="k">Where work goes</span><h2>It saves as you type</h2><p>No save button. About a second after you stop typing, the change is saved, and a few seconds later it's in What changed with your name on it.</p></div>
   <div class="panel">
-    <div class="flow" role="img" aria-label="You type, the Vercel page checks the passcode, the Working copy tab is updated, any other laptop opens with it">
+    <div class="flow" role="img" aria-label="You type, the site checks you're on the list and what your role allows, the change is saved and logged, everyone else's page notices">
       <div class="fn"><b>You type</b><span>Your browser keeps a copy too</span></div>
       <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <div class="fn"><b>Vercel page</b><span>Checks the passcode</span></div>
+      <div class="fn"><b>The site</b><span>Checks you're on the list, and that your role can make this change</span></div>
       <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <div class="fn acc"><b>Working copy tab</b><span>One row per program and phase, kept up to date</span></div>
+      <div class="fn acc"><b>Saved and logged</b><span>The new value, plus one line in What changed: who, when, what it was, what it is</span></div>
       <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <div class="fn"><b>Any other laptop</b><span>Opens with the latest</span></div>
+      <div class="fn"><b>Everyone else</b><span>A bar says you saved. Comments show up by themselves</span></div>
     </div>
-    <div class="fork" role="img" aria-label="The final yes or no also adds a row to the Responses tab">
+    <div class="fork" role="img" aria-label="The final yes or no is kept for good">
       <div class="fn"><b>Final Yes or No</b><span>Name required</span></div>
       <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <div class="fn ok"><b>Responses tab</b><span>One new row per answer, never overwritten: Confirmed or Not yet, the phase, who, their comment, what changed, what's open, every No and comment, the data dictionary JSON and the three diagrams</span></div>
+      <div class="fn ok"><b>Kept for good</b><span>Every final answer is stored and never overwritten: Confirmed or Not yet, the phase, who, their comment, what changed, what's open, every No and comment</span></div>
     </div>
     <div class="tw">
       <table class="sheet">
-        <caption>Working copy (first columns)</caption>
-        <thead><tr><th>Key</th><th>Program</th><th>Phase</th><th>Status</th><th>Answered by</th></tr></thead>
+        <caption>The report's What changed tab (first columns)</caption>
+        <thead><tr><th>When</th><th>Who</th><th>Program</th><th>What</th><th>Was</th><th>Now</th></tr></thead>
         <tbody>
-          <tr><td>we-build</td><td>W.E. Build</td><td>Intake &amp; Review</td><td class="c">Confirmed</td><td>Richard Mitchell</td></tr>
-          <tr><td>we-build:participation</td><td>W.E. Build</td><td>Program participation</td><td class="n">Not yet (BiT said no)</td><td>Richard Mitchell</td></tr>
-          <tr><td>we-build:post</td><td>W.E. Build</td><td>Post-participation</td><td class="p">In progress</td><td></td></tr>
+          <tr><td>Dec 10, 2:41 PM</td><td>Richard Mitchell</td><td>W.E. Build</td><td>How often does it run?</td><td>twice a year</td><td>every spring</td></tr>
+          <tr><td>Dec 10, 2:42 PM</td><td>Richard Mitchell</td><td>W.E. Build</td><td>How often does it run? · BiT said</td><td></td><td class="c">Yes</td></tr>
+          <tr><td>Dec 10, 3:05 PM</td><td>Gabe Smith</td><td>W.E. Build</td><td>Step: Interview</td><td></td><td class="p">Comment: Two reviewers, not one</td></tr>
         </tbody>
       </table>
     </div>
     <div class="states">
-      <div class="st"><span class="l"><i></i>Saved to team sheet · 9:41 AM</span><span>All good.</span></div>
+      <div class="st"><span class="l"><i></i>Saved · 9:41 AM</span><span>All good.</span></div>
       <div class="st"><span class="l b"><i></i>Saving…</span><span>Give it a second.</span></div>
       <div class="st"><span class="l e"><i></i>Not saved yet. Retrying…</span><span>Connection dropped. It keeps trying; nothing is lost.</span></div>
-      <div class="st"><span class="l g"><i></i>Saved on this device (sheet not connected)</span><span>The Vercel sheet settings are missing. The note at the top says which.</span></div>
+      <div class="st"><span class="l g"><i></i>View only · Comments only</span><span>Your role. You can look (and comment), not change values.</span></div>
     </div>
-    <div class="under"><span class="dash">Claude version: saves to its own shared storage, shows who saved last, and updates live when someone else edits. It never touches the sheet.</span></div>
+    <div class="under"><span class="dash">Claude version: saves to its own shared storage, shows who saved last, and updates live when someone else edits. It never touches the site.</span></div>
   </div>
 </section>
 
 <!-- SETUP -->
 <section class="sec" id="setup">
-  <div class="sh"><span class="k">Once, about 15 minutes</span><h2>Setup</h2><p>Full steps are in the README in the repo.</p></div>
+  <div class="sh"><span class="k">Once, about 30 minutes</span><h2>Setup</h2><p>Full steps are in <code>firebase/README.md</code> in the repo.</p></div>
   <div class="panel">
-    <div class="flow" role="img" aria-label="Three setup steps: Google Sheet, Vercel, test">
-      <div class="fn"><span class="n">1</span><b>Google Sheet</b><ul><li>Paste <code>Code.gs</code> in Apps Script</li><li>Set a long <code>SECRET</code></li><li>Deploy as web app, access: Anyone</li><li>Copy the <code>/exec</code> link</li></ul></div>
+    <div class="flow" role="img" aria-label="Three setup steps: Firebase project, deploy, first sign-in">
+      <div class="fn"><span class="n">1</span><b>Firebase project</b><ul><li>Blaze plan, with a budget alert</li><li>Email link sign-in on</li><li>Firestore database</li><li>Google Sheets API on</li></ul></div>
       <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <div class="fn"><span class="n">2</span><b>Vercel</b><ul><li>Push the repo (keep it private)</li><li>Add <code>ACCESS_CODE</code></li><li>Add <code>SHEET_WEBHOOK_URL</code></li><li>Add <code>SHEET_SECRET</code>, redeploy</li></ul></div>
+      <div class="fn"><span class="n">2</span><b>Deploy</b><ul><li>Keep the repo private</li><li><code>npm install</code> in <code>firebase/functions</code></li><li><code>firebase deploy</code></li></ul></div>
       <span class="ar" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18M13 1l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <div class="fn ok"><span class="n">3</span><b>Test</b><ul><li>Open the home page, enter the passcode</li><li>Pick the check-in form</li><li>Press No on any item</li><li>Bar says “Saved to team sheet”</li><li>The row shows up in Working copy</li></ul></div>
+      <div class="fn ok"><span class="n">3</span><b>First sign-in</b><ul><li>Sign in, <b>Make me the first admin</b></li><li>Admin: load the drafts</li><li>Add people, with their roles</li><li>Bring over the old site's data</li><li>Connect the report sheet</li></ul></div>
     </div>
     <div class="under">
-      <div class="note" style="flex:1 1 320px"><b>UPDATING</b><span>New <code>Code.gs</code>? Paste it, then Deploy → Manage deployments → Edit → New version. The link stays the same.</span></div>
-      <div class="note" style="flex:1 1 320px"><b>FROM BEFORE PHASES</b><span>The new script moves existing rows into the new columns on its first save, using each row's own JSON. Nothing to move by hand.</span></div>
+      <div class="note" style="flex:1 1 320px"><b>NEW DRAFTS</b><span>Deploy, then <b>Load this deploy's drafts</b> on the Admin page. The pages keep using the loaded ones until then.</span></div>
+      <div class="note" style="flex:1 1 320px"><b>BACKUPS</b><span>Turn on Firestore's daily backups once (one command, in the README). Firestore keeps none by default.</span></div>
       <div class="note" style="flex:1 1 320px"><b>CLAUDE VERSION</b><span>Share it with Contributor or Editor access so people can save. Share this guide with the same people so the Guide button opens for them.</span></div>
     </div>
   </div>
@@ -883,25 +909,25 @@ code{font-family:var(--f-mono);font-size:.9em}
 <section class="sec" id="fixes">
   <div class="sh"><span class="k">If something looks off</span><h2>Quick fixes</h2><p>The browser keeps a copy of every edit, so nothing is lost while you sort it out.</p></div>
   <div class="fixes">
-    <div class="fx"><span class="s">“That passcode did not work”</span><span class="f">Ask Chris or Gabe for the current one</span></div>
+    <div class="fx"><span class="s">“You're not on the list yet”</span><span class="f">Ask an admin to add your email on the Admin page, then reload</span></div>
+    <div class="fx"><span class="s">The sign-in email didn't come</span><span class="f">Check spam. Then <b>Send it again</b>. Open the link on the same device you asked from</span></div>
+    <div class="fx"><span class="s">“That sign-in link has expired or was already used”</span><span class="f">Each link works once. Send yourself a new one</span></div>
+    <div class="fx"><span class="s">I can't type in a field, and Yes and No are grey</span><span class="f">Your role is View only or Commenter. Ask an admin if you need more</span></div>
     <div class="fx"><span class="s">I changed an answer and it didn't turn green</span><span class="f">On purpose: an edit shows Changed. Press Yes once BiT agrees</span></div>
-    <div class="fx"><span class="s">An old link lands on the home page</span><span class="f">Links with a program (<code>/#we-build</code>) go straight to the check-in. A bare <code>/</code> is the home page now</span></div>
-    <div class="fx"><span class="s">Bar says “sheet not connected”</span><span class="f">Read the note under the bar: it names the missing setting. Add it in Vercel, redeploy</span></div>
+    <div class="fx"><span class="s">“This page couldn't open”: the drafts aren't loaded</span><span class="f">An admin presses <b>Load this deploy's drafts</b> on the Admin page</span></div>
+    <div class="fx"><span class="s">A bar says someone else saved</span><span class="f">Press <b>Reload</b> to see their changes before you carry on</span></div>
     <div class="fx"><span class="s">Bar says “Not saved yet. Retrying…”</span><span class="f">Check the connection. It sends the edits once it's back</span></div>
-    <div class="fx"><span class="s">No answers or other phases won't save, or Responses fills up as you type</span><span class="f">Old sheet script. Paste the new <code>Code.gs</code> and deploy a new version</span></div>
-    <div class="fx"><span class="s">The sheet has no Phase column</span><span class="f">Same fix. The new script adds it on the next save</span></div>
     <div class="fx"><span class="s">A phase says “Changed since confirmed”</span><span class="f">Someone edited after the final answer. Review it, then answer again</span></div>
-    <div class="fx"><span class="s">The program I need isn't in the list</span><span class="f"><b>+ New program</b> at the bottom of the program list. It starts blank</span></div>
+    <div class="fx"><span class="s">The program I need isn't in the list</span><span class="f"><b>+ New program</b> at the bottom of the program list (Editors). It starts blank</span></div>
     <div class="fx"><span class="s">The phase I need isn't showing</span><span class="f">Check the phase switch at the top. It remembers the last one you used</span></div>
-    <div class="fx"><span class="s">Claude version says “View only”</span><span class="f">Ask Chris for Contributor or Editor access</span></div>
-    <div class="fx"><span class="s">The Guide button won't open</span><span class="f">Ask Chris to share this guide with you too</span></div>
-    <div class="fx"><span class="s">Claude version and Vercel page show different answers</span><span class="f">Normal. They save separately. Use the Vercel page for sessions</span></div>
+    <div class="fx"><span class="s">The old Vercel page says “This site has moved”</span><span class="f">Use the new address. The old page doesn't save any more</span></div>
+    <div class="fx"><span class="s">Claude version and the site show different answers</span><span class="f">Normal. They save separately. Use the site for sessions</span></div>
   </div>
 </section>
 
-<p class="foot">Drafts as of Dec 2, 2026 · 12 programs × 4 phases to confirm · 16 quick-check items · Guide updated Dec 2, 2026</p>
+<p class="foot">Drafts as of Dec 2, 2026 · 12 programs × 4 phases to confirm · 16 quick-check items · Guide updated Dec 10, 2026</p>
 </main>
 <script>
-// Links to the other pages work on Vercel, where this guide sits at /checkin/guide.html; the Claude copy hides them.
+// Links to the other pages work on the site, where this guide sits at /checkin/guide.html; the Claude copy hides them.
 if (/\/checkin\/guide\.html$/.test(location.pathname)) document.querySelectorAll('[data-hosted]').forEach(a => { a.style.display = 'inline-flex'; });
 </script>

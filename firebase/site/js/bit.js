@@ -26,8 +26,17 @@
   const parse = s => { try { return typeof s === 'string' ? JSON.parse(s) : s; } catch (e) { return null; } };
   const arr = v => Array.isArray(v) ? v.map(x => String(x == null ? '' : x)) : [];
   const clean = o => JSON.parse(JSON.stringify(o));                       // Firestore refuses undefined
-  const PAGE = location.pathname.replace(/index\.html$/, '');
+  // Where the app lives on its domain, e.g. /bit-intake-form (tools/build-firebase.js sets it). PAGE is the path inside the
+  // app: "/" for home, "/checkin/" and so on, whatever the base.
+  const BASE = String(window.BIT_BASE || '').replace(/\/+$/, '');
+  const PATH = location.pathname.replace(/index\.html$/, '');
+  const PAGE = BASE && (PATH === BASE || PATH.indexOf(BASE + '/') === 0) ? PATH.slice(BASE.length) || '/' : PATH;
   const IS_HOME = PAGE === '/' || PAGE === '';
+  BIT.base = BASE;
+  BIT.url = p => BASE + p;                   // an app path ("/changes/") as a link on this domain
+  BIT.page = PAGE;
+  // Back to sign-in, keeping where the person was going
+  BIT.toSignIn = () => location.replace(BASE + '/?next=' + encodeURIComponent(PAGE + location.search + location.hash));
 
   // A stand-in for Firebase, for trying the site on this computer (firebase/test/server.js). Never on a real address.
   const FAKE = (() => {
@@ -71,14 +80,14 @@
       if (IS_HOME) await finishLinkIfAny();
       let first = true;
       F.onAuthStateChanged(auth, async user => {
-        if (!first) { if (!user && !IS_HOME) location.replace('/'); return; }
+        if (!first) { if (!user && !IS_HOME) location.replace(BASE + '/'); return; }
         first = false;
         if (!user) { fail('signin'); return; }
         const email = String(user.email || '').toLowerCase();
         let person = null;
         try { const d = await F.getDoc(F.doc(db, 'people', email)); person = d.exists() ? d.data() : null; } catch (e) { person = null; }
         if (!person || person.active === false) { BIT.me = {email, name: '', role: ''}; fail('not_listed'); return; }
-        BIT.me = {email, name: person.name || email.split('@')[0], role: person.role || 'editor', uid: user.uid};
+        BIT.me = {email, name: person.name || email.split('@')[0], role: LEVEL[person.role] ? person.role : 'viewer', uid: user.uid};
         BIT.state = 'ready';
         resolveReady(BIT.me);
         watchRemote();
@@ -93,14 +102,14 @@
     rejectReady(Object.assign(new Error(state), {code: state}));
     document.dispatchEvent(new CustomEvent('bit:state', {detail: state}));
     // The working pages need someone signed in: send them to the front door, which brings them back afterwards
-    if (!IS_HOME && (state === 'signin' || state === 'not_listed')) location.replace('/?next=' + encodeURIComponent(location.pathname + location.search + location.hash));
+    if (!IS_HOME && (state === 'signin' || state === 'not_listed')) BIT.toSignIn();
   }
 
   /* ============================================================ signing in with an email link */
   const MAIL_KEY = 'bit:signin-email';
   BIT.sendLink = async (email, next) => {
     email = String(email || '').trim().toLowerCase();
-    const url = location.origin + '/?finish=1' + (next ? '&next=' + encodeURIComponent(next) : '');
+    const url = location.origin + BASE + '/?finish=1' + (next ? '&next=' + encodeURIComponent(next) : '');
     await F.sendSignInLinkToEmail(auth, email, {url, handleCodeInApp: true});
     try { localStorage.setItem(MAIL_KEY, email); } catch (e) {}
   };
@@ -114,7 +123,7 @@
     catch (e) {                                                   // expired or already used: the home page says so
       BIT.linkError = e;
       const next = new URLSearchParams(location.search).get('next');
-      history.replaceState(null, '', '/' + (next ? '?next=' + encodeURIComponent(next) : ''));
+      history.replaceState(null, '', BASE + '/' + (next ? '?next=' + encodeURIComponent(next) : ''));
     }
   }
   BIT.finishLink = async email => {
@@ -122,9 +131,22 @@
     try { localStorage.removeItem(MAIL_KEY); } catch (e) {}
     BIT.needsEmailToFinish = false;
     const next = new URLSearchParams(location.search).get('next');
-    history.replaceState(null, '', '/' + (next ? '?next=' + encodeURIComponent(next) : ''));
+    history.replaceState(null, '', BASE + '/' + (next ? '?next=' + encodeURIComponent(next) : ''));
   };
-  BIT.signOut = async () => { await F.signOut(auth); location.replace('/'); };
+  /* ============================================================ roles */
+  // View only < Commenter < Reviewer < Editor < Admin. firestore.rules and the functions enforce the same ladder.
+  const LEVEL = {viewer: 1, commenter: 2, reviewer: 3, editor: 4, admin: 5};
+  BIT.ROLES = [['viewer', 'View only', 'Sees everything, changes nothing'], ['commenter', 'Commenter', 'Sees everything, adds comments'],
+    ['reviewer', 'Reviewer', 'Comments, presses Yes or No, and gives the final answer'], ['editor', 'Editor', 'Changes anything in both versions'],
+    ['admin', 'Admin', 'Everything, plus who can sign in and the settings']];
+  BIT.roleName = r => (BIT.ROLES.find(x => x[0] === r) || [r, r])[1];
+  BIT.can = what => {
+    const l = LEVEL[BIT.me && BIT.me.role] || 0;
+    return {read: l >= 1, comment: l >= 2, answer: l >= 3, edit: l >= 4, admin: l >= 5}[what] || false;
+  };
+  // What the save label says for people who can't change values
+  BIT.roleNote = () => !BIT.me || BIT.can('edit') ? '' : BIT.can('answer') ? '' : BIT.can('comment') ? 'Comments only: values are locked' : 'View only';
+  BIT.signOut = async () => { await F.signOut(auth); location.replace(BASE + '/'); };
   BIT.call = async (name, data) => (await F.httpsCallable(fns, name)(data || {})).data;
 
   /* ============================================================ small Firestore helpers */
@@ -168,7 +190,7 @@
   async function flushChanges() {
     clearTimeout(holdTimer);
     if (!pending.size || !BIT.me) return;
-    const items = [...pending.values()].filter(c => c.kind === 'add' || c.kind === 'remove' || c.kind === 'final' || c.kind === 'draft' || c.kind === 'import' || String(c.from) !== String(c.to));
+    const items = [...pending.values()].filter(c => ['add', 'remove', 'final', 'draft', 'import', 'comment'].includes(c.kind) || String(c.from) !== String(c.to));
     pending.clear();
     const ops = items.map(c => ({set: [F.doc(col('changes')), stamp({at: c.at, app: c.app, programId: c.programId || '', programName: c.programName || '', where: c.where || '',
       key: c.key || '', phase: c.phase || '', what: c.what || '', from: String(c.from == null ? '' : c.from).slice(0, 4000), to: String(c.to == null ? '' : c.to).slice(0, 4000),
@@ -187,6 +209,7 @@
     return api(u, init || {});
   };
   async function api(u, init) {
+    if (u.pathname === '/api/moved') return reply(200, {movedTo: ''});           // this is the new site
     try { await BIT.ready; } catch (e) { return reply(401, {error: 'signin'}); }
     const method = String(init.method || 'GET').toUpperCase();
     let body = null;
@@ -225,8 +248,10 @@
   }
   async function submit(p) {
     if (!p || !p.kind) return [400, {error: 'bad_kind'}];
+    if (!BIT.can('edit') && (p.kind === 'triage' || !BIT.can('answer'))) return [200, {ok: true, skipped: true}];      // nothing of theirs to save
     if (p.kind === 'triage') return triage(p);
     if (!p.programId) return [400, {error: 'bad_program'}];
+    if (!BIT.can('edit')) return reviewerSubmit(p);
     const key = keyOf(p), prev = CI[key] || null, phase = p.phase || 'intake';
     const ctx = {app: 'checkin', programId: p.programId, programName: p.programName || '', where: p.phaseName || PHASE_NAMES[phase] || phase, phase};
     const final = p.kind === 'confirmed' || p.kind === 'declined';
@@ -246,10 +271,30 @@
     CI[key] = doc;
     return [200, {ok: true}];
   }
+  // A reviewer's save: only BiT's Yes and No and the final answer count. The reviewSave function applies those to the saved
+  // version (or the draft) and ignores anything else in the page's copy, so values can't change this way.
+  async function reviewerSubmit(p) {
+    const key = keyOf(p), prev = CI[key] || null, phase = p.phase || 'intake', final = p.kind === 'confirmed' || p.kind === 'declined';
+    const ctx = {app: 'checkin', programId: p.programId, programName: p.programName || '', where: p.phaseName || PHASE_NAMES[phase] || phase, phase};
+    let r;
+    try {
+      r = await BIT.call('reviewSave', {key, kind: final ? p.kind : 'autosave', programId: p.programId, programName: p.programName || '', phase, phaseName: ctx.where, at: p.at || now(),
+        profile: p.profile || null, meta: p.meta || null, summary: String(p.summary || ''), changes: arr(p.changes), open: arr(p.open), comments: arr(p.comments),
+        confirmedBy: p.confirmedBy || '', role: p.role || '', note: p.note || ''});
+    } catch (e) { console.error(e); return [/permission/.test(e.code || '') ? 403 : 503, {error: /permission/.test(e.code || '') ? 'forbidden' : 'unreachable'}]; }
+    if (final) await commit([{set: [F.doc(col('finals')), stamp({app: 'checkin', programId: p.programId, programName: p.programName || '', phase, where: ctx.where, at: p.at || now(),
+      answer: p.kind === 'confirmed' ? 'yes' : 'no', confirmedBy: p.confirmedBy || '', role: p.role || '', note: p.note || '', summary: String(p.summary || ''),
+      changes: arr(p.changes), open: arr(p.open), comments: arr(p.comments), payload: JSON.stringify(p).slice(0, 600000)})]}]);
+    const before = (prev && parse(prev.flat)) || p.flatPrev || p.flatBase || null;
+    if (p.flat && before) logFlat(before, p.flat, ctx, true);
+    if (final) { note(Object.assign({}, ctx, {key: 'final:' + phase + ':' + now(), kind: 'final', what: `Final answer for ${ctx.where}`, from: '', to: (p.kind === 'confirmed' ? 'Yes, confirmed' : 'Not yet') + (p.confirmedBy ? ` (${p.confirmedBy})` : '')})); await flushChanges(); }
+    CI[key] = Object.assign({}, prev || {}, r && r.doc ? r.doc : {}, {flat: 'null'});
+    return [200, {ok: true}];
+  }
   // The page sends its form flattened: {path: {l: label, v: value, t: kind}}. Items (a step, a rule) also have an entry
   // of their own (t: 'item'), so adding or removing one is one change rather than one per field.
-  function logFlat(a, b, ctx) {
-    const keys = new Set(Object.keys(a).concat(Object.keys(b)));
+  function logFlat(a, b, ctx, answersOnly) {
+    const keys = new Set(Object.keys(a).concat(Object.keys(b)).filter(k => !answersOnly || (a[k] || b[k]).t === 'answer'));
     const items = new Set([...keys].filter(k => (a[k] || b[k]).t === 'item' && (!a[k] || !b[k])));
     const inItem = k => [...items].some(i => k !== i && k.indexOf(i + '.') === 0);
     keys.forEach(k => {
@@ -316,6 +361,11 @@
   }
   async function setupPost(p) {
     if (!p || !p.kind) return [400, {error: 'bad_kind'}];
+    if (!BIT.can('edit')) {
+      // Reviewers save BiT's answers, the final answer and the status; nobody below that saves anything
+      if (!BIT.can('answer') || p.kind === 'setup-seed') return [200, {ok: true, skipped: true}];
+      p = Object.assign({}, p, {tabs: (p.tabs || []).filter(t => t && t.name === 'BiT Answers')});
+    }
     const ops = [];
     if (p.kind === 'setup-status') {
       Object.entries(p.statuses || {}).forEach(([pid, st]) => statusOp(ops, pid, st));
@@ -412,7 +462,7 @@
     const seen = new Set();
     F.onSnapshot(F.query(col('changes'), F.orderBy('at', 'desc'), F.limit(25)), snap => {
       const mine = [];
-      snap.forEach(d => { const c = d.data(); if (seen.has(d.id)) return; seen.add(d.id); if (c.app === app_ && c.byEmail !== BIT.me.email && String(c.savedAt || c.at) > loadedAt) mine.push(c); });
+      snap.forEach(d => { const c = d.data(); if (seen.has(d.id)) return; seen.add(d.id); if (c.app === app_ && c.kind !== 'comment' && c.byEmail !== BIT.me.email && String(c.savedAt || c.at) > loadedAt) mine.push(c); });
       if (mine.length) showNotice(mine);
     }, () => {});
   }
@@ -434,15 +484,16 @@
 
   /* ============================================================ the report */
   async function reportData() {
-    const [checkin, triage, setupRows, statuses, finals, people] = await Promise.all([all('checkin'), one('checkin_triage', 'latest'), all('setup'), all('setup_status'), all('finals'), all('people').catch(() => [])]);
+    const [checkin, triage, setupRows, statuses, finals, people, comments] = await Promise.all([all('checkin'), one('checkin_triage', 'latest'), all('setup'), all('setup_status'), all('finals'), all('people').catch(() => []), all('comments').catch(() => [])]);
     const cs = await F.getDocs(F.query(col('changes'), F.orderBy('at', 'desc'), F.limit(5000)));
     const changes = []; cs.forEach(d => changes.push(d.data()));
     SROWS.clear(); setupRows.forEach(r => SROWS.set(r._id, r));
     const ci = await draft('checkin'), su = await draft('setup');
-    return {checkin, triage, setupTabs: tabsFromRows(), setupStatus: statuses.map(s => Object.assign({programId: s.programId}, parse(s.json) || {})), finals, changes, people,
+    return {checkin, triage, setupTabs: tabsFromRows(), setupStatus: statuses.map(s => Object.assign({programId: s.programId}, parse(s.json) || {})), finals, changes, people, comments,
       programs: ((ci && ci.programs) || []).map(p => ({id: p.id, name: p.name})), setupSchema: su ? su.schema : null};
   }
   BIT.reportData = reportData;
+  BIT.setupRowId = rowId;                    // the option lists page writes setup rows directly
   BIT.downloadReport = async () => {
     const d = await reportData();
     const tabs = window.BITReport.build(d, {download: true});
@@ -454,6 +505,280 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     return tabs;
   };
+
+  /* ============================================================ locking the pages by role */
+  // The pages were written for people who can change everything. For View only, Commenter and Reviewer, this stops the
+  // actions they can't take before the page sees them, makes the fields read-only, and hides the add, remove and move
+  // buttons. Each page says which of its actions are only looking around (nav) and which are answers (answer).
+  const LOCK = {cfg: null, raf: 0};
+  BIT.lock = {
+    install(cfg) {
+      LOCK.cfg = Object.assign({nav: [], answer: [], answerBinds: [], combos: '[data-cb],[data-combo]'}, cfg);
+      BIT.ready.then(() => {
+        if (BIT.can('edit')) return;
+        document.documentElement.classList.add('bit-ro');
+        const css = document.createElement('style');
+        css.textContent = '.bit-ro-hide{display:none!important}.bit-ro .bit-ro-field{cursor:default}.bit-ro .bit-ro-field:focus{outline:none}' +
+          '.bit-ro [data-act][disabled]{opacity:.55;cursor:not-allowed}';
+        document.head.appendChild(css);
+        const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+        addEventListener('click', e => {
+          const t = e.target.closest && e.target.closest('[data-act]');
+          if (t && !actOk(t.dataset.act)) return stop(e);
+          if (!t && e.target.closest && e.target.closest(LOCK.cfg.combos)) return stop(e);
+        }, true);
+        ['input', 'change', 'beforeinput', 'paste', 'drop'].forEach(ev => addEventListener(ev, e => {
+          const b = e.target.closest && e.target.closest('[data-bind]');
+          if ((b && !bindOk(b.dataset.bind)) || (e.target.closest && e.target.closest(LOCK.cfg.combos))) stop(e);
+        }, true));
+        addEventListener('focusin', e => { if (e.target.closest && e.target.closest(LOCK.cfg.combos)) e.stopImmediatePropagation(); }, true);
+        addEventListener('dragstart', stop, true);
+        new MutationObserver(() => { if (!LOCK.raf) LOCK.raf = requestAnimationFrame(lockPass); }).observe(document.body, {childList: true, subtree: true});
+        lockPass();
+      }, () => {});
+    }
+  };
+  function actOk(act) {
+    const c = LOCK.cfg;
+    if (!c || BIT.can('edit') || c.nav.includes(act)) return true;
+    return c.answer.includes(act) && BIT.can('answer');
+  }
+  const bindOk = b => BIT.can('edit') || (BIT.can('answer') && LOCK.cfg.answerBinds.some(x => String(b).indexOf(x) === 0));
+  function lockPass() {
+    LOCK.raf = 0;
+    document.querySelectorAll('[data-bind]').forEach(el => {
+      if (bindOk(el.dataset.bind)) return;
+      if (el.matches('select,input[type=checkbox],input[type=radio],input[type=range]')) el.disabled = true; else el.readOnly = true;
+      el.classList.add('bit-ro-field');
+    });
+    document.querySelectorAll(LOCK.cfg.combos).forEach(el => { el.readOnly = true; el.classList.add('bit-ro-field'); });
+    document.querySelectorAll('[data-act]').forEach(el => {
+      const a = el.dataset.act;
+      if (actOk(a)) return;
+      if (LOCK.cfg.answer.includes(a)) el.disabled = true;         // Yes / No stay in view, so everyone sees BiT's answers
+      else el.classList.add('bit-ro-hide');
+    });
+    document.querySelectorAll('[draggable="true"]').forEach(el => el.setAttribute('draggable', 'false'));
+  }
+
+  /* ============================================================ comment threads */
+  // One thread per item: every comment kept with who wrote it and when, plus "resolved" and "reopened" markers. A thread
+  // on a program setup record is shared by every program that uses the record. Comments are their own documents, so
+  // nobody overwrites anybody, and the rules let Commenters add them without being able to change anything else.
+  const TH = {all: new Map(), byThread: new Map(), ctx: new Map(), drafts: new Map(), loaded: false, waiters: [], unsub: null, seq: 0, editing: '', armed: ''};
+  const LIVE = c => c.kind === 'comment' && !c.deleted;
+  function threadOf(id) { return (TH.byThread.get(id) || []).slice().sort((a, b) => String(a.at).localeCompare(String(b.at))); }
+  function resolvedOf(id) { const ev = threadOf(id).filter(c => c.kind === 'resolved' || c.kind === 'reopened').pop(); return !!ev && ev.kind === 'resolved'; }
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const TZ = {timeZone: 'America/Chicago'};
+  function whenTxt(iso) {
+    const d = new Date(iso); if (!iso || isNaN(d)) return '';
+    const day = x => new Intl.DateTimeFormat('en-CA', TZ).format(x), t = new Intl.DateTimeFormat('en-US', Object.assign({hour: 'numeric', minute: '2-digit'}, TZ)).format(d).toLowerCase();
+    if (day(d) === day(new Date())) return 'today at ' + t;
+    if (day(d) === day(new Date(Date.now() - 864e5))) return 'yesterday at ' + t;
+    return new Intl.DateTimeFormat('en-US', Object.assign({month: 'short', day: 'numeric'}, TZ)).format(d) + ' at ' + t;
+  }
+  function watchComments() {
+    if (TH.unsub) return;
+    TH.unsub = F.onSnapshot(col('comments'), snap => {
+      TH.all.clear(); TH.byThread.clear();
+      snap.forEach(d => { const c = Object.assign({_id: d.id}, d.data()); TH.all.set(d.id, c); if (!TH.byThread.has(c.thread)) TH.byThread.set(c.thread, []); TH.byThread.get(c.thread).push(c); });
+      const first = !TH.loaded; TH.loaded = true;
+      if (first) TH.waiters.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } });
+      refreshThreads();
+    }, e => console.warn('comments not loaded', e));
+  }
+  function thrCSS() {
+    if (document.getElementById('bit-thr-css')) return;
+    const st = document.createElement('style'); st.id = 'bit-thr-css';
+    st.textContent = `
+.bit-thr{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin:6px 0 2px;border-radius:10px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule);font-size:13.5px;line-height:1.45;color:var(--sh-ink)}
+.bit-thr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--sh-ink-3)}
+.bit-thr-state{font-size:11px;letter-spacing:.02em;text-transform:none;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--sh-ok-soft);color:var(--sh-ok)}
+.bit-thr-state.open{background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
+.bit-thr-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.bit-thr-c{display:flex;flex-direction:column;gap:2px;padding-left:10px;border-left:2px solid var(--sh-rule-2)}
+.bit-thr-h{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:12.5px;color:var(--sh-ink-3)}
+.bit-thr-h b{color:var(--sh-ink);font-weight:650}
+.bit-thr-c p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bit-thr-ev{font-size:12.5px;color:var(--sh-ink-3);font-style:italic;padding-left:12px}
+.bit-thr-legacy{padding-left:10px;border-left:2px dashed var(--sh-rule-2)}
+.bit-thr-k{font-size:12px;font-weight:650;color:var(--sh-ink-2)}
+.bit-thr textarea{width:100%;min-height:58px;padding:8px 10px;border-radius:8px;border:1px solid var(--sh-rule-2);background:var(--sh-sheet);font:inherit;color:inherit;resize:vertical}
+.bit-thr textarea:focus{outline:2px solid var(--sh-accent);outline-offset:0;border-color:transparent}
+.bit-thr-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.bit-thr-btn{border:1px solid var(--sh-rule-2);background:var(--sh-sheet);color:var(--sh-ink);border-radius:8px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;min-height:32px}
+.bit-thr-btn.pri{background:var(--sh-accent);border-color:var(--sh-accent);color:var(--sh-sheet)}
+.bit-thr-btn:disabled{opacity:.55;cursor:default}
+.bit-thr-link{border:0;background:none;padding:0;font:inherit;font-size:12px;color:var(--sh-ink-3);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.bit-thr-link.danger{color:var(--sh-ns)}
+.bit-thr-msg{font-size:12px;color:var(--sh-ink-3)}
+.bit-thr-msg.err{color:var(--sh-ns)}
+.bit-thr-sum{display:flex;flex-direction:column;gap:6px}
+.bit-thr-sum li{font-size:13.5px}`;
+    document.head.appendChild(st);
+  }
+  function listHTML(id) {
+    const me = BIT.me && BIT.me.email;
+    return threadOf(id).filter(c => !c.deleted).map(c => {
+      if (c.kind === 'resolved' || c.kind === 'reopened') return `<li class="bit-thr-ev">${esc(c.by || c.byEmail)} ${c.kind === 'resolved' ? 'marked this resolved' : 'reopened this'}, ${esc(whenTxt(c.at))}</li>`;
+      const mine = c.byEmail === me && BIT.can('comment');
+      const editing = TH.editing === c._id;
+      return `<li class="bit-thr-c" data-cid="${esc(c._id)}"><div class="bit-thr-h"><b>${esc(c.by || c.byEmail)}</b><span>${esc(whenTxt(c.at))}${c.editedAt ? ' · edited' : ''}</span>
+        ${mine && !editing ? `<button type="button" class="bit-thr-link" data-thr-edit="${esc(c._id)}">Edit</button><button type="button" class="bit-thr-link danger" data-thr-del="${esc(c._id)}">${TH.armed === c._id ? 'Press again to delete' : 'Delete'}</button>` : ''}</div>
+        ${editing ? `<textarea data-thr-edit-input="${esc(c._id)}" aria-label="Edit your comment">${esc(c.text)}</textarea><div class="bit-thr-acts"><button type="button" class="bit-thr-btn pri" data-thr-save="${esc(c._id)}">Save</button><button type="button" class="bit-thr-btn" data-thr-cancel>Cancel</button></div>` : `<p>${esc(c.text)}</p>`}</li>`;
+    }).join('');
+  }
+  function topHTML(id) {
+    const n = threadOf(id).filter(LIVE).length;
+    if (!n) return '';
+    const res = resolvedOf(id);
+    return `<span>${n} comment${n === 1 ? '' : 's'}</span><span class="bit-thr-state ${res ? '' : 'open'}">${res ? 'Resolved' : 'Open'}</span>`;
+  }
+  BIT.thread = {
+    id: (app, programId, phase, key) => app === 'setup' ? 'setup|' + key : ['checkin', programId, phase || 'intake', key].join('|'),
+    count: id => threadOf(id).filter(LIVE).length,
+    isOpen: id => threadOf(id).some(LIVE) && !resolvedOf(id),
+    loaded: () => TH.loaded,
+    whenLoaded(fn) { if (TH.loaded) fn(); else TH.waiters.push(fn); },
+    // ctx: {id, app, programId, programName, phase, where, key, what, legacy, prompt, placeholder}
+    html(ctx) {
+      thrCSS();
+      TH.ctx.set(ctx.id, ctx);
+      const fid = 'thr-' + (++TH.seq), can = BIT.can('comment'), n = threadOf(ctx.id).filter(LIVE).length, res = resolvedOf(ctx.id);
+      const legacy = String(ctx.legacy || '').trim();
+      return `<div class="bit-thr" data-thr="${esc(ctx.id)}">
+        <div class="bit-thr-top" data-thr-top>${topHTML(ctx.id)}</div>
+        ${legacy ? `<div class="bit-thr-legacy"><div class="bit-thr-h"><b>Saved with the answer</b><span>from before comment threads</span></div><p style="margin:0;white-space:pre-wrap">${esc(legacy)}</p></div>` : ''}
+        <ol class="bit-thr-list" data-thr-list>${listHTML(ctx.id)}</ol>
+        ${can ? `<div style="display:flex;flex-direction:column;gap:5px"><label class="bit-thr-k" for="${fid}" data-thr-label="${esc(ctx.prompt || 'Comment')}">${esc(n ? 'Reply' : ctx.prompt || 'Comment')}</label>
+          <textarea id="${fid}" data-thr-input placeholder="${esc(ctx.placeholder || 'Anything to note')}">${esc(TH.drafts.get(ctx.id) || '')}</textarea>
+          <div class="bit-thr-acts"><button type="button" class="bit-thr-btn pri" data-thr-post>Post</button>
+            <button type="button" class="bit-thr-btn" data-thr-resolve ${n ? '' : 'hidden'}>${res ? 'Reopen' : 'Resolve'}</button>
+            <span class="bit-thr-msg" role="status" data-thr-msg></span></div></div>`
+          : (n || legacy ? '' : '<p class="bit-thr-msg" style="margin:0">No comments yet.</p>')}
+      </div>`;
+    },
+    // Open threads for one program (and phase), for the Confirm step
+    summaryHTML(app, programId, phase) {
+      thrCSS();
+      const ids = [...TH.byThread.keys()].filter(id => {
+        const l = threadOf(id), c = l.find(LIVE); if (!c) return false;
+        return c.app === app && (app === 'setup' ? l.some(x => x.programId === programId) : c.programId === programId && (c.phase || 'intake') === (phase || 'intake'));
+      });
+      if (!ids.length) return '';
+      const open = ids.filter(id => !resolvedOf(id));
+      return `<div class="box"><b>Comment threads · ${ids.length}${open.length ? `, ${open.length} open` : ''}</b><ul class="bit-thr-sum">${ids.slice(0, 8).map(id => {
+        const l = threadOf(id).filter(LIVE), last = l[l.length - 1];
+        return `<li><b style="font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--sh-ink-2)">${resolvedOf(id) ? 'Resolved' : 'Open'}</b> ${esc(last.what || '')}: ${esc(last.text.length > 140 ? last.text.slice(0, 137) + '…' : last.text)} <span style="color:var(--sh-ink-3)">(${esc(last.by)}${l.length > 1 ? `, ${l.length} comments` : ''})</span></li>`;
+      }).join('')}${ids.length > 8 ? `<li>and ${ids.length - 8} more</li>` : ''}</ul></div>`;
+    },
+    // The Comment button's label, with the count
+    label: id => { const n = threadOf(id).filter(LIVE).length; return n ? `Comment · ${n}` : 'Comment'; }
+  };
+  function refreshThreads() {
+    document.querySelectorAll('[data-thr]').forEach(el => {
+      const id = el.dataset.thr;
+      const list = el.querySelector('[data-thr-list]'); if (list && !el.querySelector('[data-thr-edit-input]:focus')) list.innerHTML = listHTML(id);
+      const top = el.querySelector('[data-thr-top]'); if (top) top.innerHTML = topHTML(id);
+      const rb = el.querySelector('[data-thr-resolve]'); if (rb) { rb.hidden = !threadOf(id).some(LIVE); rb.textContent = resolvedOf(id) ? 'Reopen' : 'Resolve'; }
+      const lb = el.querySelector('[data-thr-label]'); if (lb) lb.textContent = threadOf(id).some(LIVE) ? 'Reply' : lb.dataset.thrLabel;
+    });
+    document.querySelectorAll('[data-thr-count]').forEach(b => {
+      const id = b.dataset.thrCount, n = threadOf(id).filter(LIVE).length;
+      b.textContent = n ? `Comment · ${n}` : 'Comment';
+      b.classList.toggle('bit-thr-has', n > 0);
+    });
+  }
+  async function writeComment(id, kind, text) {
+    const c = TH.ctx.get(id); if (!c) throw new Error('no thread');
+    const at = now();
+    const doc = stamp({thread: id, app: c.app, programId: c.programId || '', programName: c.programName || '', phase: c.phase || '', where: c.where || '',
+      itemKey: c.key || '', what: String(c.what || '').slice(0, 300), kind, text: String(text || '').slice(0, 5000), at});
+    const log = stamp({at, app: c.app, programId: c.programId || '', programName: c.programName || '', where: c.where || '', key: 'comment:' + id + ':' + at, phase: c.phase || '',
+      what: String(c.what || '').slice(0, 300), from: '', to: kind === 'comment' ? doc.text : kind === 'resolved' ? 'Marked the comments resolved' : 'Reopened the comments', kind: 'comment', affects: []});
+    await commit([{set: [F.doc(col('comments')), doc]}, {set: [F.doc(col('changes')), log]}]);
+  }
+  async function changeComment(cid, patch, what) {
+    const c = TH.all.get(cid); if (!c) return;
+    const next = Object.assign({}, c, patch, {savedAt: now()}); delete next._id;
+    const at = now();
+    const log = stamp({at, app: c.app, programId: c.programId || '', programName: c.programName || '', where: c.where || '', key: 'comment:' + c.thread + ':' + at, phase: c.phase || '',
+      what: c.what || '', from: c.text || '', to: patch.deleted ? '(deleted)' : patch.text, kind: 'comment', affects: []});
+    await commit([{set: [ref('comments', cid), next]}, {set: [F.doc(col('changes')), log]}]);
+  }
+  const box = el => el.closest('[data-thr]');
+  const msg = (el, t, err) => { const m = box(el) && box(el).querySelector('[data-thr-msg]'); if (m) { m.textContent = t || ''; m.className = 'bit-thr-msg' + (err ? ' err' : ''); } };
+  document.addEventListener('input', e => { const t = e.target.closest && e.target.closest('[data-thr-input]'); if (t) TH.drafts.set(box(t).dataset.thr, t.value); });
+  document.addEventListener('keydown', e => {
+    const t = e.target.closest && e.target.closest('[data-thr-input]');
+    if (t && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); const b = box(t).querySelector('[data-thr-post]'); if (b) b.click(); }
+  });
+  document.addEventListener('click', async e => {
+    const t = e.target.closest && e.target.closest('[data-thr-post],[data-thr-resolve],[data-thr-edit],[data-thr-save],[data-thr-cancel],[data-thr-del]');
+    if (!t) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const el = box(t), id = el && el.dataset.thr;
+    if (!BIT.can('comment')) return;
+    try {
+      if (t.hasAttribute('data-thr-post')) {
+        const ta = el.querySelector('[data-thr-input]'), text = ta.value.trim();
+        if (!text) { ta.focus(); return; }
+        t.disabled = true; msg(t, 'Posting…');
+        await writeComment(id, 'comment', text);
+        TH.drafts.delete(id); ta.value = ''; msg(t, ''); t.disabled = false;
+      } else if (t.hasAttribute('data-thr-resolve')) {
+        t.disabled = true; await writeComment(id, resolvedOf(id) ? 'reopened' : 'resolved', ''); t.disabled = false;
+      } else if (t.hasAttribute('data-thr-edit')) { TH.editing = t.dataset.thrEdit; TH.armed = ''; refreshThreads(); const ta = el.querySelector('[data-thr-edit-input]'); if (ta) ta.focus(); }
+      else if (t.hasAttribute('data-thr-cancel')) { TH.editing = ''; refreshThreads(); }
+      else if (t.hasAttribute('data-thr-save')) {
+        const cid = t.dataset.thrSave, ta = el.querySelector(`[data-thr-edit-input="${CSS.escape(cid)}"]`), text = ta ? ta.value.trim() : '';
+        if (!text) return;
+        await changeComment(cid, {text, editedAt: now()}); TH.editing = ''; refreshThreads();
+      } else if (t.hasAttribute('data-thr-del')) {
+        const cid = t.dataset.thrDel;
+        if (TH.armed !== cid) { TH.armed = cid; refreshThreads(); return; }
+        TH.armed = ''; await changeComment(cid, {deleted: true, text: ''});
+      }
+    } catch (err) {
+      console.error(err); t.disabled = false;
+      msg(t, /permission/.test(err.code || '') ? 'Your role can’t do that.' : 'Not saved. Check your connection and try again.', true);
+    }
+  });
+  BIT.ready.then(() => { if (/^\/(checkin|setup)\//.test(PAGE)) watchComments(); }, () => {});
+
+  /* ============================================================ the site's links, above the two forms */
+  // The check-in and program setup have their own top bar (phase, program, save status). This thin strip above it has
+  // the same links as the other pages, so Home, What changed and the rest are one click away. It scrolls away; the
+  // form's own bar stays put as before.
+  function mainNav() {
+    if (!/^\/(checkin|setup)\//.test(PAGE) || document.getElementById('bit-nav')) return;
+    const here = PAGE.indexOf('/checkin/') === 0 ? '/checkin/' : '/setup/';
+    const links = [['/', 'Home'], ['/checkin/', 'Check-in'], ['/setup/', 'Program setup'], ['/changes/', 'What changed'], ['/lists/', 'Option lists']];
+    if (BIT.can('admin')) links.push(['/admin/', 'Admin']);
+    const st = document.createElement('style');
+    st.textContent = `
+#bit-nav{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;min-height:40px;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));background:var(--sh-sheet);border-bottom:1px solid var(--sh-rule);font:13px/1.3 var(--sh-f-body,system-ui,sans-serif)}
+#bit-nav .l{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+#bit-nav .l::-webkit-scrollbar{display:none}
+#bit-nav a{color:var(--sh-ink-2);text-decoration:none;font-weight:600;padding:6px 9px;border-radius:7px;white-space:nowrap}
+#bit-nav a:hover{background:var(--sh-sheet-3);color:var(--sh-ink)}
+#bit-nav a[aria-current=page]{color:var(--sh-ink);box-shadow:inset 0 0 0 1px var(--sh-rule-2)}
+#bit-nav a.home{color:var(--sh-accent-ink)}
+#bit-nav .r{display:flex;align-items:center;gap:8px;color:var(--sh-ink-3);white-space:nowrap}
+#bit-nav .r b{color:var(--sh-ink-2);font-weight:650}
+#bit-nav .role{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
+#bit-nav button{border:0;background:none;padding:6px 2px;font:inherit;color:var(--sh-ink-3);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (max-width:640px){#bit-nav .r b{display:none}#bit-nav{flex-wrap:nowrap}}`;
+    document.head.appendChild(st);
+    const nav = document.createElement('nav');
+    nav.id = 'bit-nav'; nav.setAttribute('aria-label', 'Site');
+    nav.innerHTML = `<div class="l">${links.map(([h, t]) => `<a href="${BASE + h}"${h === '/' ? ' class="home"' : ''}${h === here ? ' aria-current="page"' : ''}>${h === '/' ? '← ' : ''}${t}</a>`).join('')}</div>
+      <div class="r"><b>${esc(BIT.me.name)}</b>${BIT.me.role !== 'editor' ? `<span class="role">${esc(BIT.roleName(BIT.me.role))}</span>` : ''}<button type="button" data-bit-signout>Sign out</button></div>`;
+    nav.querySelector('[data-bit-signout]').addEventListener('click', async () => { await flushChanges(); BIT.signOut(); });
+    document.body.insertBefore(nav, document.body.firstChild);
+  }
+  BIT.ready.then(() => { if (document.body) mainNav(); else document.addEventListener('DOMContentLoaded', mainNav); }, () => {});
 
   BIT.note = note;
   start();

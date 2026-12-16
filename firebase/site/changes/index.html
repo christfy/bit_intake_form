@@ -43,7 +43,7 @@
         <label class="f"><span>Program</span><select id="fProg"><option value="">All programs</option></select></label>
         <label class="f"><span>Version</span><select id="fApp"><option value="">Both</option><option value="checkin">Check-in form</option><option value="setup">Program setup</option><option value="site">Site (drafts, import)</option></select></label>
         <label class="f"><span>Who</span><select id="fWho"><option value="">Everyone</option></select></label>
-        <label class="f"><span>Kind</span><select id="fKind"><option value="">Every kind</option><option value="edit">Edits</option><option value="answer">BiT’s answers and comments</option><option value="addremove">Added or removed</option><option value="final">Final answers</option><option value="site">Drafts and imports</option></select></label>
+        <label class="f"><span>Kind</span><select id="fKind"><option value="">Every kind</option><option value="edit">Edits</option><option value="answer">BiT’s answers and comments</option><option value="addremove">Added or removed</option><option value="comment">Comments</option><option value="final">Final answers</option><option value="site">Drafts and imports</option></select></label>
         <label class="f"><span>When</span><select id="fWhen"><option value="">Any time</option><option value="new">New since my last visit</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
         <label class="f wide"><span>Search</span><input type="search" id="fText" placeholder="A step, a rubric, a word someone typed"></label>
       </div>
@@ -147,7 +147,7 @@
   ['#fApp', '#fKind', '#fWhen'].forEach(s => { $(s).value = F[{'#fApp': 'app', '#fKind': 'kind', '#fWhen': 'when'}[s]]; });
   $('#fText').value = F.text;
 
-  BIT.ready.then(() => { BITUI.top($('#top'), '/changes/'); listen(); }, () => { location.replace('/?next=' + encodeURIComponent(location.pathname + location.search)); });
+  BIT.ready.then(() => { BITUI.top($('#top'), '/changes/'); listen(); }, () => BIT.toSignIn());
 })();
 </script>
 </body>

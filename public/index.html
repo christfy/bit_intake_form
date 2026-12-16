@@ -162,6 +162,43 @@ input:focus{outline:2px solid var(--sh-accent);outline-offset:0;border-color:tra
   </main>
 </div>
 <script>
+/* The Vercel site, once retired (MOVED_TO in Vercel, see api/moved.js): point people to the new address, save nothing here */
+let MOVED = '';
+async function checkMoved() {
+  if (window.BIT_FIREBASE || !/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await fetch('/api/moved', {cache: 'no-store'}), j = r.ok ? await r.json() : null;
+    if (j && /^https:\/\/[^\s/]+/.test(j.movedTo || '')) { MOVED = j.movedTo.replace(/\/+$/, ''); showMoved(); }
+  } catch (e) {}
+}
+function showMoved() {
+  if (document.getElementById('moved')) return;
+  const to = MOVED + location.pathname + location.hash, host = MOVED.replace(/^https:\/\//, '');
+  const btn = 'display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:10px;font-weight:650;font-size:15px;text-decoration:none;cursor:pointer;font-family:inherit';
+  const el = document.createElement('div');
+  el.id = 'moved'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'movedH');
+  el.style.cssText = 'position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(14,19,23,.6)';
+  el.innerHTML = `<div style="max-width:460px;width:100%;background:var(--sh-sheet,#fff);color:var(--sh-ink,#141d27);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3);font:15px/1.5 var(--sh-f-body,system-ui,sans-serif)">
+    <p style="margin:0;font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:650;color:var(--sh-accent-ink,#2347a6)">BiT Intake &amp; Review</p>
+    <h2 id="movedH" style="margin:0;font-size:26px;line-height:1.1;font-family:var(--sh-f-display,inherit)">This site has moved</h2>
+    <p style="margin:0;color:var(--sh-ink-2,#44515e)">It now lives at <b data-host></b>, where you sign in with your email. Changes made here aren’t saved any more.</p>
+    <a data-go style="${btn};background:var(--sh-accent,#2f58c9);color:var(--sh-sheet,#fff);border:0">Go to the new site <span aria-hidden="true">→</span></a>
+    <button type="button" data-stay style="${btn};background:none;color:var(--sh-ink-2,#44515e);border:1px solid var(--sh-rule-2,#c1cad4)">Look at this old copy</button></div>`;
+  el.querySelector('[data-host]').textContent = host; el.querySelector('[data-go]').href = to;
+  el.querySelector('[data-stay]').addEventListener('click', () => {
+    el.remove();
+    const bar = document.createElement('div'); bar.id = 'moved'; bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;z-index:200;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);padding:10px 14px;border-radius:12px;background:var(--sh-ink,#141d27);color:var(--sh-sheet,#fff);font:13.5px/1.4 var(--sh-f-body,system-ui,sans-serif);box-shadow:0 8px 30px rgba(0,0,0,.25)';
+    bar.innerHTML = 'The old copy: nothing here saves. <a style="color:inherit;font-weight:650"></a>';
+    bar.querySelector('a').href = to; bar.querySelector('a').textContent = 'Go to ' + host;
+    document.body.appendChild(bar);
+  });
+  document.body.appendChild(el);
+  el.querySelector('[data-go]').focus();
+}
+checkMoved();
+</script>
+<script>
 (() => {
   'use strict';
   const KEY = 'bitir:v2:code';          // the same key both pages read, so the passcode is asked for once per tab

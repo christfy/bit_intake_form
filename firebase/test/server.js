@@ -35,25 +35,39 @@ function runQuery(col, q) {
 /* ------------------------------------------------------------------ the rules (firebase/firestore.rules, in JS) */
 const person = email => email ? DB.get('people/' + email) : null;
 const member = email => { const p = person(email); return !!p && p.active !== false; };
-const admin = email => member(email) && person(email).role === 'admin';
+const LV = {viewer: 1, commenter: 2, reviewer: 3, editor: 4, admin: 5};
+const lv = email => member(email) ? LV[person(email).role] || 0 : 0;
+const admin = email => lv(email) >= 5;
 function canRead(path, email) {
   if (!email) return false;
   const c = colOf(path);
   if (c === 'people') return member(email) || idOf(path) === email;
-  if (['drafts', 'checkin', 'checkin_triage', 'setup', 'setup_status', 'finals', 'changes', 'config'].includes(c)) return member(email);
+  if (['drafts', 'checkin', 'checkin_triage', 'setup', 'setup_status', 'finals', 'changes', 'comments', 'config'].includes(c)) return member(email);
   return false;
 }
 function canWrite(w, email) {
   if (!email) return false;
-  const c = colOf(w.path), exists = DB.has(w.path), del = w.op === 'delete';
-  const next = del ? null : (w.merge && exists ? Object.assign({}, DB.get(w.path), w.data) : w.data);
+  const c = colOf(w.path), exists = DB.has(w.path), del = w.op === 'delete', old = DB.get(w.path);
+  const next = del ? null : (w.merge && exists ? Object.assign({}, old, w.data) : w.data);
   const stamped = !!next && next.byEmail === email;          // a delete has no new data, so it is never "stamped"
+  const L = lv(email);
   switch (c) {
-    case 'people': return admin(email);
+    case 'people': return admin(email) && (del || Object.keys(LV).includes(next.role));
     case 'drafts': return false;
-    case 'checkin': case 'checkin_triage': case 'setup_status': return member(email) && stamped;
-    case 'setup': return member(email) && (del || stamped);
-    case 'finals': case 'changes': return member(email) && !del && !exists && stamped;
+    case 'checkin': case 'checkin_triage': return L >= 4 && stamped;
+    case 'setup':
+      if (del) return L >= 4 || (L >= 3 && !!old && old.tab === 'BiT Answers');
+      return stamped && (L >= 4 || (L >= 3 && next.tab === 'BiT Answers' && (!exists || old.tab === 'BiT Answers')));
+    case 'setup_status': return L >= 3 && stamped;
+    case 'finals': return L >= 3 && !del && !exists && stamped;
+    case 'changes': return !del && !exists && stamped && (L >= 4 || (L >= 3 && ['answer', 'final', 'comment'].includes(next.kind)) || (L >= 2 && next.kind === 'comment'));
+    case 'comments': {
+      if (del || L < 2 || !stamped || typeof next.text !== 'string' || next.text.length > 5000) return false;
+      if (!exists) return ['comment', 'resolved', 'reopened'].includes(next.kind) && typeof next.thread === 'string' && next.thread.length <= 600;
+      const keys = new Set(Object.keys(old).concat(Object.keys(next)));
+      const changed = [...keys].filter(k => JSON.stringify(old[k]) !== JSON.stringify(next[k]));
+      return old.byEmail === email && changed.every(k => ['text', 'editedAt', 'deleted', 'savedAt'].includes(k));
+    }
     case 'config': return admin(email);
     default: return false;
   }

@@ -35,6 +35,9 @@
 .ver .same{color:var(--sh-ok);font-weight:650}
 .ver .diff{color:var(--sh-warn);font-weight:650}
 td .you{font-size:12px;color:var(--sh-ink-3)}
+.roles{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
+.roles li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule);font-size:13px;color:var(--sh-ink-3)}
+.roles b{font-size:14px;color:var(--sh-ink)}
 td.act{text-align:right;white-space:nowrap}
 </style>
 </head>
@@ -56,7 +59,7 @@ td.act{text-align:right;white-space:nowrap}
   function page() {
     BITUI.top($('#top'), '/admin/');
     if (BIT.me.role !== 'admin') {
-      main.innerHTML = `<div class="panel" style="max-width:520px;margin:8vh auto 0"><h2>Only admins can open this page</h2><p class="sub">Ask an admin if you need someone added to the list or the report sheet changed.</p><p><a href="/">Back to the home page</a></p></div>`;
+      main.innerHTML = `<div class="panel" style="max-width:520px;margin:8vh auto 0"><h2>Only admins can open this page</h2><p class="sub">Ask an admin if you need someone added to the list or the report sheet changed.</p><p><a href="${BIT.url('/')}">Back to the home page</a></p></div>`;
       return;
     }
     main.innerHTML = `<div style="display:flex;flex-direction:column;gap:20px">
@@ -65,12 +68,13 @@ td.act{text-align:right;white-space:nowrap}
 
       <section class="panel" id="people" aria-labelledby="h1">
         <div class="head"><h2 id="h1">People</h2><span class="sub" id="pCount"></span></div>
-        <p class="sub">Only addresses on this list can see or change anything. Editors use both versions and the report. Admins can also open this page.</p>
+        <p class="sub">Only addresses on this list can see anything. Each person’s role says what they can do:</p>
+        <ul class="roles">${BIT.ROLES.map(([k, n, d]) => `<li><b>${esc(n)}</b>${esc(d)}</li>`).join('')}</ul>
         <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Can sign in</th><th></th></tr></thead><tbody id="pBody"><tr><td colspan="5" class="sub">Loading…</td></tr></tbody></table></div>
         <form class="row" id="pAdd">
           <label class="f"><span>Name</span><input type="text" id="pName" autocomplete="off" required></label>
           <label class="f"><span>Email</span><input type="email" id="pEmail" autocomplete="off" required></label>
-          <label class="f" style="flex:0 1 150px"><span>Role</span><select id="pRole"><option value="editor">Editor</option><option value="admin">Admin</option></select></label>
+          <label class="f" style="flex:0 1 170px"><span>Role</span><select id="pRole">${BIT.ROLES.map(([k, n]) => `<option value="${k}"${k === 'editor' ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
           <button type="submit" class="btn pri">Add to the list</button>
         </form>
         <p class="msg" id="pMsg" role="status"></p>
@@ -136,7 +140,7 @@ td.act{text-align:right;white-space:nowrap}
       if (PEOPLE.some(p => p.email === email)) { say($('#pMsg'), `${email} is already on the list.`, 'err'); return; }
       try {
         await BIT.commit([{set: [BIT.ref('people', email), {name, role, active: true, addedBy: BIT.me.name, at: now()}]}]);
-        await log('people:' + email, 'add', `Added ${name} to the list`, '', `${email}, ${role === 'admin' ? 'admin' : 'editor'}`);
+        await log('people:' + email, 'add', `Added ${name} to the list`, '', `${email}, ${BIT.roleName(role)}`);
         $('#pAdd').reset(); say($('#pMsg'), `Added ${name}. They can sign in with ${email} now.`, 'ok');
       } catch (err) { say($('#pMsg'), BITUI.errText(err), 'err'); }
     });
@@ -149,7 +153,7 @@ td.act{text-align:right;white-space:nowrap}
       return `<tr data-email="${esc(p.email)}">
         <td>${esc(p.name || '')}${me ? ' <span class="you">(you)</span>' : ''}</td>
         <td class="mono">${esc(p.email)}</td>
-        <td><select data-role aria-label="Role for ${esc(p.email)}" ${me ? 'disabled title="You can’t change your own role."' : ''}><option value="editor"${p.role !== 'admin' ? ' selected' : ''}>Editor</option><option value="admin"${p.role === 'admin' ? ' selected' : ''}>Admin</option></select></td>
+        <td><select data-role aria-label="Role for ${esc(p.email)}" ${me ? 'disabled title="You can’t change your own role."' : ''}>${BIT.ROLES.map(([k, n]) => `<option value="${k}"${(p.role || 'viewer') === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></td>
         <td><label class="check" style="font-size:13px"><input type="checkbox" data-active ${p.active !== false ? 'checked' : ''} ${me ? 'disabled' : ''}><span>${p.active !== false ? 'Yes' : 'Paused'}</span></label></td>
         <td class="act">${me ? '' : '<button type="button" class="btn sm" data-del>Remove</button>'}</td></tr>`;
     }).join('') || '<tr><td colspan="5" class="sub">Nobody yet.</td></tr>';
@@ -162,7 +166,7 @@ td.act{text-align:right;white-space:nowrap}
       const role = tr.querySelector('[data-role]'), active = tr.querySelector('[data-active]'), del = tr.querySelector('[data-del]');
       role.addEventListener('change', () => {
         if (p.role === 'admin' && role.value !== 'admin' && admins <= 1) { say($('#pMsg'), 'Keep at least one admin.', 'err'); role.value = 'admin'; return; }
-        save({role: role.value}, `${p.name || email}’s role`, p.role || 'editor', role.value);
+        save({role: role.value}, `${p.name || email}’s role`, BIT.roleName(p.role || 'viewer'), BIT.roleName(role.value));
       });
       active.addEventListener('change', () => save({active: active.checked}, `${p.name || email} can sign in`, p.active !== false ? 'Yes' : 'Paused', active.checked ? 'Yes' : 'Paused'));
       if (del) del.addEventListener('click', () => {
@@ -264,7 +268,7 @@ td.act{text-align:right;white-space:nowrap}
     $('#eNow').disabled = !CFG.sheet;
   }
 
-  BIT.ready.then(page, () => { location.replace('/?next=/admin/'); });
+  BIT.ready.then(page, () => BIT.toSignIn());
 })();
 </script>
 </body>

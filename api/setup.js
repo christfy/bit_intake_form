@@ -2,7 +2,7 @@
 // GET  /api/setup : the schema, shared lists and drafts, plus what the team sheet holds now (one tab per model object).
 // POST /api/setup : save the rows one program's setup reaches, write the drafts into empty tabs, or log a final Yes or No.
 const seed = require('../data/setup-seed.json');
-const {codeOk, sheet, readBody} = require('./_lib');
+const {codeOk, sheet, readBody, movedTo} = require('./_lib');
 
 // Setup Meta: which draft of each program the sheet holds (Key = program ID, Value = the draft's date).
 const TABS = Object.values(seed.schema.entities).map(e => e.tab).concat(Object.keys(seed.lookups), ['BiT Answers', 'Setup Meta']);
@@ -19,6 +19,7 @@ module.exports = async (req, res) => {
     return;
   }
   if (req.method !== 'POST') { res.status(405).json({error: 'method_not_allowed'}); return; }
+  if (movedTo()) { res.status(410).json({error: 'moved', movedTo: movedTo()}); return; }      // retired: see api/moved.js
   const p = readBody(req);
   if (!p || !KINDS.has(p.kind)) { res.status(400).json({error: 'bad_kind'}); return; }
   if (p.kind !== 'setup-seed' && !/^[a-z0-9-]{1,60}$/.test(String(p.programId || ''))) { res.status(400).json({error: 'bad_program'}); return; }

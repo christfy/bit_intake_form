@@ -11,6 +11,7 @@ const {spawn} = require('child_process');
 const path = require('path'), fs = require('fs'), os = require('os');
 const ROOT = path.join(__dirname, '..', '..');
 const FB = 'http://localhost:5055', OLD = 'http://localhost:3100';
+const APP = FB + '/bit-intake-form';          // where the build puts the app (tools/build-firebase.js)
 const SHEET_OK = 'AbcDefGhiJklMnoPqrStuVwxYz012345';
 
 let fails = 0;
@@ -40,7 +41,7 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   const newPage = async (n, opts) => { const c = await b.newContext(Object.assign({viewport: {width: 1360, height: 900}, acceptDownloads: true}, opts || {})); const pg = await c.newPage(); watch(pg, n); return pg; };
   const linkFor = async email => (await j(FB + '/__test__/mailbox.json')).find(m => m.to === email.toLowerCase()).link;
   async function signIn(pg, email, start) {
-    await pg.goto(FB + (start || '/') + ((start || '/').includes('?') ? '&' : '?') + 'fake');
+    await pg.goto(APP + (start || '/') + ((start || '/').includes('?') ? '&' : '?') + 'fake');
     await pg.waitForSelector('#email');
     await pg.fill('#email', email); await pg.click('#f button[type=submit]');
     await pg.waitForSelector('#again');
@@ -50,6 +51,22 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   const rpc = (token, body) => j(FB + '/__test__/rpc', Object.assign({token}, body));
 
   await j(FB + '/__test__/reset', {});
+
+  /* ------------------------------------------------------------ the app lives under /bit-intake-form */
+  const fw = await newPage('forward');
+  await fw.goto(FB + '/'); await fw.waitForSelector('h1');
+  ok(await fw.textContent('h1') === 'Integrated Strategies' && await fw.title() === 'Integrated Strategies', 'the domain’s root is the IS home page');
+  ok(await fw.$eval('.tool h3 a', a => a.getAttribute('href')) === '/bit-intake-form/', 'the IS home page links to the app');
+  await fw.screenshot({path: path.join(os.tmpdir(), 'fb-is-home.png'), fullPage: true});
+  await fw.goto(FB + '/'); await fw.evaluate(() => sessionStorage.setItem('bit:fake', '1')); const at = await fw.$eval('.tool p', e => { const r = e.getBoundingClientRect(); return [r.x + 20, r.y + 8]; }); await fw.mouse.click(at[0], at[1]); await fw.waitForURL(APP + '/'); await fw.waitForSelector('#email');
+  ok(true, 'clicking the card opens the app’s sign-in');
+  await fw.goto(FB + '/#we-build'); await fw.waitForURL(u => u.pathname.indexOf('/bit-intake-form/') === 0);
+  ok(true, 'an old /#we-build link still reaches the check-in');
+  await fw.goto(FB + '/checkin/?fake#we-build'); await fw.waitForURL(u => u.pathname === '/bit-intake-form/' || u.pathname === '/bit-intake-form/checkin/');
+  ok(/\/bit-intake-form\//.test(fw.url()), 'an old /checkin/ link forwards inside the base', fw.url());
+  await fw.goto(FB + '/bit-intake-form?fake'); await fw.waitForSelector('#email');
+  ok(/\/bit-intake-form\/\?fake/.test(fw.url()), '/bit-intake-form without the slash works too', fw.url());
+  await fw.context().close();
 
   /* ------------------------------------------------------------ first sign-in, first admin */
   const chris = await newPage('chris');
@@ -71,15 +88,15 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   ok(true, 'a second person can’t claim admin');
 
   /* ------------------------------------------------------------ before the drafts are loaded */
-  await chris.goto(FB + '/checkin/');
+  await chris.goto(APP + '/checkin/');
   await chris.waitForSelector('#gateRetry');
   ok(/haven’t been loaded/.test(await chris.textContent('.gate')), 'check-in without drafts explains what to do', (await chris.textContent('.gate p:nth-of-type(2)')).slice(0, 80));
-  await chris.goto(FB + '/setup/');
+  await chris.goto(APP + '/setup/');
   await chris.waitForSelector('#gateRetry');
   ok(/haven’t been loaded/.test(await chris.textContent('.gate')), 'setup without drafts explains what to do');
 
   /* ------------------------------------------------------------ admin: drafts and people */
-  await chris.goto(FB + '/admin/');
+  await chris.goto(APP + '/admin/');
   await chris.waitForFunction(() => /Not loaded yet/.test(((document.querySelector('#dVer') || {}).textContent || '')));
   ok(/bit-intake@demo-bit/.test(await chris.textContent('#sa')), 'admin shows the service account to share the sheet with');
   await chris.click('#dLoad');
@@ -95,10 +112,10 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   ok(true, 'adding the same address twice is refused');
   ok(await chris.$eval('tr[data-email="chris@example.org"] [data-role]', e => e.disabled), 'you can’t change your own role');
 
-  await gabe.goto(FB + '/');
+  await gabe.goto(APP + '/');
   await gabe.waitForSelector('.intro h1');
   ok(/Hi Gabe/.test(await gabe.textContent('.intro h1')) && !/Admin/.test(await gabe.textContent('#top nav')), 'Gabe is in, as an editor, no admin link');
-  await gabe.goto(FB + '/admin/'); await gabe.waitForSelector('main h2');
+  await gabe.goto(APP + '/admin/'); await gabe.waitForSelector('main h2');
   ok(/Only admins/.test(await gabe.textContent('main h2')), 'an editor can’t open the admin page');
 
   /* ------------------------------------------------------------ the old site: some saved work to bring over */
@@ -116,7 +133,7 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   ok((oldRows['Working copy'] || []).length > 1 && (oldRows['Cohort'] || []).length > 1, 'old site saved to its sheet', Object.keys(oldRows).length + ' tabs');
 
   /* ------------------------------------------------------------ import */
-  await chris.goto(FB + '/admin/#import');
+  await chris.goto(APP + '/admin/#import');
   await chris.fill('#iUrl', OLD); await chris.fill('#iCode', 'nope'); await chris.click('#iGo');
   await chris.waitForFunction(() => /didn’t accept/.test(((document.querySelector('#iMsg') || {}).textContent || '')));
   ok(true, 'import with a wrong passcode says so');
@@ -139,11 +156,16 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   const gci = await newPage('gabe-ci');
   // Gabe's second tab uses his sign-in (localStorage is per browser profile, so copy it over)
   const gTok = await gabe.evaluate(() => localStorage.getItem('fake:auth'));
-  await gci.goto(FB + '/?fake'); await gci.evaluate(t => localStorage.setItem('fake:auth', t), gTok);
-  await gci.goto(FB + '/checkin/#we-build'); await gci.waitForSelector('.acc');
+  await gci.goto(APP + '/?fake'); await gci.evaluate(t => localStorage.setItem('fake:auth', t), gTok);
+  await gci.goto(APP + '/checkin/#we-build'); await gci.waitForSelector('.acc');
   ok(await gci.inputValue('#b-rhythm') === 'twice a year', 'check-in opens on the imported save');
 
-  await chris.goto(FB + '/checkin/#we-build'); await chris.waitForSelector('.acc');
+  await chris.goto(APP + '/checkin/#we-build'); await chris.waitForSelector('.acc');
+  await chris.waitForSelector('#bit-nav');
+  ok((await chris.$$eval('#bit-nav a', l => l.map(a => a.textContent.replace('← ', '')))).join(',') === 'Home,Check-in,Program setup,What changed,Option lists,Admin', 'check-in: the site’s links sit above the form');
+  ok(await chris.$eval('#bit-nav a[aria-current=page]', a => a.getAttribute('href')) === '/bit-intake-form/checkin/', 'check-in: its own link is marked, inside the base');
+  ok(await chris.$eval('.bar a.brand', a => a.getAttribute('href')) === '/bit-intake-form/' && /\/bit-intake-form\/checkin\/guide\.html$/.test(await chris.$eval('a.tg.gd', a => a.href)), 'check-in: its own Home and Guide links stay inside the base');
+  await chris.screenshot({path: path.join(os.tmpdir(), 'fb-checkin-nav.png')});
   await chris.fill('#b-rhythm', 'three times a year'); await chris.keyboard.press('Escape'); await chris.waitForTimeout(1600);
   ok(/Saved/.test(await chris.textContent('#save')), 'check-in save label', await chris.textContent('#save'));
   await chris.evaluate(() => BIT.flushChanges());
@@ -164,7 +186,7 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
     'quick edits to one field coalesce; BiT’s answer is its own entry', ch.map(c => `${c.kind} ${c.what}: ${c.from} → ${c.to}`));
 
   /* ------------------------------------------------------------ program setup */
-  await chris.goto(FB + '/setup/#we-build'); await chris.waitForSelector('#form .rec');
+  await chris.goto(APP + '/setup/#we-build'); await chris.waitForSelector('#form .rec');
   await chris.waitForTimeout(1800);
   await chris.click('[data-act="open-all"]');
   ok(await chris.inputValue('[data-bind="f|cohort:we-build-c5|capacity"]') === '12', 'setup opens on the imported rows');
@@ -181,7 +203,7 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   ok(st && JSON.parse(st.json).values && JSON.parse(st.json).values.length > 10, 'setup keeps a status for the report', st && Object.keys(JSON.parse(st.json)));
 
   /* ------------------------------------------------------------ What changed */
-  await gabe.goto(FB + '/changes/'); await gabe.waitForSelector('.ch');
+  await gabe.goto(APP + '/changes/'); await gabe.waitForSelector('.ch');
   const counts = await gabe.textContent('#counts');
   ok(/changes? by 2 people|changes? by 1 person/.test(counts), 'What changed counts', counts);
   await gabe.selectOption('#fProg', 'we-build'); await gabe.waitForTimeout(100);
@@ -197,15 +219,156 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   const bursts = await gabe.$$eval('.ch', l => l.map(e => e.querySelectorAll('.items li').length));
   ok(bursts.some(n => n > 1), 'one person’s edits to one program fold into one block', bursts);
   const link = await gabe.$eval('.ch a.go', e => e.getAttribute('href'));
-  ok(/^\/(checkin|setup)\/#we-build/.test(link), 'each entry links back to the program', link);
+  ok(/^\/bit-intake-form\/(checkin|setup)\/#we-build/.test(link), 'each entry links back to the program', link);
 
   /* ------------------------------------------------------------ home */
-  await gabe.goto(FB + '/'); await gabe.waitForSelector('#feed .ch');
+  await gabe.goto(APP + '/'); await gabe.waitForSelector('#feed .ch');
   ok(/Last change: Chris Jacob/.test(await gabe.textContent('#last-setup')), 'home cards show the last change', await gabe.textContent('#last-setup'));
   ok(/No Google Sheet connected/.test(await gabe.textContent('#sheet')), 'home says no sheet yet');
 
+  /* ------------------------------------------------------------ roles */
+  await chris.goto(APP + '/admin/'); await chris.waitForSelector('#pAdd');
+  ok((await chris.$$eval('#pRole option', l => l.map(o => o.textContent))).join(',') === 'View only,Commenter,Reviewer,Editor,Admin', 'admin offers five roles');
+  for (const [n, e, r] of [['Rita Reviewer', 'rita@example.org', 'reviewer'], ['Cole Commenter', 'cole@example.org', 'commenter'], ['Vera Viewer', 'vera@example.org', 'viewer']]) {
+    await chris.fill('#pName', n); await chris.fill('#pEmail', e); await chris.selectOption('#pRole', r); await chris.click('#pAdd button');
+    await chris.waitForFunction(x => ((document.querySelector('#pMsg') || {}).textContent || '').includes('Added ' + x), n);
+  }
+  const ppl = await dump('people');
+  ok(['rita@example.org:reviewer', 'cole@example.org:commenter', 'vera@example.org:viewer'].every(x => ppl.some(p => p._id + ':' + p.role === x)), 'admin adds a reviewer, a commenter and a view-only person');
+  const RHYTHM = 'checkin|we-build|intake|basic||rhythm';
+  const ciNow = async () => { const d = (await dump('checkin')).find(x => x._id === 'we-build'); return {d, p: JSON.parse(d.profile)}; };
+  const before = await ciNow();
+
+  // View only
+  const vera = await newPage('vera'); await signIn(vera, 'vera@example.org'); await vera.waitForSelector('.intro h1');
+  ok(/^View only\./.test(await vera.textContent('.rolenote')), 'home says what View only can do');
+  await vera.goto(APP + '/checkin/#we-build'); await vera.waitForSelector('.acc'); await vera.waitForTimeout(900);
+  const val0 = await vera.inputValue('#b-rhythm');
+  ok(await vera.$eval('#b-rhythm', e => e.readOnly), 'view only: fields are read-only');
+  ok(await vera.$eval('[data-act="yn"][data-t="basic"][data-id="rhythm"][data-v="yes"]', e => e.disabled), 'view only: Yes and No show BiT’s answer but are off');
+  await vera.click('[data-act="sec"][data-sec="steps"]'); await vera.waitForTimeout(300);
+  ok(await vera.$$eval('[data-act="step-add"],[data-act="step-del"],[data-act="step-move"]', l => l.length > 0 && l.every(e => getComputedStyle(e).display === 'none')), 'view only: add, remove and move are hidden');
+  ok(/View only/.test(await vera.textContent('#save')), 'view only: the save label says so');
+  await vera.click('[data-act="sec"][data-sec="in"]'); await vera.waitForTimeout(200);
+  await vera.focus('#b-rhythm'); await vera.keyboard.type('zzz'); await vera.waitForTimeout(1800);
+  ok(await vera.inputValue('#b-rhythm') === val0 && (await ciNow()).d.savedAt === before.d.savedAt, 'view only: typing changes nothing and saves nothing');
+
+  // Commenter
+  const cole = await newPage('cole'); await signIn(cole, 'cole@example.org'); await cole.waitForSelector('.intro h1');
+  await cole.goto(APP + '/checkin/#we-build'); await cole.waitForSelector('.acc'); await cole.waitForTimeout(900);
+  ok(await cole.$eval('#b-rhythm', e => e.readOnly) && await cole.$eval('[data-act="yn"][data-t="basic"][data-id="rhythm"][data-v="yes"]', e => e.disabled), 'commenter: values and Yes/No are locked');
+  await cole.click('[data-act="cmt"][data-t="basic"][data-id="rhythm"]');
+  await cole.waitForSelector(`[data-thr="${RHYTHM}"] [data-thr-input]`);
+  await cole.fill(`[data-thr="${RHYTHM}"] [data-thr-input]`, 'We only run it in spring now.'); await cole.click(`[data-thr="${RHYTHM}"] [data-thr-post]`);
+  const c1 = await until(async () => (await dump('comments')).find(c => c.thread === RHYTHM && c.kind === 'comment'));
+  ok(c1 && c1.by === 'Cole Commenter' && /How often/.test(c1.what) && c1.programName === 'W.E. Build', 'commenter: comment saved with who and which item', c1 && c1.what);
+  ok((await dump('changes')).some(c => c.kind === 'comment' && c.by === 'Cole Commenter' && /spring/.test(c.to)), 'the comment is in the change log');
+  // Gabe's check-in, open since earlier, shows it without reloading
+  const gCount = await until(() => gci.evaluate(id => { const b = document.querySelector(`[data-thr-count="${id}"]`); return b && /Comment · 1/.test(b.textContent) ? b.textContent : ''; }, RHYTHM));
+  ok(!!gCount, 'an open page shows the new comment’s count live', gCount);
+  await gci.click('[data-act="cmt"][data-t="basic"][data-id="rhythm"]');
+  await gci.waitForSelector(`[data-thr="${RHYTHM}"] .bit-thr-c`);
+  ok(/We only run it in spring now/.test(await gci.textContent(`[data-thr="${RHYTHM}"]`)), 'the thread shows the comment with its author', (await gci.textContent(`[data-thr="${RHYTHM}"] .bit-thr-h`)).trim().slice(0, 40));
+  await gci.fill(`[data-thr="${RHYTHM}"] [data-thr-input]`, 'Spring and fall, actually. I’ll check.'); await gci.click(`[data-thr="${RHYTHM}"] [data-thr-post]`);
+  await cole.waitForFunction(id => document.querySelectorAll(`[data-thr="${id}"] .bit-thr-c`).length === 2, RHYTHM);
+  ok(true, 'a reply shows up in the other person’s thread live');
+  await cole.locator(`[data-thr="${RHYTHM}"]`).scrollIntoViewIfNeeded(); await cole.screenshot({path: path.join(os.tmpdir(), 'fb-thread.png')});
+  ok(await cole.$$eval(`[data-thr="${RHYTHM}"] [data-thr-edit]`, l => l.length) === 1, 'you can edit only your own comment');
+  await cole.click(`[data-thr="${RHYTHM}"] [data-thr-edit]`);
+  await cole.fill(`[data-thr="${RHYTHM}"] [data-thr-edit-input]`, 'We only run it in spring now (since 2025).'); await cole.click(`[data-thr="${RHYTHM}"] [data-thr-save]`);
+  const c1b = await until(async () => { const c = (await dump('comments')).find(x => x._id === c1._id); return c && c.editedAt ? c : null; });
+  ok(c1b && /since 2025/.test(c1b.text), 'editing your own comment');
+  await cole.click(`[data-thr="${RHYTHM}"] [data-thr-resolve]`);
+  await cole.waitForFunction(id => /Resolved/.test(document.querySelector(`[data-thr="${id}"] [data-thr-top]`).textContent), RHYTHM);
+  ok((await dump('comments')).some(c => c.thread === RHYTHM && c.kind === 'resolved'), 'resolving a thread');
+  const colet = await tokenOf(cole), vt = await tokenOf(vera);
+  const deny = r => r.error && r.error.code === 'permission-denied';
+  const gComment = (await dump('comments')).find(c => c.by === 'Gabe Smith');
+  ok(deny(await rpc(colet, {op: 'commit', writes: [{op: 'set', path: 'comments/' + gComment._id, data: Object.assign({}, gComment, {_id: undefined, text: 'changed', byEmail: 'cole@example.org'})}]})), 'rules: nobody edits someone else’s comment');
+  ok(deny(await rpc(colet, {op: 'commit', writes: [{op: 'set', path: 'checkin/we-build', data: Object.assign({}, before.d, {_id: undefined, byEmail: 'cole@example.org'})}]})), 'rules: a commenter can’t save the check-in');
+  ok(deny(await rpc(colet, {op: 'commit', writes: [{op: 'set', path: 'changes/x1', data: {kind: 'edit', what: 'x', byEmail: 'cole@example.org'}}]})), 'rules: a commenter logs only comments');
+  ok(deny(await rpc(vt, {op: 'commit', writes: [{op: 'set', path: 'comments/x2', data: {thread: RHYTHM, kind: 'comment', text: 'hi', byEmail: 'vera@example.org'}}]})), 'rules: view only can’t comment');
+  ok(!(await vera.$(`[data-thr-input]`)), 'view only: no comment box to type in');
+
+  // Reviewer
+  const rita = await newPage('rita'); await signIn(rita, 'rita@example.org'); await rita.waitForSelector('.intro h1');
+  await rita.goto(APP + '/checkin/#we-build'); await rita.waitForSelector('.acc'); await rita.waitForTimeout(900);
+  ok(await rita.$eval('#b-rhythm', e => e.readOnly) && !(await rita.$eval('[data-act="yn"][data-t="basic"][data-id="rhythm"][data-v="yes"]', e => e.disabled)), 'reviewer: values locked, Yes and No on');
+  await rita.click('[data-act="yn"][data-t="basic"][data-id="rhythm"][data-v="yes"]'); await rita.waitForTimeout(1800);
+  let after = await ciNow();
+  ok(after.p.basics.rhythm.verdict === 'yes' && after.p.basics.rhythm.v === before.p.basics.rhythm.v && after.d.byEmail === 'rita@example.org', 'reviewer: Yes is saved, the value isn’t touched', after.p.basics.rhythm);
+  const tamper = JSON.parse(JSON.stringify(after.p)); tamper.basics.rhythm.v = 'HACKED'; tamper.basics.rhythm.verdict = 'no'; tamper.name = 'Renamed';
+  const rt = await tokenOf(rita);
+  const tr = await rpc(rt, {op: 'call', name: 'reviewSave', data: {key: 'we-build', kind: 'autosave', programId: 'we-build', programName: 'W.E. Build', phase: 'intake', profile: tamper, meta: {status: 'progress'}}});
+  after = await ciNow();
+  ok(!tr.error && after.p.basics.rhythm.v === before.p.basics.rhythm.v && after.p.name === before.p.name && after.p.basics.rhythm.verdict === 'no', 'reviewSave applies only answers, whatever the page sends');
+  const ctr = await rpc(colet, {op: 'call', name: 'reviewSave', data: {key: 'we-build', profile: tamper}});
+  ok(ctr.error && ctr.error.code === 'permission-denied', 'functions: a commenter can’t use reviewSave');
+  const nr = await rpc(rt, {op: 'call', name: 'reviewSave', data: {key: 'build-up:tracking', kind: 'autosave', programId: 'build-up', programName: 'Build Up', phase: 'tracking', profile: {}, meta: {status: 'progress'}}});
+  ok(!nr.error && (await dump('checkin')).some(d => d._id === 'build-up:tracking' && JSON.parse(d.profile).basics), 'reviewSave starts from the draft when nobody has saved yet');
+  await rita.reload(); await rita.waitForSelector('.acc'); await rita.waitForTimeout(900);
+  await rita.click('[data-act="sec"][data-sec="confirm"]'); await rita.waitForSelector('#cf-name');
+  ok(!(await rita.$eval('#cf-name', e => e.readOnly)), 'reviewer: can fill in the final answer');
+  await rita.fill('#cf-name', 'Rita Reviewer'); await rita.fill('#cf-role', 'BiT lead');
+  await rita.click('[data-act="confirm"][data-v="yes"]');
+  const fin = await until(async () => (await dump('finals')).find(f => f.app === 'checkin' && f.byEmail === 'rita@example.org'));
+  after = await ciNow();
+  ok(fin && fin.answer === 'yes' && JSON.parse(after.d.meta).status === 'confirmed' && after.p.basics.rhythm.v === before.p.basics.rhythm.v, 'reviewer: final Yes saved, values unchanged');
+  await rita.evaluate(() => BIT.flushChanges());
+  const rch = (await dump('changes')).filter(c => c.byEmail === 'rita@example.org');
+  ok(rch.length && rch.every(c => ['answer', 'final', 'comment'].includes(c.kind)), 'reviewer: the log shows only answers and the final answer', rch.map(c => c.kind + ' ' + c.what).slice(0, 5));
+  await rita.goto(APP + '/setup/#we-build'); await rita.waitForSelector('#form .rec'); await rita.waitForTimeout(1500);
+  await rita.click('[data-act="open-all"]');
+  ok(await rita.$eval('[data-bind="f|cohort:we-build-c5|capacity"]', e => e.readOnly), 'reviewer: setup values locked');
+  const capBefore = (await dump('setup')).find(r => r.tab === 'Cohort' && r.id === 'we-build-c5');
+  await rita.click('[data-act="yn"][data-k="cohort:we-build-c5|capacity"][data-v="yes"]'); await rita.waitForTimeout(2200);
+  const ans = (await dump('setup')).filter(r => r.tab === 'BiT Answers' && r.byEmail === 'rita@example.org');
+  const capAfter = (await dump('setup')).find(r => r.tab === 'Cohort' && r.id === 'we-build-c5');
+  ok(ans.length >= 1 && JSON.stringify(capAfter.v) === JSON.stringify(capBefore.v) && capAfter.byEmail === capBefore.byEmail, 'reviewer: setup Yes saved as a BiT Answers row, the record untouched', ans.length);
+  ok(deny(await rpc(rt, {op: 'commit', writes: [{op: 'set', path: 'setup/' + capAfter._id, data: Object.assign({}, capAfter, {_id: undefined, byEmail: 'rita@example.org'})}]})), 'rules: a reviewer can’t change a setup record');
+  // a comment on a setup field, from the reviewer
+  await rita.click('[data-act="cmt"][data-k="cohort:we-build-c5|capacity"]');
+  await rita.waitForSelector('[data-thr="setup|cohort:we-build-c5|capacity"] [data-thr-input]');
+  await rita.fill('[data-thr="setup|cohort:we-build-c5|capacity"] [data-thr-input]', 'Capacity is 15 only if the second cohort runs.'); await rita.click('[data-thr="setup|cohort:we-build-c5|capacity"] [data-thr-post]');
+  const sc = await until(async () => (await dump('comments')).find(c => c.thread === 'setup|cohort:we-build-c5|capacity'));
+  ok(sc && /Capacity/.test(sc.what) && sc.app === 'setup', 'setup comment saved with the field’s name', sc && sc.what);
+  await rita.waitForSelector('[data-thr="setup|cohort:we-build-c5|capacity"] .bit-thr-c');
+  ok(/Comment · 1/.test(await rita.textContent('[data-thr-count="setup|cohort:we-build-c5|capacity"]')), 'your own comment shows in the thread and the count');
+  await rita.screenshot({path: path.join(os.tmpdir(), 'fb-setup-thread.png')});
+  // Option lists
+  const AWARD = 'program-type~Award';
+  await gabe.goto(APP + '/lists/#l-program-type'); await gabe.waitForSelector('#l-program-type table');
+  await gabe.selectOption(`select[data-row="${AWARD}"][data-h="Status"]`, 'Retired');
+  const aw = await until(async () => { const r = (await dump('setup')).find(x => x._id === AWARD); return r && r.v[r.h.indexOf('Status')] === 'Retired' ? r : null; });
+  ok(!!aw && aw.byEmail === 'gabe@example.org', 'option lists: an editor retires an option');
+  await gabe.fill('[data-add="Program Type"] input', 'Venture studio'); await gabe.click('[data-add="Program Type"] button');
+  ok(!!(await until(async () => (await dump('setup')).find(x => x._id === 'program-type~Venture%20studio'))), 'option lists: an editor adds one');
+  ok((await dump('changes')).some(c => c.where === 'Option lists' && /Award · Status/.test(c.what) && c.to === 'Retired') || (await gabe.evaluate(() => BIT.flushChanges()), (await dump('changes')).some(c => c.where === 'Option lists' && /Award · Status/.test(c.what))), 'option lists: changes are logged');
+  await gabe.click('h1'); await gabe.waitForFunction(() => /10 options/.test(document.querySelector('#l-program-type .head').textContent) && document.querySelector('#l-program-type tr.retired'));
+  ok(true, 'option lists: the table catches up once you leave the box');
+  await gabe.screenshot({path: path.join(os.tmpdir(), 'fb-lists.png'), fullPage: false});
+  await vera.goto(APP + '/lists/'); await vera.waitForSelector('#lists table');
+  ok((await vera.$$('#lists select, #lists input, #lists textarea')).length === 0, 'option lists: view only reads them');
+  ok(deny(await rpc(colet, {op: 'commit', writes: [{op: 'set', path: 'setup/' + AWARD, data: Object.assign({}, aw, {_id: undefined, byEmail: 'cole@example.org'})}]})), 'rules: a commenter can’t change an option list');
+  await chris.goto(APP + '/setup/#we-build'); await chris.waitForSelector('#form .rec'); await chris.waitForTimeout(1200);
+  await chris.click('[data-act="open-all"]');
+  await chris.click('[data-combo="program:we-build|type"]'); await chris.waitForSelector('#cb-list:not([hidden]) .cbo');
+  const pt = await chris.$$eval('#cb-list .cbo', l => l.map(e => e.textContent.trim()));
+  await chris.keyboard.press('Escape');
+  ok(!pt.some(t => /^Award/.test(t)) && pt.some(t => /^Venture studio/.test(t)), 'program setup’s dropdown follows the edited list', pt.slice(0, 12));
+  await gabe.goto(APP + '/setup/#we-build'); await gabe.waitForSelector('#bit-nav'); await gabe.waitForSelector('#form .rec');
+  ok(!(await gabe.$('#bit-nav a[href$="/admin/"]')) && await gabe.$eval('#bit-nav a[aria-current=page]', a => a.getAttribute('href')) === '/bit-intake-form/setup/', 'setup: the links are there, without Admin for an editor');
+  ok(await gabe.$$eval('a[href^="/"]', l => l.every(a => a.getAttribute('href').indexOf('/bit-intake-form/') === 0)), 'setup: every link on the page stays inside the base');
+  await gabe.screenshot({path: path.join(os.tmpdir(), 'fb-setup-nav.png')});
+  await gabe.evaluate(() => window.scrollTo(0, 600)); await gabe.waitForTimeout(200);
+  ok(await gabe.evaluate(() => document.querySelector('#head').getBoundingClientRect().top) <= 1, 'setup: its own bar still sticks to the top when scrolled');
+  await gabe.click('#bit-nav a.home'); await gabe.waitForURL(APP + '/'); await gabe.waitForSelector('.intro h1');
+  ok(true, 'setup: Home goes back to the home page');
+  await gabe.goto(APP + '/changes/?kind=comment'); await gabe.waitForSelector('.ch');
+  ok((await gabe.$$eval('.ch .chip.k-comment', l => l.length)) >= 3, 'What changed lists the comments');
+
   /* ------------------------------------------------------------ the report sheet */
-  await chris.goto(FB + '/admin/#export'); await chris.waitForSelector('#eForm');
+  await chris.goto(APP + '/admin/#export'); await chris.waitForSelector('#eForm');
   await chris.fill('#eSheet', 'not a link'); await chris.click('#eForm button');
   await chris.waitForFunction(() => /doesn’t look like a Google Sheet/.test(((document.querySelector('#eMsg') || {}).textContent || '')));
   await chris.fill('#eSheet', 'https://docs.google.com/spreadsheets/d/private000000000000000000000/edit'); await chris.click('#eForm button');
@@ -226,6 +389,8 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   ok(sum.length > 10 && sum.some(r => r[0] === 'W.E. Build'), 'Summary has a row per program', sum.length - 1);
   ok(wc.some(r => r.includes('four times a year')) && wc.some(r => r.includes('15')), 'What changed tab has the edits', wc.length - 1);
   ok(sh.values['Setup values'].length > 50, 'Setup values tab', sh.values['Setup values'].length - 1);
+  ok(sh.values['Nos and comments'].some(r => r[2] === 'Comment, resolved' && /spring now \(since 2025\)/.test(r[3]) && /Gabe Smith/.test(r[3])), 'report: a resolved thread, every comment with its author');
+  ok(sh.values['Still open'].some(r => /Comments on .*Capacity/.test(r[2])), 'report: an open thread is still open');
   const cfg = (await dump('config')).find(c => c._id === 'export');
   ok(cfg.lastExportAt && cfg.url === `https://docs.google.com/spreadsheets/d/${SHEET_OK}/edit` && !cfg.lastError, 'export status saved', cfg.url);
 
@@ -233,7 +398,7 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   await j(FB + '/__test__/run', {name: 'exportScheduled'});
   const cfg2 = (await dump('config')).find(c => c._id === 'export');
   ok(cfg2.lastExportAt === cfg.lastExportAt, 'scheduled export skips when nothing changed');
-  await chris.goto(FB + '/checkin/#we-build'); await chris.waitForSelector('.acc');
+  await chris.goto(APP + '/checkin/#we-build'); await chris.waitForSelector('.acc');
   await chris.fill('#b-rhythm', 'monthly'); await chris.keyboard.press('Escape'); await chris.waitForTimeout(1600);
   await chris.evaluate(() => BIT.flushChanges());
   await j(FB + '/__test__/run', {name: 'exportScheduled'});
@@ -241,7 +406,7 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   ok(cfg3.lastExportAt > cfg.lastExportAt && cfg3.lastExportBy === 'every 15 minutes', 'scheduled export runs after a change');
 
   /* ------------------------------------------------------------ download */
-  await gabe.goto(FB + '/'); await gabe.waitForSelector('#dl');
+  await gabe.goto(APP + '/'); await gabe.waitForSelector('#dl');
   ok(/Open the Google Sheet/.test(await gabe.textContent('#sheet')), 'home links to the sheet once there is one');
   const [dl] = await Promise.all([gabe.waitForEvent('download'), gabe.click('#dl')]);
   const xfile = path.join(os.tmpdir(), 'bit-report-test.xlsx'); await dl.saveAs(xfile);
@@ -273,7 +438,7 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
 
   /* ------------------------------------------------------------ signing in: other paths */
   const out = await newPage('out');
-  await out.goto(FB + '/changes/?program=we-build&fake');
+  await out.goto(APP + '/changes/?program=we-build&fake');
   await out.waitForURL(/\/\?next=/);
   ok(/next=%2Fchanges%2F%3Fprogram%3Dwe-build/.test(out.url()), 'signed out: sent to sign in, keeping where you were going', out.url());
   await out.fill('#email', 'gabe@example.org'); await out.click('#f button[type=submit]'); await out.waitForSelector('#again');
@@ -282,7 +447,7 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   await out.waitForSelector('.ch');
   ok(await out.inputValue('#fProg') === 'we-build', 'after the link: back on What changed, filtered');
   // the link opened in a different browser
-  const ask = await newPage('ask'); await ask.goto(FB + '/?fake'); await ask.fill('#email', 'gabe@example.org'); await ask.click('#f button[type=submit]'); await ask.waitForSelector('#again');
+  const ask = await newPage('ask'); await ask.goto(APP + '/?fake'); await ask.fill('#email', 'gabe@example.org'); await ask.click('#f button[type=submit]'); await ask.waitForSelector('#again');
   const other = await newPage('other'); await other.goto(await linkFor('gabe@example.org'));
   await other.waitForSelector('#f'); ok(/Confirm your email/.test(await other.textContent('h1')), 'link opened elsewhere asks for the email');
   await other.fill('#email', 'chris@example.org'); await other.click('#f button[type=submit]');
@@ -296,12 +461,12 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   await used.waitForFunction(() => /expired or was already used/.test(((document.querySelector('#msg') || {}).textContent || '')));
   ok(true, 'a used link says so');
   // sign out
-  await gabe.goto(FB + '/'); await gabe.waitForSelector('[data-signout]'); await gabe.click('[data-signout]');
+  await gabe.goto(APP + '/'); await gabe.waitForSelector('[data-signout]'); await gabe.click('[data-signout]');
   await gabe.waitForSelector('#email'); ok(true, 'sign out goes back to sign in');
 
   /* ------------------------------------------------------------ phone width */
   const ph = await newPage('phone', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
-  await ph.goto(FB + '/?fake'); await ph.evaluate(t => localStorage.setItem('fake:auth', t), await chris.evaluate(() => localStorage.getItem('fake:auth')));
+  await ph.goto(APP + '/?fake'); await ph.evaluate(t => localStorage.setItem('fake:auth', t), await chris.evaluate(() => localStorage.getItem('fake:auth')));
   for (const p of ['/', '/changes/', '/admin/']) {
     await ph.goto(FB + p); await ph.waitForTimeout(1200);
     const sw = await ph.evaluate(() => document.documentElement.scrollWidth);
@@ -309,8 +474,8 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
     await ph.screenshot({path: path.join(os.tmpdir(), 'fb-phone' + p.replace(/\//g, '_') + '.png'), fullPage: true});
   }
   for (const [p, n] of [['/', 'home'], ['/changes/', 'changes'], ['/admin/', 'admin']]) { await chris.goto(FB + p); await chris.waitForTimeout(1200); await chris.screenshot({path: path.join(os.tmpdir(), 'fb-desk-' + n + '.png'), fullPage: true}); }
-  const dk = await newPage('dark', {colorScheme: 'dark'}); await dk.goto(FB + '/?fake'); await dk.evaluate(t => localStorage.setItem('fake:auth', t), await chris.evaluate(() => localStorage.getItem('fake:auth')));
-  await dk.goto(FB + '/changes/'); await dk.waitForSelector('.ch'); await dk.screenshot({path: path.join(os.tmpdir(), 'fb-dark-changes.png')});
+  const dk = await newPage('dark', {colorScheme: 'dark'}); await dk.goto(APP + '/?fake'); await dk.evaluate(t => localStorage.setItem('fake:auth', t), await chris.evaluate(() => localStorage.getItem('fake:auth')));
+  await dk.goto(APP + '/changes/'); await dk.waitForSelector('.ch'); await dk.screenshot({path: path.join(os.tmpdir(), 'fb-dark-changes.png')});
 
   ok(!errs.length, 'no page errors', errs.slice(0, 8));
   await b.close();

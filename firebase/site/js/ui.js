@@ -37,22 +37,24 @@
   const LOGO = '<svg viewBox="0 0 30 18" aria-hidden="true"><path d="M1 1h8l6 8-6 8H1l6-8z" fill="var(--sh-accent)" opacity=".45"/><path d="M8 1h8l6 8-6 8H8l6-8z" fill="var(--sh-accent)" opacity=".7"/><path d="M15 1h8l6 8-6 8h-8l6-8z" fill="var(--sh-accent)"/></svg>';
   UI.top = (el, here) => {
     const me = window.BIT && BIT.me;
-    const links = [['/', 'Home'], ['/checkin/', 'Check-in'], ['/setup/', 'Program setup'], ['/changes/', 'What changed']];
+    const links = [['/', 'Home'], ['/checkin/', 'Check-in'], ['/setup/', 'Program setup'], ['/changes/', 'What changed'], ['/lists/', 'Option lists']];
     if (me && me.role === 'admin') links.push(['/admin/', 'Admin']);
-    el.innerHTML = `<a class="brand" href="/">${LOGO}<div><b>Intake &amp; Review</b><span>Build in Tulsa</span></div></a>` +
-      (me && me.role ? `<nav class="nav" aria-label="Pages">${links.map(([h, t]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
-       <div class="who"><b>${esc(me.name)}</b>${me.role === 'admin' ? '<span class="role">Admin</span>' : ''}<button type="button" class="linkish" data-signout>Sign out</button></div>` : '');
+    const U = p => (window.BIT && BIT.url ? BIT.url(p) : p);
+    el.innerHTML = `<a class="brand" href="${U('/')}">${LOGO}<div><b>Intake &amp; Review</b><span>Build in Tulsa</span></div></a>` +
+      (me && me.role ? `<nav class="nav" aria-label="Pages">${links.map(([h, t]) => `<a href="${U(h)}"${h === here ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+       <div class="who"><b>${esc(me.name)}</b>${me.role !== 'editor' ? `<span class="role">${esc(BIT.roleName(me.role))}</span>` : ''}<button type="button" class="linkish" data-signout>Sign out</button></div>` : '');
     const so = el.querySelector('[data-signout]');
     if (so) so.addEventListener('click', () => BIT.signOut());
   };
 
   /* ------------------------------------------------------------ one change */
   const APP = {checkin: 'Check-in', setup: 'Program setup', site: 'Site'};
-  const KIND = {edit: 'Edit', answer: 'BiT’s answer', add: 'Added', remove: 'Removed', final: 'Final answer', draft: 'Draft', import: 'Import'};
+  const KIND = {edit: 'Edit', answer: 'BiT’s answer', add: 'Added', remove: 'Removed', final: 'Final answer', draft: 'Draft', import: 'Import', comment: 'Comment'};
   UI.APP = APP; UI.KIND = KIND;
   UI.linkFor = c => {
-    if (c.app === 'checkin' && c.programId) return '/checkin/#' + (c.programId === '_portfolio' ? 'portfolio' : encodeURIComponent(c.programId) + (c.phase && c.phase !== 'intake' ? '/' + c.phase : ''));
-    if (c.app === 'setup' && c.programId) return '/setup/#' + encodeURIComponent(c.programId);
+    const U = p => (window.BIT && BIT.url ? BIT.url(p) : p);
+    if (c.app === 'checkin' && c.programId) return U('/checkin/#') + (c.programId === '_portfolio' ? 'portfolio' : encodeURIComponent(c.programId) + (c.phase && c.phase !== 'intake' ? '/' + c.phase : ''));
+    if (c.app === 'setup' && c.programId) return U('/setup/#') + encodeURIComponent(c.programId);
     return '';
   };
   const LONG = 160;

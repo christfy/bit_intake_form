@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Option lists · BiT Intake &amp; Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/bit.js"></script>
+<script src="/js/ui.js"></script>
+<style>
+.intro{display:flex;flex-direction:column;gap:6px;max-width:72ch}
+.intro h1{font-weight:780;font-size:clamp(28px,4vw,38px);line-height:1.04}
+.intro p{color:var(--sh-ink-2)}
+.jump{display:flex;flex-wrap:wrap;gap:6px}
+.jump a{font-size:13px;font-weight:650;text-decoration:none;padding:5px 10px;border-radius:8px;background:var(--sh-sheet);border:1px solid var(--sh-rule)}
+.panel{scroll-margin-top:16px}
+td{vertical-align:top}
+td input[type=text],td select,td textarea{width:100%;min-height:36px;padding:6px 8px;border-radius:8px;border:1px solid var(--sh-rule-2);background:var(--sh-sheet-2);font-size:13.5px}
+td textarea{min-height:76px;resize:vertical;font:inherit;font-size:13px;line-height:1.45}
+td input:focus,td select:focus,td textarea:focus{outline:2px solid var(--sh-accent);outline-offset:0;border-color:transparent;background:var(--sh-sheet)}
+td.v{font-weight:650;white-space:nowrap}
+tr.retired td{color:var(--sh-ink-3)}
+tr.retired td.v{text-decoration:line-through;text-decoration-color:var(--sh-rule-2)}
+.st-Active{color:var(--sh-ok)} .st-Proposed{color:var(--sh-warn)} .st-Retired{color:var(--sh-ink-3)}
+.ro td{color:var(--sh-ink-2)}
+.cell-ro{white-space:pre-wrap;font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="top"></header>
+  <main id="main" style="display:flex;flex-direction:column;gap:20px">
+    <div class="intro">
+      <h1>Option lists</h1>
+      <p>The choices in program setup’s dropdowns. An option someone adds on the setup page arrives here as <b>Proposed</b>: set it <b>Active</b> once it’s agreed, or <b>Retired</b> to take it out of the dropdowns. Records that already use a retired option keep it. To fix a spelling, add the right one and retire the wrong one.</p>
+      <p class="sub" id="who"></p>
+    </div>
+    <nav class="jump" id="jump" aria-label="Lists"></nav>
+    <div id="lists" style="display:flex;flex-direction:column;gap:18px"><p class="sub">Loading…</p></div>
+  </main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const {$, esc} = BITUI;
+  BITUI.top($('#top'), '/lists/');
+  const now = () => new Date().toISOString();
+  const STATUS = ['Active', 'Proposed', 'Retired'], YESNO = ['Yes', 'No'];
+  let LISTS = [], ROWS = new Map(), CAN = false, stale = false;
+  const typing = () => !!(document.activeElement && document.activeElement.closest('#lists table'));
+  const slugId = s => 'l-' + String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+  async function load() {
+    const seed = await BIT.draft('setup');
+    if (!seed) { $('#lists').innerHTML = '<p class="empty">The drafts haven’t been loaded yet. An admin loads them on the Admin page.</p>'; return; }
+    LISTS = Object.keys(seed.lookups || {}).map(name => ({name, headers: seed.lookups[name].headers.slice()}));
+    BIT.F.onSnapshot(BIT.col('setup'), snap => {
+      ROWS = new Map();
+      snap.forEach(d => { const r = d.data(); if (LISTS.some(l => l.name === r.tab)) ROWS.set(d.id, Object.assign({_id: d.id}, r)); });
+      if (typing()) stale = true; else draw();          // never redraw under someone's cursor
+    }, err => { $('#lists').innerHTML = `<p class="msg err">The lists didn’t load: ${esc(BITUI.errText(err))}</p>`; });
+  }
+  const rowsOf = name => [...ROWS.values()].filter(r => r.tab === name).sort((a, b) => (a.n || 0) - (b.n || 0));
+  const valOf = (r, h) => { const i = (r.h || []).indexOf(h); return i < 0 ? '' : String(r.v[i] == null ? '' : r.v[i]); };
+  function cell(l, r, h) {
+    const v = valOf(r, h), k = `data-row="${esc(r._id)}" data-h="${esc(h)}"`;
+    if (h === l.headers[0]) return `<td class="v">${esc(v)}</td>`;
+    if (!CAN) return `<td class="cell-ro ${h === 'Status' ? 'st-' + esc(v) : ''}">${esc(v) || '—'}</td>`;
+    if (h === 'Status' || h === 'In use') {
+      const opts = h === 'Status' ? STATUS : YESNO, list = opts.includes(v) || !v ? opts : [v].concat(opts);
+      return `<td><select ${k} aria-label="${esc(h)} of ${esc(r.id)}">${list.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>`;
+    }
+    if (h === 'Questions to ask') return `<td style="min-width:280px"><textarea ${k} aria-label="Questions to ask at a ${esc(r.id)} stage, one per line">${esc(v)}</textarea></td>`;
+    return `<td style="min-width:150px"><input type="text" ${k} value="${esc(v)}" aria-label="${esc(h)} of ${esc(r.id)}"></td>`;
+  }
+  function draw() {
+    // keep what's typed in the Add boxes, and the cursor, across the redraw
+    const typed = {}, act = document.activeElement, actTab = act && act.closest('[data-add]') ? act.closest('[data-add]').dataset.add : '';
+    document.querySelectorAll('[data-add] input').forEach(i => { typed[i.closest('[data-add]').dataset.add] = i.value; });
+    paint();
+    document.querySelectorAll('[data-add] input').forEach(i => { const t = i.closest('[data-add]').dataset.add; if (typed[t]) i.value = typed[t]; if (t === actTab) i.focus(); });
+  }
+  function paint() {
+    CAN = BIT.can('edit');
+    $('#who').textContent = CAN ? 'Changes save as you leave each box, and go in What changed.' : 'You can read the lists. Editors and admins change them.';
+    $('#jump').innerHTML = LISTS.map(l => `<a href="#${slugId(l.name)}">${esc(l.name)}</a>`).join('');
+    $('#lists').innerHTML = LISTS.map(l => {
+      const rows = rowsOf(l.name), headers = l.headers.slice();
+      rows.forEach(r => (r.h || []).forEach(h => { if (headers.indexOf(h) < 0) headers.push(h); }));
+      const L = Object.assign({}, l, {headers});
+      const st = h => headers.indexOf(h) >= 0;
+      return `<section class="panel" id="${slugId(l.name)}" aria-labelledby="h-${slugId(l.name)}">
+        <div class="head"><h2 id="h-${slugId(l.name)}">${esc(l.name)}</h2><span class="sub">${rows.length} option${rows.length === 1 ? '' : 's'}${st('Status') ? `, ${rows.filter(r => valOf(r, 'Status') === 'Proposed').length} proposed` : ''}</span></div>
+        ${rows.length ? `<div class="tbl-wrap"><table class="${CAN ? '' : 'ro'}"><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+          <tbody>${rows.map(r => `<tr class="${valOf(r, 'Status') === 'Retired' || valOf(r, 'In use') === 'No' ? 'retired' : ''}">${headers.map(h => cell(L, r, h)).join('')}</tr>`).join('')}</tbody></table></div>`
+          : '<p class="empty">Nothing here yet. Program setup writes this list from the drafts the first time it opens.</p>'}
+        ${CAN ? `<form class="row" data-add="${esc(l.name)}"><label class="f"><span>Add an option</span><input type="text" required autocomplete="off" aria-label="New option for ${esc(l.name)}"></label><button type="submit" class="btn">Add</button></form>` : ''}
+        <p class="msg" role="status" data-msg="${esc(l.name)}"></p>
+      </section>`;
+    }).join('');
+    if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t && !draw.scrolled) { t.scrollIntoView(); draw.scrolled = true; } }
+  }
+  const say = (tab, t, kind) => { const m = document.querySelector(`[data-msg="${CSS.escape(tab)}"]`); if (m) { m.className = 'msg' + (kind ? ' ' + kind : ''); m.textContent = t; } };
+  async function saveCell(el) {
+    const r = ROWS.get(el.dataset.row), h = el.dataset.h; if (!r) return;
+    const v = el.value.trim(), was = valOf(r, h);
+    if (v === was) return;
+    const headers = (r.h || []).slice(); if (headers.indexOf(h) < 0) headers.push(h);
+    const vals = headers.map(x => x === h ? v : valOf(r, x));
+    try {
+      await BIT.commit([{set: [BIT.ref('setup', r._id), {tab: r.tab, id: r.id, h: headers, v: vals, n: r.n || 0, programId: '', by: BIT.me.name, byEmail: BIT.me.email, savedAt: now()}]}]);
+      BIT.note({app: 'setup', programId: '', programName: '', where: 'Option lists', key: 'list:' + r._id + ':' + h, kind: 'edit', what: `${r.tab}: ${r.id} · ${h}`, from: was, to: v});
+      say(r.tab, 'Saved.', 'ok');
+    } catch (e) { say(r.tab, BITUI.errText(e), 'err'); }
+  }
+  document.addEventListener('change', e => { const el = e.target.closest('[data-row]'); if (el) saveCell(el); });
+  document.addEventListener('focusout', () => setTimeout(() => { if (stale && !typing()) { stale = false; draw(); } }, 0));
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest('[data-add]'); if (!f) return;
+    e.preventDefault();
+    const tab = f.dataset.add, l = LISTS.find(x => x.name === tab), input = f.querySelector('input'), v = input.value.trim();
+    if (!v) return;
+    if (rowsOf(tab).some(r => String(r.id).toLowerCase() === v.toLowerCase())) { say(tab, `“${v}” is already in this list.`, 'err'); return; }
+    const headers = l.headers.slice(), n = rowsOf(tab).reduce((m, r) => Math.max(m, (r.n || 0) + 1), 0);
+    const vals = headers.map((h, i) => i === 0 ? v : h === 'Status' ? 'Active' : h === 'In use' ? 'Yes' : h === 'Note' ? `Added on the option lists page by ${BIT.me.name}` : '');
+    try {
+      await BIT.commit([{set: [BIT.ref('setup', BIT.setupRowId(tab, v)), {tab, id: v, h: headers, v: vals, n, programId: '', by: BIT.me.name, byEmail: BIT.me.email, savedAt: now()}]}]);
+      BIT.note({app: 'setup', programId: '', programName: '', where: 'Option lists', key: 'list:' + tab + ':' + v, kind: 'add', what: `${tab}: ${v}`, from: '', to: 'Active'});
+      input.value = ''; say(tab, `Added “${v}”.`, 'ok');
+    } catch (err) { say(tab, BITUI.errText(err), 'err'); }
+  });
+
+  BIT.ready.then(() => { BITUI.top($('#top'), '/lists/'); load(); }, () => BIT.toSignIn());
+})();
+</script>
+</body>
+</html>

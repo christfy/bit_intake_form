@@ -437,7 +437,8 @@ const PHASES = {intake: {label: 'Intake & Review', short: 'Intake & Review'}, pa
   post: {label: 'Post-participation', short: 'Post-participation'}, tracking: {label: 'Tracking', short: 'Tracking'}};
 const PHASE_IDS = Object.keys(PHASES);
 // The guide: the Claude artifact for the Claude version, the copy beside this page on Vercel
-const guideUrl = () => document.getElementById('seed') ? 'https://claude.ai/artifact/8rrweDeAKtctUmyXaU4yLC' : '/checkin/guide.html';
+const APP = p => (window.BIT_BASE || '') + p;            // a link to the rest of the site: the Firebase build may live under a path
+const guideUrl = () => document.getElementById('seed') ? 'https://claude.ai/artifact/8rrweDeAKtctUmyXaU4yLC' : APP('/checkin/guide.html');
 const hosted = () => !document.getElementById('seed');   // on Vercel there's a home page to go back to; in the Claude version there isn't
 const OUT = {advance: {label: 'Moves on', last: 'Selected', model: 'Advance'}, hold: {label: 'Kept for later', model: 'Hold'},
   waitlist: {label: 'Waitlisted', model: 'Waitlist'}, decline: {label: 'Not selected', model: 'Decline'}};
@@ -825,6 +826,42 @@ function markDirty(id) {
    with the version it replaces, and the site compares the two. 'item' marks a step, rule or list entry as a whole, so
    adding or removing one is one change; 'answer' marks BiT's Yes, No, comments and answers. */
 const FIREBASE = !!window.BIT_FIREBASE;
+/* The Vercel site, once retired (MOVED_TO in Vercel, see api/moved.js): point people to the new address, save nothing here */
+let MOVED = '';
+async function checkMoved() {
+  if (window.BIT_FIREBASE || !/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await fetch('/api/moved', {cache: 'no-store'}), j = r.ok ? await r.json() : null;
+    if (j && /^https:\/\/[^\s/]+/.test(j.movedTo || '')) { MOVED = j.movedTo.replace(/\/+$/, ''); showMoved(); }
+  } catch (e) {}
+}
+function showMoved() {
+  if (document.getElementById('moved')) return;
+  const to = MOVED + location.pathname + location.hash, host = MOVED.replace(/^https:\/\//, '');
+  const btn = 'display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:10px;font-weight:650;font-size:15px;text-decoration:none;cursor:pointer;font-family:inherit';
+  const el = document.createElement('div');
+  el.id = 'moved'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'movedH');
+  el.style.cssText = 'position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(14,19,23,.6)';
+  el.innerHTML = `<div style="max-width:460px;width:100%;background:var(--sh-sheet,#fff);color:var(--sh-ink,#141d27);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3);font:15px/1.5 var(--sh-f-body,system-ui,sans-serif)">
+    <p style="margin:0;font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:650;color:var(--sh-accent-ink,#2347a6)">BiT Intake &amp; Review</p>
+    <h2 id="movedH" style="margin:0;font-size:26px;line-height:1.1;font-family:var(--sh-f-display,inherit)">This site has moved</h2>
+    <p style="margin:0;color:var(--sh-ink-2,#44515e)">It now lives at <b data-host></b>, where you sign in with your email. Changes made here aren’t saved any more.</p>
+    <a data-go style="${btn};background:var(--sh-accent,#2f58c9);color:var(--sh-sheet,#fff);border:0">Go to the new site <span aria-hidden="true">→</span></a>
+    <button type="button" data-stay style="${btn};background:none;color:var(--sh-ink-2,#44515e);border:1px solid var(--sh-rule-2,#c1cad4)">Look at this old copy</button></div>`;
+  el.querySelector('[data-host]').textContent = host; el.querySelector('[data-go]').href = to;
+  el.querySelector('[data-stay]').addEventListener('click', () => {
+    el.remove();
+    const bar = document.createElement('div'); bar.id = 'moved'; bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;z-index:200;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);padding:10px 14px;border-radius:12px;background:var(--sh-ink,#141d27);color:var(--sh-sheet,#fff);font:13.5px/1.4 var(--sh-f-body,system-ui,sans-serif);box-shadow:0 8px 30px rgba(0,0,0,.25)';
+    bar.innerHTML = 'The old copy: nothing here saves. <a style="color:inherit;font-weight:650"></a>';
+    bar.querySelector('a').href = to; bar.querySelector('a').textContent = 'Go to ' + host;
+    document.body.appendChild(bar);
+  });
+  document.body.appendChild(el);
+  el.querySelector('[data-go]').focus();
+}
+checkMoved();
+
 // Why the Firebase build couldn't load (bit.js answers /api with these)
 function loadError(status, code) {
   if (code === 'no_drafts') return 'The drafts haven’t been loaded into the app yet. An admin loads them on the Admin page, then this page opens.';
@@ -833,6 +870,13 @@ function loadError(status, code) {
   return 'The page could not load its data. Check your connection and try again.';
 }
 const SAVED_FLAT = {};
+if (FIREBASE) {
+  // View only, Commenter and Reviewer: everything here is looking around, except Yes / No and the final answer (Reviewer)
+  BIT.lock.install({nav: ['menu', 'pick', 'prev', 'next', 'guide', 'team', 'phase', 'view', 'sec', 'jump', 'jump-step', 'pjump', 'pjump-item', 'item-open', 'step-open',
+    'map-jump', 'map-mmd', 'map-png', 'map-svg', 'map-confirm', 'copy-json', 'copy-md', 'recheck', 'cmt'], answer: ['yn', 'confirm'], answerBinds: ['meta:']});
+  // the threads arrive a moment after the page: draw again once, so items with comments show them
+  BIT.ready.then(() => BIT.thread.whenLoaded(() => { if (DATA) renderApp(); }), () => {});
+}
 function flatOf(p) {
   const out = {}, put = (k, l, v, t) => { out[k] = {l, v: v == null ? '' : String(v)}; if (t) out[k].t = t; };
   const said = (k, l, x) => {
@@ -924,6 +968,7 @@ async function saveTriage() {
 }
 function answersList(g) { return DATA[g].map(s => ({id: s.id, name: s.name, answer: TRI[g][s.id] || ''})); }
 async function post(body) {
+  if (MOVED) return {ok: false, error: 'readonly'};          // retired: nothing saves here
   try {
     const r = await fetch('/api/submit', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-access-code': S.code}, body: JSON.stringify(body)});
     const j = await r.json().catch(() => ({}));
@@ -972,7 +1017,7 @@ function renderBar() {
     `<button type="button" role="option" class="opt-p addp" data-act="add-prog" aria-selected="false"><span class="plus" aria-hidden="true">+</span><span><b>New program</b><small>Start one from scratch</small></span><em></em></button>`;
   const answered = Object.values(TRI.signups).filter(Boolean).length + Object.values(TRI.dormant).filter(Boolean).length;
   $('#bar').innerHTML = `
-    ${hosted() ? `<a class="brand" href="/" aria-label="Home: pick a version" data-tip="Home: pick the check-in form or program setup."><svg viewBox="0 0 30 18" aria-hidden="true"><path d="M1 1h8l6 8-6 8H1l6-8z" fill="var(--sh-accent)" opacity=".45"/><path d="M8 1h8l6 8-6 8H8l6-8z" fill="var(--sh-accent)" opacity=".7"/><path d="M15 1h8l6 8-6 8h-8l6-8z" fill="var(--sh-accent)"/></svg><div><b>Program check-in</b><span>Build in Tulsa</span></div></a>` : `<div class="brand"><svg viewBox="0 0 30 18" aria-hidden="true"><path d="M1 1h8l6 8-6 8H1l6-8z" fill="var(--sh-accent)" opacity=".45"/><path d="M8 1h8l6 8-6 8H8l6-8z" fill="var(--sh-accent)" opacity=".7"/><path d="M15 1h8l6 8-6 8h-8l6-8z" fill="var(--sh-accent)"/></svg><div><b>Program check-in</b><span>Build in Tulsa</span></div></div>`}
+    ${hosted() ? `<a class="brand" href="${APP('/')}" aria-label="Home: pick a version" data-tip="Home: pick the check-in form or program setup."><svg viewBox="0 0 30 18" aria-hidden="true"><path d="M1 1h8l6 8-6 8H1l6-8z" fill="var(--sh-accent)" opacity=".45"/><path d="M8 1h8l6 8-6 8H8l6-8z" fill="var(--sh-accent)" opacity=".7"/><path d="M15 1h8l6 8-6 8h-8l6-8z" fill="var(--sh-accent)"/></svg><div><b>Program check-in</b><span>Build in Tulsa</span></div></a>` : `<div class="brand"><svg viewBox="0 0 30 18" aria-hidden="true"><path d="M1 1h8l6 8-6 8H1l6-8z" fill="var(--sh-accent)" opacity=".45"/><path d="M8 1h8l6 8-6 8H8l6-8z" fill="var(--sh-accent)" opacity=".7"/><path d="M15 1h8l6 8-6 8h-8l6-8z" fill="var(--sh-accent)"/></svg><div><b>Program check-in</b><span>Build in Tulsa</span></div></div>`}
     <div class="phases" role="tablist" aria-label="Phase">${PHASE_IDS.map(x => `<button type="button" role="tab" data-act="phase" data-v="${x}" aria-selected="${ph === x}" aria-label="${esc(PHASES[x].label)}"><span class="lg">${esc(PHASES[x].short)}</span><span class="sm">${esc({intake: 'Intake', participation: 'Participation', post: 'Post', tracking: 'Tracking'}[x])}</span></button>`).join('')}</div>
     <div class="picker">
       <button type="button" class="pick" id="pick" data-act="menu" aria-haspopup="listbox" aria-expanded="${ui.menu}"><span class="nm"><span class="dot ${st}"></span>${esc(label)}</span>${ICON.down}</button>
@@ -1034,9 +1079,10 @@ function renderSave() {
   if (S.state === 'busy') { cls = 'busy'; txt = 'Saving…'; }
   else if (S.state === 'error' && S.mode === 'hosted' && sheetProblem()) { cls = 'busy'; txt = 'Saved in this browser only · sheet not connected'; }
   else if (S.state === 'error') { cls = 'err'; txt = S.error === 'passcode' ? 'Passcode stopped working. Reload.' : S.error === 'unreachable' ? 'Can’t reach shared storage yet' : S.error === 'quota_exceeded' ? 'Storage is full. Tell Chris.' : 'Not saved yet. Retrying…'; }
-  else if (S.state === 'readonly') { cls = 'err'; txt = 'View only: changes aren’t saved'; }
+  else if (S.state === 'readonly') { cls = 'err'; txt = MOVED ? 'This site moved: changes here aren’t saved' : 'View only: changes aren’t saved'; }
   else if (S.state === 'local' || S.mode === 'local') { cls = S.mode === 'hosted' ? 'busy' : 'local'; txt = S.mode === 'hosted' ? 'Saved in this browser only · sheet not connected' : 'Saved in this browser only'; }
   else if (S.state === 'connecting') { cls = 'busy'; txt = 'Connecting…'; }
+  else if (FIREBASE && BIT.roleNote()) { txt = BIT.roleNote(); }
   else if (FIREBASE) { txt = t ? `Saved · ${t}` : 'Autosaves as you go'; }
   else { txt = t ? `Saved to ${where} · ${t}` : `Autosaves to ${where}`; }
   el.className = 'save ' + cls; el.innerHTML = `<i></i>${esc(txt)}`;
@@ -1108,6 +1154,7 @@ function confirmBody(w) {
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><p style="font-size:14px;flex:1 1 260px">Before answering, walk BiT through the journey map. It's drawn from these answers.</p><button type="button" class="btn" data-act="view" data-v="map">Open the journey map</button></div>
     <div class="boxes">${box('Changed from our draft', ch, 'Nothing yet.')}${box('Still open', op, 'Nothing open.')}</div>
     ${rm.length ? `<div class="box"><b>BiT said no, or commented · ${rm.length}</b><ul>${rm.slice(0, 8).map(r => `<li><b style="font-size:12.5px;letter-spacing:0;text-transform:none;color:${r.verdict === 'no' ? 'var(--sh-ns)' : 'var(--sh-ink-2)'}">${r.verdict === 'no' ? 'No' : r.verdict === 'yes' ? 'Yes' : 'Note'}</b> ${esc(r.label)}${r.comment ? `: “${esc(r.comment)}”` : ''}</li>`).join('')}${rm.length > 8 ? `<li>and ${rm.length - 8} more</li>` : ''}</ul></div>` : ''}
+    ${FIREBASE ? BIT.thread.summaryHTML('checkin', p.id, ui.phase) : ''}
     ${op.length ? '<p class="status">You can confirm with open items. They stay open and can be answered later.</p>' : ''}
     <div class="g2">
       <label class="f" for="cf-name"><span class="lbl">Name</span><input type="text" id="cf-name" data-bind="meta:name" value="${esc(m.pendingName || m.confirmedBy || (ui.who && ui.who.name) || '')}" placeholder="Who is answering"></label>
@@ -2028,11 +2075,31 @@ const cmtKey = (t, id, l) => `${t}|${l || ''}|${id}`;
 function ynHTML(t, id, x, l) {
   const v = verdictOf(x), k = cmtKey(t, id, l), has = !!(x && (x.comment || '').trim());
   const d = `data-t="${t}" data-id="${esc(id)}" data-l="${esc(l || '')}"`;
+  if (FIREBASE) {
+    const th = thrId(k), n = BIT.thread.count(th);
+    return `<span class="yn" role="group" aria-label="Is this right?"><button type="button" class="y" data-act="yn" data-v="yes" ${d} aria-pressed="${v === 'yes'}">${v === 'yes' ? '✓ Yes' : 'Yes'}</button><button type="button" class="n" data-act="yn" data-v="no" ${d} aria-pressed="${v === 'no'}">${v === 'no' ? '✕ No' : 'No'}</button><button type="button" class="cm" data-act="cmt" ${d} data-thr-count="${esc(th)}" aria-pressed="${ui.cmt === k || has || n > 0}">${esc(BIT.thread.label(th))}</button></span>`;
+  }
   return `<span class="yn" role="group" aria-label="Is this right?"><button type="button" class="y" data-act="yn" data-v="yes" ${d} aria-pressed="${v === 'yes'}">${v === 'yes' ? '✓ Yes' : 'Yes'}</button><button type="button" class="n" data-act="yn" data-v="no" ${d} aria-pressed="${v === 'no'}">${v === 'no' ? '✕ No' : 'No'}</button><button type="button" class="cm" data-act="cmt" ${d} aria-pressed="${ui.cmt === k || has}" aria-label="Comment">${has ? 'Comment ·' : 'Comment'}</button></span>`;
 }
+// The Firebase build keeps comments as threads: every comment with who wrote it and when (bit.js draws and saves them)
+const thrId = k => BIT.thread.id('checkin', ui.pid, ui.phase, k);
+function itemLabel(t, id, x, l) {
+  const w = cur(), p = w && w.p; if (!p) return id;
+  if (t === 'basic') { const B = (isPhase(p) ? PSPEC[p.phase].basics : BASICS)[id]; return B ? B.ask : id; }
+  if (t === 'item') { const L = isPhase(p) && PSPEC[p.phase].lists[l]; return `${L ? L.title : l}: ${(x && x.text) || '(blank)'}`; }
+  if (t === 'step') return `Step: ${(x && x.name) || id}`;
+  if (t === 'check') return `Rule: ${(x && x.text) || id}`;
+  if (t === 'after') return `After selection: ${(x && x.text) || id}`;
+  return id;
+}
 function cmtHTML(t, id, x, l) {
-  const k = cmtKey(t, id, l), v = verdictOf(x), show = ui.cmt === k || v === 'no' || (x && (x.comment || '').trim());
+  const k = cmtKey(t, id, l), v = verdictOf(x), show = ui.cmt === k || v === 'no' || (x && (x.comment || '').trim()) || (FIREBASE && BIT.thread.count(thrId(k)) > 0);
   if (!show) return '';
+  if (FIREBASE) {
+    const d = draftOf(ui.pid) || {};
+    return BIT.thread.html({id: thrId(k), app: 'checkin', programId: ui.pid, programName: d.name || ui.pid, phase: ui.phase, where: PHASES[ui.phase] ? PHASES[ui.phase].label || PHASES[ui.phase].name || ui.phase : ui.phase,
+      key: k, what: itemLabel(t, id, x, l), legacy: x && x.comment, prompt: v === 'no' ? 'What isn’t right?' : 'Comment', placeholder: v === 'no' ? 'What should it say instead?' : 'Anything to note'});
+  }
   const fid = 'cm-' + k.replace(/[^a-z0-9]/gi, '-');
   return `<div class="cmtbox"><label for="${fid}" class="lbl">${v === 'no' ? 'What isn’t right?' : 'Comment'}</label><textarea id="${fid}" data-bind="cmt:${t}:${esc(id)}:${esc(l || '')}" placeholder="${v === 'no' ? 'What should it say instead? (asked, not required)' : 'Anything to note'}">${esc((x && x.comment) || '')}</textarea></div>`;
 }
@@ -2841,12 +2908,12 @@ function gateHTML(msg) {
   if (FIREBASE) return `<div class="gate"><p style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--sh-accent-ink);font-weight:650">Build in Tulsa · Intake &amp; Review</p><h1>This page couldn’t open</h1>
     <p style="font-size:13.5px;color:var(--sh-ink-2)">${esc(msg || 'Something went wrong while loading.')}</p>
     <button type="button" class="btn pri" id="gateRetry">Try again</button>
-    <p style="font-size:13px"><a href="/">Back to the home page</a></p></div>`;
+    <p style="font-size:13px"><a href="${APP('/')}">Back to the home page</a></p></div>`;
   return `<form class="gate" id="gate"><p style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--sh-accent-ink);font-weight:650">Build in Tulsa · Intake &amp; Review</p><h1>Enter the passcode</h1>
     <p style="font-size:13px;color:var(--sh-ink-3)">This page holds draft notes about BiT's programs. Ask Chris or Gabe for the passcode.</p>
     <label class="f" for="passcode"><span class="lbl">Passcode</span><input type="password" id="passcode" autocomplete="current-password" required></label>
     <button type="submit" class="btn pri">Open</button><p class="status ${msg ? 'err' : ''}" id="gateMsg">${esc(msg || '')}</p>
-    <p style="font-size:13px"><a href="/">Back to the home page</a></p></form>`;
+    <p style="font-size:13px"><a href="${APP('/')}">Back to the home page</a></p></form>`;
 }
 async function bootHosted() {
   S.mode = 'hosted';

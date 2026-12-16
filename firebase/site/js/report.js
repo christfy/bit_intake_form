@@ -15,7 +15,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const PHASES = [['intake', 'Intake & Review'], ['participation', 'Program participation'], ['post', 'Post-participation'], ['tracking', 'Tracking']];
-  const KIND = {edit: 'Edited', add: 'Added', remove: 'Removed', answer: 'BiT’s answer', final: 'Final answer', draft: 'New draft', import: 'Imported'};
+  const KIND = {edit: 'Edited', add: 'Added', remove: 'Removed', answer: 'BiT’s answer', final: 'Final answer', draft: 'New draft', import: 'Imported', comment: 'Comment'};
   const parse = s => { try { return typeof s === 'string' ? JSON.parse(s) : s; } catch (e) { return null; } };
   const str = v => v == null ? '' : String(v);
   // Times in Tulsa's time zone, as a person would write them
@@ -38,6 +38,17 @@
     checkin.forEach(d => add(d.programId, d.programName));
     statuses.forEach(s => add(s.programId, s.name));
     const nameOf = id => (progs.find(p => p.id === id) || {name: id}).name;
+    // Comment threads (Firebase): one per item, with "resolved" / "reopened" markers among the comments
+    const threads = new Map();
+    (data.comments || []).slice().sort((a, b) => str(a.at).localeCompare(str(b.at))).forEach(c => {
+      if (!threads.has(c.thread)) threads.set(c.thread, {id: c.thread, app: c.app, where: c.where, what: c.what, comments: [], resolved: false, programs: new Set()});
+      const t = threads.get(c.thread);
+      if (c.kind === 'resolved') t.resolved = true; else if (c.kind === 'reopened') t.resolved = false;
+      else if (c.kind === 'comment' && !c.deleted) { t.comments.push(c); if (c.programId) t.programs.add(c.programId); t.what = c.what || t.what; }
+    });
+    const live = [...threads.values()].filter(t => t.comments.length);
+    const threadWhere = t => t.app === 'setup' ? 'Program setup' : `${t.where || 'Check-in'} (check-in)`;
+    const threadsOf = pid => live.filter(t => t.programs.has(pid));
     const ciDoc = (pid, ph) => checkin.find(d => d.programId === pid && (d.phase || 'intake') === ph);
     const statusOf = pid => statuses.find(s => s.programId === pid) || null;
     const lastFinal = (app, pid, ph) => finals.filter(f => f.app === app && f.programId === pid && (!ph || (f.phase || 'intake') === ph))
@@ -57,8 +68,8 @@
       ['Setup: final answer', 'Setup: records BiT said yes to', 'BiT said no or commented', 'Still open', 'Last change', 'Changed by']),
       widths: [26, 26, 26, 26, 26, 26, 16, 14, 12, 40, 18], rows: progs.map(p => {
         const st = statusOf(p.id), f = lastFinal('setup', p.id);
-        const nos = (st ? (st.remarks || []).length : 0) + checkin.filter(d => d.programId === p.id).reduce((n, d) => n + (d.comments || []).length, 0);
-        const open = (st ? (st.open || []).length : 0) + checkin.filter(d => d.programId === p.id).reduce((n, d) => n + (d.open || []).length, 0);
+        const nos = (st ? (st.remarks || []).length : 0) + checkin.filter(d => d.programId === p.id).reduce((n, d) => n + (d.comments || []).length, 0) + threadsOf(p.id).length;
+        const open = (st ? (st.open || []).length : 0) + checkin.filter(d => d.programId === p.id).reduce((n, d) => n + (d.open || []).length, 0) + threadsOf(p.id).filter(t => !t.resolved).length;
         const last = changes.find(c => c.programId === p.id);
         return [p.name].concat(PHASES.map(ph => phaseCell(p.id, ph[0])),
           [f ? `${f.answer === 'no' ? 'Not yet' : 'Yes'}${f.confirmedBy ? ', ' + f.confirmedBy : ''}, ${when(f.at)}` : '—',
@@ -82,6 +93,11 @@
         const d = ciDoc(p.id, ph); if (!d) return;
         (d.comments || []).forEach(t => nos.rows.push([p.name, label + ' (check-in)', / — No\b/.test(t) ? 'No' : / — Yes\b/.test(t) ? 'Yes' : 'Comment', str(t)]));
         (d.open || []).forEach(o => open.rows.push([p.name, label + ' (check-in)', str(o)]));
+      });
+      threadsOf(p.id).forEach(t => {
+        nos.rows.push([p.name, threadWhere(t), t.resolved ? 'Comment, resolved' : 'Comment',
+          `${str(t.what)}: ` + t.comments.map(c => `${str(c.by || c.byEmail)} (${when(c.at, true)}): ${str(c.text)}`).join(' / ')]);
+        if (!t.resolved) { const l = t.comments[t.comments.length - 1]; open.rows.push([p.name, threadWhere(t), `Comments on ${str(t.what)}, last from ${str(l.by || l.byEmail)}: ${str(l.text)}`]); }
       });
     });
 

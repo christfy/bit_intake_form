@@ -43,4 +43,10 @@ function readBody(req) {
   return null;
 }
 
-module.exports = {codeOk, sheet, readBody};
+// The Firebase version's address, once the team has moved there (MOVED_TO in Vercel). Then nothing here saves.
+function movedTo() {
+  const v = String(process.env.MOVED_TO || '').trim().replace(/\/+$/, '');
+  return /^https:\/\/[^\s/]+/.test(v) ? v : '';
+}
+
+module.exports = {codeOk, sheet, readBody, movedTo};
