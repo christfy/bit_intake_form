@@ -41,7 +41,7 @@
     const m = window.BIT && BIT.me && BIT.me.role ? BIT.me : null;
     const me = m && {name: m.name, role: m.role, roleName: BIT.roleName(m.role)};
     if (el) { el.innerHTML = ''; el.hidden = true; }
-    const o = opt.hub && !opt.section ? {me} : {
+    const o = opt.hub && !opt.section ? {me, admin: !!(m && m.role === 'admin')} : {
       section: opt.section || 'bit', page: opt.page !== undefined ? opt.page : ISBAR.PAGES[here], here: opt.here || (here && here !== '/' ? here : null),
       me, admin: !!(m && m.role === 'admin')
     };

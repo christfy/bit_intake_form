@@ -10,6 +10,7 @@
  *     section  'bit', or nothing on the hub itself
  *     page     the current page's name (the last step), or nothing on a section's home
  *     here     which of the section's links is this page ('/checkin/', '/#handbooks' …)
+ *     admin    show Admin (on a section's pages, and on the hub)
  *     me       {name, role, roleName} when someone is signed in
  *     mode     'sticky' (default), 'flow' (scrolls away with the page) or 'inhead' (inside a page's own sticky header)
  *   ISBAR.mount(opts, {into, before, onSignOut}) draws it into the page, replacing any bar already there.
@@ -39,8 +40,11 @@
     if (sec) crumbs.push(sep, atHome ? `<span class="isb-cur"><span class="isb-l">${esc(sec.title)}</span><span class="isb-s">${esc(sec.short)}</span></span>`
                                      : `<a href="${esc(sec.home())}"><span class="isb-l">${esc(sec.title)}</span><span class="isb-s">${esc(sec.short)}</span></a>`);
     if (sec && o.page) crumbs.push(sep, `<span class="isb-cur isb-page" title="${esc(o.page)}">${esc(o.page)}</span>`);
-    const links = sec ? `<div class="isb-links" aria-label="${esc(sec.title)} pages">${sec.links(o.admin).map(([h, t]) =>
-      `<a href="${esc(base() + h)}"${h === o.here ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}</div>` : '';
+    // On a section's pages: that section's pages. On the hub: each section, and Admin for admins (it lives under BiT for now).
+    const list = sec ? sec.links(o.admin).map(([h, t]) => [base() + h, t, h === o.here])
+      : Object.keys(SECTIONS).map(k => [SECTIONS[k].home(), SECTIONS[k].title, false]).concat(o.admin ? [[base() + '/admin/', 'Admin', false]] : []);
+    const links = list.length && (sec || o.me) ? `<div class="isb-links" aria-label="${esc(sec ? sec.title + ' pages' : 'Sections')}">${list.map(([h, t, cur]) =>
+      `<a href="${esc(h)}"${cur ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}</div>` : '';
     const me = o.me;
     const who = me && me.name ? `<div class="isb-who"><b>${esc(me.name)}</b>${me.role && me.role !== 'editor' ? `<span class="isb-role">${esc(me.roleName || me.role)}</span>` : ''}${o.signOut === false ? '' : '<a href="/?signout=1" data-isbar-signout>Sign out</a>'}</div>` : '';
     return `<div class="isbar isb-${mode}" id="isbar" role="navigation" aria-label="Where you are"><div class="isb-in">` +

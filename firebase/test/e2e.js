@@ -84,7 +84,8 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   const tiles = await chris.$$eval('#is-hub .tile h3 a', l => l.map(a => a.textContent + ' ' + a.getAttribute('href')));
   ok(tiles.join('|') === 'Intake & Review /bit/|Intake & Review Handbook /bit/docs/intake-review-handbook/|Participation Handbook /bit/docs/participation-handbook/', 'signed in, the hub lists BiT’s tool and both handbooks', tiles);
   await chris.screenshot({path: path.join(os.tmpdir(), 'fb-hub-in.png'), fullPage: true});
-  ok(/Admin/.test(await chris.textContent('#isbar')) && await chris.textContent('#isbar .isb-crumbs') === 'ISIS Hub', 'the IS bar on the hub: just the hub, and Chris as an admin');
+  ok(/Admin/.test(await chris.textContent('#isbar .isb-who')) && await chris.textContent('#isbar .isb-crumbs') === 'ISIS Hub', 'the IS bar on the hub: just the hub, and Chris as an admin');
+  ok((await chris.$$eval('#isbar .isb-links a', l => l.map(a => a.textContent + ' ' + a.getAttribute('href')))).join(',') === 'Build in Tulsa /bit/,Admin /bit/admin/', 'the hub’s bar has Build in Tulsa and, for an admin, Admin');
   const people = await dump('people');
   ok(people.length === 1 && people[0]._id === 'chris@example.org' && people[0].role === 'admin', 'people/chris@example.org is an admin (email lowercased)', people.map(p => p._id + ':' + p.role));
 
@@ -126,6 +127,9 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   await gabe.waitForSelector('#docList .doc');
   ok((await gabe.$$eval('#docList .doc', l => l.map(a => a.getAttribute('href')))).join(',') === '/bit/docs/intake-review-handbook/,/bit/docs/participation-handbook/', 'BiT’s home lists its handbooks');
   ok(await gabe.$eval('#isbar a.isb-home', a => a.getAttribute('href')) === '/' && /Build in Tulsa/.test(await gabe.textContent('#isbar .isb-cur')), 'BiT’s home: the IS bar reads IS Hub / Build in Tulsa, and links back to the hub');
+  await gabe.goto(FB + '/'); await hubReady(gabe);
+  ok(!(await gabe.$('#isbar a[href="/bit/admin/"]')) && await gabe.$('#isbar a[href="/bit/"]'), 'the hub’s bar has no Admin for an editor');
+  await gabe.goto(APP + '/'); await gabe.waitForSelector('#bh-hi');
   // The handbooks and the tool sit side by side, both in the first screen, handbooks first
   const shelves = await gabe.$$eval('.shelf', l => l.map(e => { const r = e.getBoundingClientRect(); return {id: e.id, top: Math.round(r.top), left: Math.round(r.left)}; }));
   ok(shelves.map(x => x.id).join(',') === 'handbooks,tools' && shelves[0].top === shelves[1].top && shelves[0].left < shelves[1].left && shelves[0].top < 400, 'BiT’s home opens on two shelves side by side: Handbooks, then Intake & Review', shelves);
