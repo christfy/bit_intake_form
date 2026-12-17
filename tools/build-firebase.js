@@ -37,6 +37,15 @@ function afterViewport(src, add, name) {
 const rebase = html => html
   .replace(/(\shref=")\/((?:checkin|setup|changes|lists|admin)\/[^"]*)"/g, `$1${BASE}/$2"`)
   .replace(/(\shref=")\/"/g, `$1${BASE}/"`);
+// The guides are plain pages that anyone with the link can read. They get the IS bar baked in (no sign-in, so no name).
+const ISBAR = require(path.join(FB, 'site', 'js', 'isbar.js'));
+function withBar(html, page, here, name) {
+  if (!/<\/head>/.test(html) || !/<body[^>]*>/.test(html)) throw new Error(`${name}: no <head> or <body> to put the IS bar in`);
+  global.BIT_BASE = BASE;
+  const bar = ISBAR.html({section: 'bit', page, here});
+  delete global.BIT_BASE;
+  return html.replace('</head>', `<style>${ISBAR.CSS}\n.isbar{--isb-max:1080px}</style>\n</head>`).replace(/<body[^>]*>/, m => m + '\n' + bar);
+}
 const tagPages = dir => walk(dir).filter(f => f.endsWith('.html')).forEach(f => fs.writeFileSync(f, afterViewport(fs.readFileSync(f, 'utf8'), BASE_TAG, path.relative(ROOT, f))));
 
 fs.rmSync(WEB, {recursive: true, force: true});
@@ -51,12 +60,13 @@ tagPages(WEB);
 // The two forms: their own code decides how to save. This marks them as the Firebase build and loads the script that
 // signs people in and answers their /api calls from Firestore. It has to come before the page's own script.
 const HEAD = BASE_TAG + '<script>window.BIT_FIREBASE = true; try { sessionStorage.setItem("bitir:v2:code", JSON.stringify("firebase")); } catch (e) {}</script>\n' +
-  '<script src="/js/report.js"></script>\n<script src="/js/xlsx.js"></script>\n<script src="/js/bit.js"></script>\n';
+  '<script src="/js/isbar.js"></script>\n<script src="/js/report.js"></script>\n<script src="/js/xlsx.js"></script>\n<script src="/js/bit.js"></script>\n';
 ['checkin', 'setup'].forEach(dir => {
   const src = fs.readFileSync(path.join(ROOT, 'public', dir, 'index.html'), 'utf8');
   fs.mkdirSync(path.join(APP, dir), {recursive: true});
   fs.writeFileSync(path.join(APP, dir, 'index.html'), afterViewport(src, HEAD, `public/${dir}/index.html`));
-  fs.writeFileSync(path.join(APP, dir, 'guide.html'), rebase(fs.readFileSync(path.join(ROOT, 'public', dir, 'guide.html'), 'utf8')));
+  const guide = rebase(fs.readFileSync(path.join(ROOT, 'public', dir, 'guide.html'), 'utf8'));
+  fs.writeFileSync(path.join(APP, dir, 'guide.html'), withBar(guide, dir === 'checkin' ? 'Check-in guide' : 'Program setup guide', '/' + dir + '/', `public/${dir}/guide.html`));
 });
 
 // The functions run the same report code as the download button, load the drafts from data/, and serve the documents

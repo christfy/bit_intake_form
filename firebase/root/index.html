@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
 <link rel="stylesheet" href="/css/app.css">
+<script src="/js/isbar.js"></script>
 <script src="/js/bit.js"></script>
 <script src="/js/ui.js"></script>
 <style>
@@ -209,6 +210,7 @@ footer .in{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-in
     </article>`;
   }
   async function hub() {
+    if (params.get('signout')) { BIT.signOut(); return; }       // Sign out on a page that can't do it itself (a document) comes here
     if (next) { location.replace(next); return; }
     BITUI.top($('#top'), '', {hub: true});
     $('#is-hero').classList.add('in');
@@ -233,6 +235,7 @@ footer .in{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-in
 
   /* ------------------------------------------------------------------ start */
   BIT.ready.then(hub, () => {
+    if (params.get('signout')) history.replaceState(null, '', '/');
     BITUI.top($('#top'), '', {hub: true});
     const s = BIT.state;
     if (s === 'signin') signIn(BIT.linkError ? authErr(BIT.linkError) : '');

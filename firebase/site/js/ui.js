@@ -34,24 +34,18 @@
   };
 
   /* ------------------------------------------------------------ the top bar */
-  const LOGO = '<svg viewBox="0 0 30 18" aria-hidden="true"><path d="M1 1h8l6 8-6 8H1l6-8z" fill="var(--sh-accent)" opacity=".45"/><path d="M8 1h8l6 8-6 8H8l6-8z" fill="var(--sh-accent)" opacity=".7"/><path d="M15 1h8l6 8-6 8h-8l6-8z" fill="var(--sh-accent)"/></svg>';
-  // here: the BiT app path of this page ("/changes/"), or opt.hub for the IS hub's own pages
+  // The IS bar (js/isbar.js) across the top: where you are, BiT's pages, who's signed in. here: BiT's path for this page
+  // ("/changes/"), or opt.hub on the hub's own pages. opt.section and opt.page name the trail when it isn't one of BiT's pages.
   UI.top = (el, here, opt) => {
     opt = opt || {};
-    const me = window.BIT && BIT.me;
-    const who = me && me.role ? `<div class="who"><b>${esc(me.name)}</b>${me.role !== 'editor' ? `<span class="role">${esc(BIT.roleName(me.role))}</span>` : ''}<button type="button" class="linkish" data-signout>Sign out</button></div>` : '';
-    if (opt.hub) {
-      el.innerHTML = `<a class="brand" href="/"><i class="ismark" aria-hidden="true">IS</i><div><b>Integrated Strategies</b><span>Tulsa For You</span></div></a>${who}`;
-    } else {
-      const links = [['/', 'BiT home'], ['/checkin/', 'Check-in'], ['/setup/', 'Program setup'], ['/changes/', 'What changed'], ['/lists/', 'Option lists']];
-      if (me && me.role === 'admin') links.push(['/admin/', 'Admin']);
-      const U = p => (window.BIT && BIT.url ? BIT.url(p) : p);
-      el.innerHTML = `<a class="brand" href="${U('/')}">${LOGO}<div><b>Intake &amp; Review</b><span>Build in Tulsa</span></div></a>` +
-      (me && me.role ? `<nav class="nav" aria-label="Pages"><a href="/" class="up">← IS Hub</a>${links.map(([h, t]) => `<a href="${U(h)}"${h === here ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
-       ${who}` : '');
-    }
-    const so = el.querySelector('[data-signout]');
-    if (so) so.addEventListener('click', () => BIT.signOut());
+    const m = window.BIT && BIT.me && BIT.me.role ? BIT.me : null;
+    const me = m && {name: m.name, role: m.role, roleName: BIT.roleName(m.role)};
+    if (el) { el.innerHTML = ''; el.hidden = true; }
+    const o = opt.hub && !opt.section ? {me} : {
+      section: opt.section || 'bit', page: opt.page !== undefined ? opt.page : ISBAR.PAGES[here], here: opt.here || (here && here !== '/' ? here : null),
+      me, admin: !!(m && m.role === 'admin')
+    };
+    return ISBAR.mount(o, {onSignOut: () => BIT.signOut()});
   };
 
   /* ------------------------------------------------------------ one change */

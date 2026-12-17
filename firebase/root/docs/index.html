@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
 <link rel="stylesheet" href="/css/app.css">
+<script src="/js/isbar.js"></script>
 <script src="/js/bit.js"></script>
 <script src="/js/ui.js"></script>
 </head>
@@ -24,26 +25,38 @@
 (() => {
   'use strict';
   const {$, esc} = BITUI;
-  BITUI.top($('#top'), '', {hub: true});
   const m = location.pathname.match(/^\/([a-z0-9-]+)\/docs\/([a-z0-9-]+)\/?$/);
-  const say = (title, text, link) => { $('#box').innerHTML = `<h2>${esc(title)}</h2><p class="sub">${esc(text)}</p><p><a href="${esc(link || '/')}">Back to the IS hub</a></p>`; document.title = title + ' · Integrated Strategies'; };
+  const section = m && ISBAR.SECTIONS[m[1]] ? m[1] : '';
+  // The IS bar: IS Hub / Build in Tulsa / the document, with BiT's pages (Handbooks marked)
+  const bar = page => BITUI.top($('#top'), '', section ? {section, page, here: '/#handbooks'} : {hub: true});
+  bar('Opening…');
+  const say = (title, text, link) => { bar(title); $('#box').innerHTML = `<h2>${esc(title)}</h2><p class="sub">${esc(text)}</p><p><a href="${esc(link || '/')}">Back to the IS hub</a></p>`; document.title = title + ' · Integrated Strategies'; };
   if (!m) { say('There’s nothing here', 'This address doesn’t name a document.'); return; }
-  const [, section, slug] = m;
+  const slug = m[2];
   async function unzip(b64) {
     const bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   }
   BIT.ready.then(async () => {
-    BITUI.top($('#top'), '', {hub: true});
+    bar('Opening…');
     let doc;
-    try { doc = await BIT.call('getDoc', {section, slug, gz: typeof DecompressionStream === 'function'}); }
+    try { doc = await BIT.call('getDoc', {section: m[1], slug, gz: typeof DecompressionStream === 'function'}); }
     catch (e) {
       if (/not-found/.test(e.code || '')) return say('There’s no document here', 'It may have moved or been taken out of the hub.');
       if (/permission/.test(e.code || '')) return BIT.toSignIn();
       return say('The document didn’t open', BITUI.errText(e) + ' Try again in a moment.', location.href);
     }
-    const html = doc.gz ? await unzip(doc.gz) : doc.html;
+    let html = doc.gz ? await unzip(doc.gz) : doc.html;
+    // The IS bar goes in at the very top of the document, so there's always a way back. It scrolls away with the page
+    // (a document has its own sticky header, which the bar would cover). Sign out goes through the hub.
+    const me = BIT.me, top = ISBAR.html({
+      section, page: doc.title, here: '/#handbooks', mode: 'flow', admin: me.role === 'admin',
+      me: {name: me.name, role: me.role, roleName: BIT.roleName(me.role)}
+    });
+    const css = `<style id="isbar-css">${ISBAR.CSS}</style>`;
+    html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => css + '</head>') : css + html;
+    html = /<body[^>]*>/i.test(html) ? html.replace(/<body[^>]*>/i, b => b + top) : top + html;
     // Become the document. Its scripts run as they would on their own page, and the address (with any #section) stays.
     document.open(); document.write(html); document.close();
   }, () => {

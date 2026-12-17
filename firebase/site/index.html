@@ -7,35 +7,53 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="robots" content="noindex,nofollow">
 <script>
-  // Links like /bit/#we-build or /bit/#we-build/participation/map go straight to the check-in form.
-  if (location.hash.length > 1) location.replace((window.BIT_BASE || '') + '/checkin/' + location.hash);
+  // Links like /bit/#we-build or /bit/#we-build/participation/map go straight to the check-in form. #handbooks and #tools
+  // are this page's own sections.
+  if (location.hash.length > 1 && !/^#(handbooks|tools|activity)$/.test(location.hash)) location.replace((window.BIT_BASE || '') + '/checkin/' + location.hash);
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
 <link rel="stylesheet" href="/css/app.css">
 <script src="/js/report.js"></script>
 <script src="/js/xlsx.js"></script>
+<script src="/js/isbar.js"></script>
 <script src="/js/bit.js"></script>
 <script src="/js/ui.js"></script>
 <style>
-.intro{display:flex;flex-direction:column;gap:8px;max-width:70ch}
-.intro h1{font-weight:780;font-size:clamp(28px,4vw,40px);line-height:1.04}
-.intro p{color:var(--sh-ink-2);font-size:15.5px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px}
-.card{background:var(--sh-sheet);border:1px solid var(--sh-rule);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.card:hover{border-color:var(--sh-accent-line)}
-.ck{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--sh-ink-3)}
-.card h2{font-size:26px;font-weight:780;line-height:1.05}
-.card p{color:var(--sh-ink-2);font-size:14.5px}
-.shape{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:11px;border-radius:12px;background:var(--sh-sheet-2);border:1px dashed var(--sh-rule-2)}
-.ph{font-size:12px;font-weight:650;padding:4px 10px;border-radius:8px;background:var(--sh-sheet);border:1px solid var(--sh-rule-2);color:var(--sh-ink-2)}
-.lv{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--sh-ink-2)}
-.lv b{width:20px;height:20px;border-radius:50%;background:var(--sh-accent-soft);color:var(--sh-accent-ink);display:inline-flex;align-items:center;justify-content:center;font-size:10.5px}
-.lv:not(:last-child)::after{content:"›";color:var(--sh-ink-3);margin-left:2px}
-.last{font-size:13px;color:var(--sh-ink-3);min-height:1.5em}
+.intro{display:flex;flex-direction:column;gap:8px;max-width:72ch;padding-top:6px}
+.intro h1{font-weight:800;font-size:clamp(30px,4.4vw,44px);line-height:1.02;font-stretch:82%;letter-spacing:-.015em}
+.intro .lede{color:var(--sh-ink-2);font-size:15.5px;text-wrap:pretty}
+/* Two shelves, side by side: what we've written, and the tool. Neither one comes first on a wide screen. */
+.shelves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+@media (max-width:920px){.shelves{grid-template-columns:minmax(0,1fr)}}
+.shelf{display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:18px;background:var(--sh-sheet);border:1px solid var(--sh-rule);min-width:0;scroll-margin-top:64px}
+.shelf-h{display:flex;flex-direction:column;gap:3px}
+.shelf-h .sk{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--sh-ink-3)}
+.shelf-h h2{font-size:24px;font-weight:780;line-height:1.1}
+.shelf-h p{font-size:14px;color:var(--sh-ink-2)}
+.docs,.tools{display:flex;flex-direction:column;gap:10px}
+.doc,.tool{position:relative;display:flex;flex-direction:column;gap:6px;padding:15px 16px;border-radius:14px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule);color:inherit;text-decoration:none;min-width:0;transition:border-color .15s,transform .15s}
+.doc:hover,.tool:hover{border-color:var(--sh-accent-line);transform:translateY(-1px)}
+.doc .tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
+.tag.alt{background:var(--sh-sheet-3);color:var(--sh-ink-2)}
+.doc b,.tool h3{font-family:var(--sh-f-display);font-size:19px;font-weight:780;line-height:1.12;font-stretch:86%}
+.doc .d,.tool .d{font-size:13.5px;color:var(--sh-ink-2)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;font-size:12.5px;color:var(--sh-ink-3);padding-top:2px}
+.foot .go{color:var(--sh-accent-ink);font-weight:700;font-size:13px}
+.tool .tv{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--sh-ink-3)}
+.tool h3 a{color:inherit;text-decoration:none}
+.tool h3 a::after{content:"";position:absolute;inset:0;border-radius:14px}          /* the whole card opens it */
+.tool .foot a{position:relative;z-index:1;color:var(--sh-ink-3)}
+.tool .foot a:hover{color:var(--sh-ink)}
+.last{font-size:12.5px;color:var(--sh-ink-3);min-height:1.4em}
 .last b{color:var(--sh-ink-2);font-weight:650}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:2px}
-.acts .btn{flex:1 1 auto}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.more a{display:flex;flex-direction:column;gap:2px;padding:11px 14px;border-radius:12px;border:1px dashed var(--sh-rule-2);color:inherit;text-decoration:none}
+.more a:hover{border-style:solid;border-color:var(--sh-accent-line)}
+.more b{font-size:14px;font-weight:700}
+.more span{font-size:12.5px;color:var(--sh-ink-3)}
+#activity{scroll-margin-top:64px}
 .grid2{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .sheetline{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule)}
@@ -45,12 +63,6 @@
 .tabs li b{color:var(--sh-ink);font-weight:650}
 .stack{display:flex;flex-direction:column;gap:10px}
 .stack .btn{width:100%}
-.docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
-.doc{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:12px;background:var(--sh-sheet-2);border:1px solid var(--sh-rule);text-decoration:none;color:inherit}
-.doc:hover{border-color:var(--sh-accent-line)}
-.doc .dk{font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--sh-accent-ink)}
-.doc b{font-family:var(--sh-f-display);font-size:18px;font-weight:760;font-stretch:88%}
-.doc span:last-child{font-size:13.5px;color:var(--sh-ink-2)}
 .rolenote{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--sh-prop-soft);color:var(--sh-ink-2);max-width:70ch}
 .rolenote b{color:var(--sh-prop)}
 </style>
@@ -75,39 +87,47 @@
     reviewer: 'You can comment, press Yes or No on any item, and give the final answer. Values are locked for you.'
   };
   let CFG = {};
+  const fmtDay = d => { const t = new Date(d + 'T12:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}); };
   function home() {
     BITUI.top($('#top'), '/');
     const me = BIT.me;
-    main.innerHTML = `<div style="display:flex;flex-direction:column;gap:26px">
-      <div class="intro">
-        <p class="k">Build in Tulsa · Intake &amp; Review</p>
-        <h1>Hi ${esc(me.name.split(' ')[0])}. Where are you picking up?</h1>
-        <p>Both versions save to the same place as you type. Every change is logged with who made it and what it was before, so you can see what moved since you last looked.</p>
+    main.innerHTML = `<div style="display:flex;flex-direction:column;gap:22px">
+      <header class="intro">
+        <p class="k" id="bh-hi">Hi ${esc(me.name.split(' ')[0])}</p>
+        <h1>Build in Tulsa</h1>
+        <p class="lede">Everything the team has on BiT’s programs: the handbooks we’ve written about how each one works, and the Intake &amp; Review tool BiT uses to check our drafts with us, program by program.</p>
         ${ROLE_NOTE[me.role] ? `<p class="rolenote"><b>${esc(BIT.roleName(me.role))}.</b> ${ROLE_NOTE[me.role]}</p>` : ''}
-      </div>
-      <div class="cards">
-        <section class="card" aria-labelledby="c1">
-          <p class="ck">Version 1 · In use with BiT</p>
-          <h2 id="c1">Check-in form</h2>
-          <p>Walk BiT through each program in plain words, one phase at a time, with the picture BiT sees beside the questions.</p>
-          <div class="shape" aria-label="Organised by the four phases"><span class="ph">Intake &amp; Review</span><span class="ph">Participation</span><span class="ph">Post-participation</span><span class="ph">Tracking</span></div>
-          <p class="last" id="last-checkin"></p>
-          <div class="acts"><a class="btn pri" href="${U('/checkin/')}">Open the check-in form <span aria-hidden="true">→</span></a><a class="btn" href="${U('/checkin/guide.html')}" target="_blank" rel="noopener">Guide <span aria-hidden="true">↗</span></a></div>
+      </header>
+      <div class="shelves">
+        <section class="shelf" id="handbooks" aria-labelledby="h-docs">
+          <div class="shelf-h"><span class="sk">Read</span><h2 id="h-docs">Handbooks</h2><p>How a program works, from the first form to the cohort and on through participation, with the data model and a worked example.</p></div>
+          <div class="docs" id="docList"><p class="sub">Loading…</p></div>
         </section>
-        <section class="card" aria-labelledby="c2">
-          <p class="ck">Version 2 · Data model</p>
-          <h2 id="c2">Program setup</h2>
-          <p>Intake &amp; Review in the data model’s own names, set up level by level, with shared workflows and rubrics.</p>
-          <div class="shape" aria-label="Organised by the seven setup levels"><span class="lv"><b>1</b>Program</span><span class="lv"><b>2</b>Cohort</span><span class="lv"><b>3</b>Program Workflow</span><span class="lv"><b>4</b>Workflow</span><span class="lv"><b>5</b>Stage</span><span class="lv"><b>6</b>Rubric</span><span class="lv"><b>7</b>Criterion</span></div>
-          <p class="last" id="last-setup"></p>
-          <div class="acts"><a class="btn pri" href="${U('/setup/')}">Open program setup <span aria-hidden="true">→</span></a><a class="btn" href="${U('/setup/guide.html')}" target="_blank" rel="noopener">Guide <span aria-hidden="true">↗</span></a></div>
+        <section class="shelf" id="tools" aria-labelledby="h-tool">
+          <div class="shelf-h"><span class="sk">Work with BiT</span><h2 id="h-tool">Intake &amp; Review</h2><p>Two versions of the same check-in. Both save to the same place as you type, with who changed what.</p></div>
+          <div class="tools">
+            <article class="tool">
+              <p class="tv">Version 1 · In use with BiT</p>
+              <h3><a href="${U('/checkin/')}">Check-in form</a></h3>
+              <p class="d">Each program in plain words, one phase at a time: Intake &amp; Review, Participation, Post-participation, Tracking.</p>
+              <p class="last" id="last-checkin"></p>
+              <div class="foot"><span class="go">Open <span aria-hidden="true">→</span></span><a href="${U('/checkin/guide.html')}" target="_blank" rel="noopener">Guide <span aria-hidden="true">↗</span></a></div>
+            </article>
+            <article class="tool">
+              <p class="tv">Version 2 · Data model</p>
+              <h3><a href="${U('/setup/')}">Program setup</a></h3>
+              <p class="d">Intake &amp; Review in the data model’s own names, level by level, from Program down to Criterion.</p>
+              <p class="last" id="last-setup"></p>
+              <div class="foot"><span class="go">Open <span aria-hidden="true">→</span></span><a href="${U('/setup/guide.html')}" target="_blank" rel="noopener">Guide <span aria-hidden="true">↗</span></a></div>
+            </article>
+          </div>
+          <div class="more">
+            <a href="${U('/changes/')}"><b>What changed</b><span>Every edit, who made it, and what it was before</span></a>
+            <a href="${U('/lists/')}"><b>Option lists</b><span>The choices in program setup’s dropdowns</span></a>
+          </div>
         </section>
       </div>
-      <section class="panel" aria-labelledby="h-docs" id="docs">
-        <div class="head"><h2 id="h-docs">Handbooks</h2><a href="/" style="font-size:13.5px;font-weight:650">Everything in the IS hub →</a></div>
-        <div class="docs" id="docList"><p class="sub">Loading…</p></div>
-      </section>
-      <div class="grid2">
+      <div class="grid2" id="activity">
         <section class="panel" aria-labelledby="h-ch">
           <div class="head"><h2 id="h-ch">What changed lately</h2><a href="${U('/changes/')}" style="font-size:13.5px;font-weight:650">See all changes →</a></div>
           <div class="feed" id="feed"><p class="sub">Loading…</p></div>
@@ -133,8 +153,12 @@
     $('#dl').addEventListener('click', download);
     BIT.call('listDocs').then(r => {
       const docs = (r.docs || []).filter(d => d.section === 'bit'), el = $('#docList');
-      el.innerHTML = docs.length ? docs.map(d => `<a class="doc" href="/bit/docs/${esc(d.slug)}/"><span class="dk">${esc(d.kind || 'Document')}${d.program ? ' · ' + esc(d.program) : ''}</span><b>${esc(d.title)}</b><span>${esc(d.description)}</span></a>`).join('')
+      el.innerHTML = docs.length ? docs.map(d => `<a class="doc" href="${U('/docs/' + encodeURIComponent(d.slug) + '/')}">
+          <span class="tags"><span class="tag">${esc(d.kind || 'Document')}</span>${d.program ? `<span class="tag alt">${esc(d.program)}</span>` : ''}</span>
+          <b>${esc(d.title)}</b><span class="d">${esc(d.description)}</span>
+          <span class="foot"><span class="go">Read <span aria-hidden="true">→</span></span>${d.updated ? `<span>Updated ${esc(fmtDay(d.updated))}</span>` : ''}</span></a>`).join('')
         : '<p class="empty">No handbooks yet.</p>';
+      if (/^#(handbooks|tools|activity)$/.test(location.hash)) $(location.hash).scrollIntoView();     // the IS bar's Handbooks link
     }).catch(e => { $('#docList').innerHTML = `<p class="msg err">The handbooks didn’t load: ${esc(BITUI.errText(e))}</p>`; });
     watchFeed();
     BIT.one('config', 'export').then(c => { CFG = c || {}; drawSheet(); }).catch(() => drawSheet());

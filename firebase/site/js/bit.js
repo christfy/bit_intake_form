@@ -756,32 +756,26 @@
   // The check-in and program setup have their own top bar (phase, program, save status). This thin strip above it has
   // the same links as the other pages, so Home, What changed and the rest are one click away. It scrolls away; the
   // form's own bar stays put as before.
+  // The IS bar (js/isbar.js) on the two forms: inside each form's own sticky header, so the page measures it with the
+  // header and nothing slides under it. Program setup hides its header until a program loads; till then the bar sits
+  // on its own at the top.
   function mainNav() {
-    if (!/^\/(checkin|setup)\//.test(PAGE) || document.getElementById('bit-nav')) return;
+    if (!/^\/(checkin|setup)\//.test(PAGE) || !window.ISBAR) return;
     const here = PAGE.indexOf('/checkin/') === 0 ? '/checkin/' : '/setup/';
-    const links = [['/', 'BiT home'], ['/checkin/', 'Check-in'], ['/setup/', 'Program setup'], ['/changes/', 'What changed'], ['/lists/', 'Option lists']];
-    if (BIT.can('admin')) links.push(['/admin/', 'Admin']);
+    const head = here === '/checkin/' ? document.querySelector('header.bar') : document.getElementById('head');
     const st = document.createElement('style');
-    st.textContent = `
-#bit-nav{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;min-height:40px;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));background:var(--sh-sheet);border-bottom:1px solid var(--sh-rule);font:13px/1.3 var(--sh-f-body,system-ui,sans-serif)}
-#bit-nav .l{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
-#bit-nav .l::-webkit-scrollbar{display:none}
-#bit-nav a{color:var(--sh-ink-2);text-decoration:none;font-weight:600;padding:6px 9px;border-radius:7px;white-space:nowrap}
-#bit-nav a:hover{background:var(--sh-sheet-3);color:var(--sh-ink)}
-#bit-nav a[aria-current=page]{color:var(--sh-ink);box-shadow:inset 0 0 0 1px var(--sh-rule-2)}
-#bit-nav a.home{color:var(--sh-accent-ink)}
-#bit-nav .r{display:flex;align-items:center;gap:8px;color:var(--sh-ink-3);white-space:nowrap}
-#bit-nav .r b{color:var(--sh-ink-2);font-weight:650}
-#bit-nav .role{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
-#bit-nav button{border:0;background:none;padding:6px 2px;font:inherit;color:var(--sh-ink-3);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-@media (max-width:640px){#bit-nav .r b{display:none}#bit-nav{flex-wrap:nowrap}}`;
+    st.textContent = `.bar > #isbar{--isb-max:1360px;border-bottom-color:var(--sh-rule)}
+#head > #isbar{margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)))}`;
     document.head.appendChild(st);
-    const nav = document.createElement('nav');
-    nav.id = 'bit-nav'; nav.setAttribute('aria-label', 'Site');
-    nav.innerHTML = `<div class="l"><a href="/" class="home">← IS Hub</a>${links.map(([h, t]) => `<a href="${BASE + h}"${h === here ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>
-      <div class="r"><b>${esc(BIT.me.name)}</b>${BIT.me.role !== 'editor' ? `<span class="role">${esc(BIT.roleName(BIT.me.role))}</span>` : ''}<button type="button" data-bit-signout>Sign out</button></div>`;
-    nav.querySelector('[data-bit-signout]').addEventListener('click', async () => { await flushChanges(); BIT.signOut(); });
-    document.body.insertBefore(nav, document.body.firstChild);
+    const opts = {section: 'bit', page: ISBAR.PAGES[here], here, me: {name: BIT.me.name, role: BIT.me.role, roleName: BIT.roleName(BIT.me.role)}, admin: BIT.can('admin')};
+    const onSignOut = async () => { await flushChanges(); BIT.signOut(); };
+    const place = () => {
+      const inHead = head && !head.hidden, into = inHead ? head : document.body, bar = document.getElementById('isbar');
+      if (bar && bar.parentNode === into) return;
+      ISBAR.mount(Object.assign({mode: inHead ? 'inhead' : 'sticky'}, opts), {into, before: into.firstChild, onSignOut});
+    };
+    place();
+    if (head) new MutationObserver(place).observe(head, {attributes: true, attributeFilter: ['hidden']});
   }
   BIT.ready.then(() => { if (document.body) mainNav(); else document.addEventListener('DOMContentLoaded', mainNav); }, () => {});
 

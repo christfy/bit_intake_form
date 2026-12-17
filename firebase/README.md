@@ -22,7 +22,7 @@ The domain's root is the **IS hub**: **https://is.tulsaforyou.com/** (and `tulsa
 | Address | What it is |
 | --- | --- |
 | `/` | The IS hub. Signed out: what the hub is, and Sign in. Signed in: every tool and document. |
-| `/bit/` | BiT's home page: both versions, its handbooks, the latest changes, and the report. |
+| `/bit/` | BiT's home page: the handbooks and the Intake & Review tool side by side, then the latest changes and the report. `/bit/#handbooks` goes straight to the handbooks. |
 | `/bit/checkin/`, `/bit/setup/` | The two versions, with BiT's links in a thin bar above each. |
 | `/bit/changes/` | What changed. Filters stay in the address, so a filtered view can be shared: `/bit/changes/?program=we-build`. |
 | `/bit/lists/` | Option lists. Everyone can read them; Editors and Admins change them. |
@@ -30,6 +30,8 @@ The domain's root is the **IS hub**: **https://is.tulsaforyou.com/** (and `tulsa
 | `/bit/docs/<name>/` | A document, such as `/bit/docs/participation-handbook/`. |
 
 Everyone signs in at `/`. Open any other page while signed out and it sends you there, then back to that page once you're in.
+
+**The IS bar.** Every page opens with the same strip across the top (`site/js/isbar.js`): the trail back (IS Hub / Build in Tulsa / this page, each step a link), BiT's pages (Handbooks, Check-in, Program setup, What changed, Option lists, and Admin for admins), and who's signed in with Sign out. It stays at the top as you scroll; on the check-in and program setup it sits inside their own sticky bar. On a document it's the first thing on the page and scrolls away with it, because the handbooks have their own sticky header. The guides get it baked in when the site is built. To add a program area, add it to `SECTIONS` in `isbar.js`.
 
 **Old addresses still work.** `/bit-intake-form/…` and the addresses from before that (`/checkin/`, `/setup/`, `/changes/`, `/lists/`, `/admin/`) redirect to the same page under `/bit/` (the redirects are in `firebase.json`). `/#we-build` opens the check-in at that program, as before.
 

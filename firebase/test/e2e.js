@@ -84,7 +84,7 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   const tiles = await chris.$$eval('#is-hub .tile h3 a', l => l.map(a => a.textContent + ' ' + a.getAttribute('href')));
   ok(tiles.join('|') === 'Intake & Review /bit/|Intake & Review Handbook /bit/docs/intake-review-handbook/|Participation Handbook /bit/docs/participation-handbook/', 'signed in, the hub lists BiT’s tool and both handbooks', tiles);
   await chris.screenshot({path: path.join(os.tmpdir(), 'fb-hub-in.png'), fullPage: true});
-  ok(/Admin/.test(await chris.textContent('#top')), 'top bar shows the admin link');
+  ok(/Admin/.test(await chris.textContent('#isbar')) && await chris.textContent('#isbar .isb-crumbs') === 'ISIS Hub', 'the IS bar on the hub: just the hub, and Chris as an admin');
   const people = await dump('people');
   ok(people.length === 1 && people[0]._id === 'chris@example.org' && people[0].role === 'admin', 'people/chris@example.org is an admin (email lowercased)', people.map(p => p._id + ':' + p.role));
 
@@ -121,11 +121,17 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   ok(await chris.$eval('tr[data-email="chris@example.org"] [data-role]', e => e.disabled), 'you can’t change your own role');
 
   await gabe.goto(APP + '/');
-  await gabe.goto(APP + '/'); await gabe.waitForSelector('.intro h1');
-  ok(/Hi Gabe/.test(await gabe.textContent('.intro h1')) && !/Admin/.test(await gabe.textContent('#top nav')), 'Gabe is in, as an editor, no admin link');
+  await gabe.goto(APP + '/'); await gabe.waitForSelector('#bh-hi');
+  ok(/Hi Gabe/.test(await gabe.textContent('#bh-hi')) && await gabe.textContent('.intro h1') === 'Build in Tulsa' && !(await gabe.$('#isbar a[href="/bit/admin/"]')), 'Gabe is in, as an editor, no admin link');
   await gabe.waitForSelector('#docList .doc');
   ok((await gabe.$$eval('#docList .doc', l => l.map(a => a.getAttribute('href')))).join(',') === '/bit/docs/intake-review-handbook/,/bit/docs/participation-handbook/', 'BiT’s home lists its handbooks');
-  ok(await gabe.$eval('#top a.up', a => a.getAttribute('href')) === '/', 'BiT’s pages link back to the IS hub');
+  ok(await gabe.$eval('#isbar a.isb-home', a => a.getAttribute('href')) === '/' && /Build in Tulsa/.test(await gabe.textContent('#isbar .isb-cur')), 'BiT’s home: the IS bar reads IS Hub / Build in Tulsa, and links back to the hub');
+  // The handbooks and the tool sit side by side, both in the first screen, handbooks first
+  const shelves = await gabe.$$eval('.shelf', l => l.map(e => { const r = e.getBoundingClientRect(); return {id: e.id, top: Math.round(r.top), left: Math.round(r.left)}; }));
+  ok(shelves.map(x => x.id).join(',') === 'handbooks,tools' && shelves[0].top === shelves[1].top && shelves[0].left < shelves[1].left && shelves[0].top < 400, 'BiT’s home opens on two shelves side by side: Handbooks, then Intake & Review', shelves);
+  await gabe.click('#isbar a[href="/bit/#handbooks"]'); await gabe.waitForTimeout(400);
+  ok(gabe.url().endsWith('/bit/#handbooks') && await gabe.evaluate(() => Math.abs(document.querySelector('#handbooks').getBoundingClientRect().top - document.querySelector('#isbar').getBoundingClientRect().bottom) < 40), 'the bar’s Handbooks link goes to the shelf, and doesn’t send you to the check-in', gabe.url());
+  await gabe.screenshot({path: path.join(os.tmpdir(), 'fb-bit-home.png')});
   await gabe.goto(APP + '/admin/'); await gabe.waitForSelector('main h2');
   ok(/Only admins/.test(await gabe.textContent('main h2')), 'an editor can’t open the admin page');
 
@@ -172,9 +178,13 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   ok(await gci.inputValue('#b-rhythm') === 'twice a year', 'check-in opens on the imported save');
 
   await chris.goto(APP + '/checkin/#we-build'); await chris.waitForSelector('.acc');
-  await chris.waitForSelector('#bit-nav');
-  ok((await chris.$$eval('#bit-nav a', l => l.map(a => a.textContent.replace('← ', '')))).join(',') === 'IS Hub,BiT home,Check-in,Program setup,What changed,Option lists,Admin', 'check-in: the site’s links sit above the form');
-  ok(await chris.$eval('#bit-nav a[aria-current=page]', a => a.getAttribute('href')) === '/bit/checkin/', 'check-in: its own link is marked, inside /bit');
+  await chris.waitForSelector('header.bar > #isbar');
+  ok((await chris.$$eval('#isbar .isb-links a', l => l.map(a => a.textContent))).join(',') === 'Handbooks,Check-in,Program setup,What changed,Option lists,Admin' &&
+     (await chris.$$eval('#isbar .isb-crumbs a', l => l.map(a => a.getAttribute('href')))).join(',') === '/,/bit/' && await chris.textContent('#isbar .isb-page') === 'Check-in form', 'check-in: the site’s links sit above the form');
+  ok(await chris.$eval('#isbar a[aria-current=page]', a => a.getAttribute('href')) === '/bit/checkin/', 'check-in: its own link is marked, inside /bit');
+  await chris.evaluate(() => window.scrollTo(0, 1500)); await chris.waitForTimeout(250);
+  ok(await chris.evaluate(() => document.querySelector('#isbar').getBoundingClientRect().top) >= -1 && await chris.evaluate(() => document.querySelector('#isbar').getBoundingClientRect().top) <= 1, 'check-in: the IS bar stays at the top as you scroll, inside the page’s own bar');
+  await chris.evaluate(() => window.scrollTo(0, 0));
   ok(await chris.$eval('.bar a.brand', a => a.getAttribute('href')) === '/bit/' && /\/bit\/checkin\/guide\.html$/.test(await chris.$eval('a.tg.gd', a => a.href)), 'check-in: its own Home and Guide links stay inside the base');
   await chris.screenshot({path: path.join(os.tmpdir(), 'fb-checkin-nav.png')});
   await chris.fill('#b-rhythm', 'three times a year'); await chris.keyboard.press('Escape'); await chris.waitForTimeout(1600);
@@ -252,12 +262,25 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
 
   // View only
   const vera = await newPage('vera'); await signIn(vera, 'vera@example.org'); await hubReady(vera);
-  await vera.goto(APP + '/'); await vera.waitForSelector('.intro h1');
+  await vera.goto(APP + '/'); await vera.waitForSelector('#bh-hi');
   ok(/^View only\./.test(await vera.textContent('.rolenote')), 'BiT’s home says what View only can do');
   await vera.goto(APP + '/docs/participation-handbook/#tabs');
   await vera.waitForFunction(() => document.title === 'W.E. Build · Participation Handbook', null, {timeout: 20000});
   ok(/\/bit\/docs\/participation-handbook\/#tabs$/.test(vera.url()) && await vera.evaluate(() => document.querySelectorAll('.chapter').length) > 2, 'view only can read a handbook, at its own address, #section kept', vera.url());
   await vera.screenshot({path: path.join(os.tmpdir(), 'fb-doc.png')});
+  ok((await vera.$$eval('#isbar .isb-crumbs a', l => l.map(a => a.getAttribute('href')))).join(',') === '/,/bit/' && await vera.textContent('#isbar .isb-page') === 'Participation Handbook' &&
+     await vera.$eval('#isbar a[aria-current=page]', a => a.textContent) === 'Handbooks' && /View only/.test(await vera.textContent('#isbar .isb-who')), 'a handbook opens with the IS bar on top: IS Hub / Build in Tulsa / its name');
+  ok(await vera.evaluate(() => document.body.firstElementChild.id === 'isbar' && document.querySelectorAll('#isbar').length === 1), 'the bar is the first thing on the page, once');
+  await vera.click('#isbar .isb-crumbs a[href="/bit/"]'); await vera.waitForURL(u => u.pathname === '/bit/'); await vera.waitForSelector('#bh-hi');
+  ok(true, 'from a handbook, Build in Tulsa goes back to BiT’s home');
+  // Sign out from a handbook goes through the hub (a separate browser, so Vera stays signed in here)
+  const vso = await newPage('vera-out'); await vso.goto(FB + '/?fake'); await vso.evaluate(t => localStorage.setItem('fake:auth', t), await vera.evaluate(() => localStorage.getItem('fake:auth')));
+  await vso.goto(APP + '/docs/intake-review-handbook/'); await vso.waitForFunction(() => /Intake &|Intake & Review/.test(document.title) && document.querySelector('#isbar [data-isbar-signout]'), null, {timeout: 20000});
+  await vso.click('#isbar [data-isbar-signout]'); await vso.waitForSelector('#email');
+  ok(new URL(vso.url()).pathname === '/' && !new URL(vso.url()).search, 'Sign out on a handbook signs you out and leaves you at the hub’s sign-in', vso.url());
+  // The guides are public pages: the bar is baked in, without a name
+  const gd = await newPage('guide'); await gd.goto(APP + '/setup/guide.html');
+  ok(await gd.$eval('#isbar a.isb-home', a => a.getAttribute('href')) === '/' && await gd.textContent('#isbar .isb-page') === 'Program setup guide' && !(await gd.$('#isbar .isb-who')), 'the guides have the IS bar too');
   await vera.goto(APP + '/checkin/#we-build'); await vera.waitForSelector('.acc'); await vera.waitForTimeout(900);
   const val0 = await vera.inputValue('#b-rhythm');
   ok(await vera.$eval('#b-rhythm', e => e.readOnly), 'view only: fields are read-only');
@@ -372,14 +395,14 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   const pt = await chris.$$eval('#cb-list .cbo', l => l.map(e => e.textContent.trim()));
   await chris.keyboard.press('Escape');
   ok(!pt.some(t => /^Award/.test(t)) && pt.some(t => /^Venture studio/.test(t)), 'program setup’s dropdown follows the edited list', pt.slice(0, 12));
-  await gabe.goto(APP + '/setup/#we-build'); await gabe.waitForSelector('#bit-nav'); await gabe.waitForSelector('#form .rec');
-  ok(!(await gabe.$('#bit-nav a[href$="/admin/"]')) && await gabe.$eval('#bit-nav a[aria-current=page]', a => a.getAttribute('href')) === '/bit/setup/', 'setup: the links are there, without Admin for an editor');
-  ok(await gabe.$$eval('a[href^="/"]', l => l.every(a => a.getAttribute('href') === '/' || a.getAttribute('href').indexOf('/bit/') === 0)), 'setup: every link stays inside /bit, except the one back to the hub');
-  ok(await gabe.$eval('#bit-nav a.home', a => a.getAttribute('href')) === '/', 'setup: the first link goes back to the IS hub');
+  await gabe.goto(APP + '/setup/#we-build'); await gabe.waitForSelector('#head > #isbar'); await gabe.waitForSelector('#form .rec');
+  ok(!(await gabe.$('#isbar a[href$="/admin/"]')) && await gabe.$eval('#isbar a[aria-current=page]', a => a.getAttribute('href')) === '/bit/setup/', 'setup: the links are there, without Admin for an editor');
+  ok(await gabe.$$eval('a[href^="/"]', l => l.every(a => ['/', '/?signout=1'].includes(a.getAttribute('href')) || a.getAttribute('href').indexOf('/bit/') === 0)), 'setup: every link stays inside /bit, except the hub and Sign out');
+  ok(await gabe.$eval('#isbar a.isb-home', a => a.getAttribute('href')) === '/', 'setup: the first link goes back to the IS hub');
   await gabe.screenshot({path: path.join(os.tmpdir(), 'fb-setup-nav.png')});
   await gabe.evaluate(() => window.scrollTo(0, 600)); await gabe.waitForTimeout(200);
-  ok(await gabe.evaluate(() => document.querySelector('#head').getBoundingClientRect().top) <= 1, 'setup: its own bar still sticks to the top when scrolled');
-  await gabe.click('#bit-nav a[href="/bit/"]'); await gabe.waitForURL(APP + '/'); await gabe.waitForSelector('.intro h1');
+  ok(await gabe.evaluate(() => document.querySelector('#head').getBoundingClientRect().top) <= 1 && await gabe.evaluate(() => Math.abs(document.querySelector('#isbar').getBoundingClientRect().top)) <= 1, 'setup: its own bar, with the IS bar in it, still sticks to the top when scrolled');
+  await gabe.click('#isbar .isb-crumbs a[href="/bit/"]'); await gabe.waitForURL(APP + '/'); await gabe.waitForSelector('#bh-hi');
   ok(true, 'setup: BiT home goes back to the BiT home page');
   await gabe.goto(APP + '/changes/?kind=comment'); await gabe.waitForSelector('.ch');
   ok((await gabe.$$eval('.ch .chip.k-comment', l => l.length)) >= 3, 'What changed lists the comments');
@@ -485,15 +508,15 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   await other.waitForFunction(() => /isn’t the address/.test(((document.querySelector('#msg') || {}).textContent || '')));
   ok(true, 'the wrong address is refused');
   await other.fill('#email', 'gabe@example.org'); await other.click('#f button[type=submit]');
-  await other.waitForURL(u => u.pathname === '/bit/'); await other.waitForSelector('.intro h1');
-  ok(/Hi Gabe/.test(await other.textContent('.intro h1')), 'the right one signs in, and lands where the link was asked for (BiT home)');
+  await other.waitForURL(u => u.pathname === '/bit/'); await other.waitForSelector('#bh-hi');
+  ok(/Hi Gabe/.test(await other.textContent('#bh-hi')), 'the right one signs in, and lands where the link was asked for (BiT home)');
   const used = await newPage('used'); await used.goto(await linkFor('gabe@example.org')); await used.waitForSelector('#f');
   // the same browser profile has no saved email, so it asks; the code was already used
   await used.fill('#email', 'gabe@example.org'); await used.click('#f button[type=submit]');
   await used.waitForFunction(() => /expired or was already used/.test(((document.querySelector('#msg') || {}).textContent || '')));
   ok(true, 'a used link says so');
   // sign out
-  await gabe.goto(APP + '/'); await gabe.waitForSelector('[data-signout]'); await gabe.click('[data-signout]');
+  await gabe.goto(APP + '/'); await gabe.waitForSelector('#isbar [data-isbar-signout]'); await gabe.click('#isbar [data-isbar-signout]');
   await gabe.waitForSelector('#email'); ok(true, 'sign out goes back to sign in');
 
   /* ------------------------------------------------------------ phone width */
@@ -502,13 +525,15 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   await ph.goto(FB + '/'); await hubReady(ph);
   ok(await ph.evaluate(() => document.documentElement.scrollWidth) <= 390, 'phone: the hub fits');
   await ph.screenshot({path: path.join(os.tmpdir(), 'fb-phone-hub.png'), fullPage: true});
-  for (const p of ['/', '/changes/', '/admin/']) {
-    await ph.goto(FB + p); await ph.waitForTimeout(1200);
+  for (const p of ['/', '/changes/', '/admin/', '/docs/participation-handbook/']) {
+    await ph.goto(APP + p); await ph.waitForTimeout(p.includes('docs') ? 2500 : 1200);
+    const row = await ph.evaluate(() => { const c = document.querySelector('#isbar .isb-crumbs'), w = document.querySelector('#isbar .isb-who'); return !w || Math.abs(c.getBoundingClientRect().top - w.getBoundingClientRect().top) < 8; });
+    ok(row, `phone: ${p}: the trail and Sign out share the bar’s first line`);
     const sw = await ph.evaluate(() => document.documentElement.scrollWidth);
     ok(sw <= 390, `phone: ${p} fits`, sw);
-    await ph.screenshot({path: path.join(os.tmpdir(), 'fb-phone' + p.replace(/\//g, '_') + '.png'), fullPage: true});
+    await ph.screenshot({path: path.join(os.tmpdir(), 'fb-phone' + p.replace(/\//g, '_') + '.png'), fullPage: !p.includes('docs')});
   }
-  for (const [p, n] of [['/', 'home'], ['/changes/', 'changes'], ['/admin/', 'admin']]) { await chris.goto(FB + p); await chris.waitForTimeout(1200); await chris.screenshot({path: path.join(os.tmpdir(), 'fb-desk-' + n + '.png'), fullPage: true}); }
+  for (const [p, n] of [['/', 'home'], ['/changes/', 'changes'], ['/admin/', 'admin']]) { await chris.goto(APP + p); await chris.waitForTimeout(1200); await chris.screenshot({path: path.join(os.tmpdir(), 'fb-desk-' + n + '.png'), fullPage: true}); }
   const dk = await newPage('dark', {colorScheme: 'dark'}); await dk.goto(FB + '/?fake'); await dk.evaluate(t => localStorage.setItem('fake:auth', t), await chris.evaluate(() => localStorage.getItem('fake:auth')));
   await dk.goto(APP + '/changes/'); await dk.waitForSelector('.ch'); await dk.screenshot({path: path.join(os.tmpdir(), 'fb-dark-changes.png')});
 
