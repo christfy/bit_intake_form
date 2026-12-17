@@ -104,6 +104,9 @@ input:focus,select:focus{outline:2px solid var(--sh-accent);outline-offset:0;bor
 .chip.k-answer{background:var(--sh-warn-soft);color:var(--sh-warn)}
 .chip.k-add{background:var(--sh-ok-soft);color:var(--sh-ok)}
 .chip.k-remove{background:var(--sh-ns-soft);color:var(--sh-ns)}
+.chip.k-putback{background:var(--sh-sheet-3);color:var(--sh-ink-2)}
+.ch .items .pb{align-self:flex-start;margin-top:2px;padding:2px 9px;border-radius:999px;border:1px solid var(--sh-rule-2);font-size:12px;font-weight:650;color:var(--sh-ink-2);text-decoration:none}
+.ch .items .pb:hover{border-color:var(--sh-accent-line);color:var(--sh-accent-ink);background:var(--sh-accent-soft)}
 .chip.k-comment{background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
 
 /* one change, or a burst of them: one person's edits to one program */

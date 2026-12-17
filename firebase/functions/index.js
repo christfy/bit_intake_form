@@ -205,6 +205,23 @@ function docsManifest() {
   return DOCS;
 }
 const GZ = new Map();          // slug -> base64 of the gzipped page, kept while the function stays warm
+// A backup an admin keeps: every collection in the database, every document as saved, in one file. Nothing is changed.
+// Dates Firestore keeps as timestamps come out as ISO text. Sent compressed; the Admin page unpacks it and saves it.
+const plain = v => v && typeof v.toDate === 'function' ? v.toDate().toISOString()
+  : Array.isArray(v) ? v.map(plain) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v;
+exports.backupAll = onCall({region: REGION, memory: '1GiB', timeoutSeconds: 300}, async req => {
+  const c = await admin(req);
+  const out = {what: 'Everything in the IS hub’s database (Firestore), as saved', exportedAt: new Date().toISOString(), by: c.person.name || c.email,
+    project: process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || '', counts: {}, collections: {}};
+  for (const ref of await db.listCollections()) {
+    const snap = await ref.get();
+    out.collections[ref.id] = snap.docs.map(d => Object.assign({_id: d.id}, plain(d.data())));
+    out.counts[ref.id] = snap.size;
+  }
+  const json = JSON.stringify(out);
+  return {counts: out.counts, bytes: Buffer.byteLength(json), exportedAt: out.exportedAt, gz: zlib.gzipSync(json).toString('base64')};
+});
+
 exports.listDocs = onCall({region: REGION}, async req => {
   await member(req);
   const m = docsManifest();

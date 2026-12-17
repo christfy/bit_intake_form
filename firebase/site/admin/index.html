@@ -64,8 +64,8 @@ td.act{text-align:right;white-space:nowrap}
       return;
     }
     main.innerHTML = `<div style="display:flex;flex-direction:column;gap:20px">
-      <div class="intro"><h1>Admin</h1><p>Who can sign in, which drafts the pages start from, bringing over the old site’s data, and where the report goes.</p></div>
-      <nav class="jump" aria-label="On this page"><a href="#people">People</a><a href="#drafts">Drafts</a><a href="#import">Bring over old data</a><a href="#export">Report sheet</a></nav>
+      <div class="intro"><h1>Admin</h1><p>Who can sign in, which drafts the pages start from, bringing over the old site’s data, where the report goes, and a backup of everything.</p></div>
+      <nav class="jump" aria-label="On this page"><a href="#people">People</a><a href="#drafts">Drafts</a><a href="#import">Bring over old data</a><a href="#export">Report sheet</a><a href="#shared">One record</a><a href="#backup">Backup</a></nav>
 
       <section class="panel" id="people" aria-labelledby="h1">
         <div class="head"><h2 id="h1">People</h2><span class="sub" id="pCount"></span></div>
@@ -120,9 +120,49 @@ td.act{text-align:right;white-space:nowrap}
         <div class="row"><button type="button" class="btn pri" id="eNow">Update the sheet now</button><button type="button" class="btn" id="eDl">Download as Excel</button></div>
         <p class="msg" id="eMsg" role="status"></p>
       </section>
+
+      <section class="panel" id="shared" aria-labelledby="h6">
+        <h2 id="h6">One record for both versions</h2>
+        <p class="sub">The check-in form and program setup each keep their own copy of Intake &amp; Review until this is turned on. Then they read and write one record, so an edit in either shows in the other. First settle where the two disagree, one difference at a time.</p>
+        <p class="sub" id="shState">Loading…</p>
+        <div class="row"><a class="btn pri" href="${BIT.url('/differences/')}">Settle the differences</a></div>
+      </section>
+
+      <section class="panel" id="backup" aria-labelledby="h5">
+        <h2 id="h5">Backup</h2>
+        <p class="sub">Everything in the database in one file: the list, both versions’ answers, every comment, every final answer and the whole change log, exactly as saved. Download one before a big change, and keep it somewhere safe. It changes nothing here.</p>
+        <div class="row"><button type="button" class="btn pri" id="bNow">Download everything</button></div>
+        <p class="msg" id="bMsg" role="status"></p>
+        <p class="sub" style="font-size:13px">Firebase can also keep a daily backup of its own, which you restore from the Firebase console. Turn it on under Firestore Database → Disaster recovery (step 10 in <code>firebase/README.md</code>).</p>
+      </section>
     </div>`;
-    people(); drafts(); importer(); exporter();
+    people(); drafts(); importer(); exporter(); backup();
+    BIT.one('config', 'shared').then(s => { $('#shState').innerHTML = s && s.on ? `<b>On</b>, since ${new Date(s.at).toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}${s.by ? ', turned on by ' + esc(s.by) : ''}.` : '<b>Off.</b> Each version keeps its own copy.'; }, () => { $('#shState').textContent = ''; });
     if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+  }
+
+  /* ------------------------------------------------------------------ backup */
+  function backup() {
+    $('#bNow').addEventListener('click', async () => {
+      $('#bNow').disabled = true; say($('#bMsg'), 'Gathering everything…');
+      try {
+        const r = await BIT.call('backupAll');
+        const bin = atob(r.gz), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blob = typeof DecompressionStream === 'function'
+          ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).blob()
+          : new Blob([bytes], {type: 'application/gzip'});
+        const day = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Chicago'}).format(new Date());
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([blob], {type: typeof DecompressionStream === 'function' ? 'application/json' : 'application/gzip'}));
+        a.download = `IS hub backup ${day}.json${typeof DecompressionStream === 'function' ? '' : '.gz'}`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        const n = Object.values(r.counts || {}).reduce((s, x) => s + x, 0);
+        say($('#bMsg'), `Downloaded: ${n.toLocaleString()} records in ${Object.keys(r.counts || {}).length} collections (${Math.round((r.bytes || 0) / 1024).toLocaleString()} KB).`, 'ok');
+      } catch (e) { console.error(e); say($('#bMsg'), e && /permission/.test(e.code || '') ? 'Only an admin can download a backup.' : 'The backup didn’t download. Try again in a minute.', 'err'); }
+      $('#bNow').disabled = false;
+    });
   }
 
   /* ------------------------------------------------------------------ people */

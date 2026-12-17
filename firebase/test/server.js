@@ -168,6 +168,7 @@ function adminQuery(col, q) {
 const adminDb = {
   doc: adminDoc,
   collection: adminQuery,
+  async listCollections() { return [...new Set([...DB.keys()].map(colOf))].sort().map(c => ({id: c, get: async () => adminQuery(c)._snap()})); },
   batch() { const w = []; return {set: (ref, data, opt) => { w.push({op: 'set', path: ref.path, data: clone(data), merge: !!(opt && opt.merge)}); }, delete: ref => { w.push({op: 'delete', path: ref.path}); }, async commit() { apply(w); }}; },
   async runTransaction(fn) { const w = []; const tx = {get: async r => r._snap ? r._snap() : r.get(), set: (ref, data) => { w.push({op: 'set', path: ref.path, data: clone(data)}); }}; const out = await fn(tx); apply(w); return out; }
 };

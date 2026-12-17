@@ -104,7 +104,7 @@
           <div class="docs" id="docList"><p class="sub">Loading…</p></div>
         </section>
         <section class="shelf" id="tools" aria-labelledby="h-tool">
-          <div class="shelf-h"><span class="sk">Work with BiT</span><h2 id="h-tool">Intake &amp; Review</h2><p>Two versions of the same check-in. Both save to the same place as you type, with who changed what.</p></div>
+          <div class="shelf-h"><span class="sk">Work with BiT</span><h2 id="h-tool">Intake &amp; Review</h2><p id="toolNote">Two versions of the check-in. They start from the same drafts, then each keeps its own answers: an edit in one doesn’t change the other. Both save as you type, with who changed what.</p></div>
           <div class="tools">
             <article class="tool">
               <p class="tv">Version 1 · In use with BiT</p>
@@ -151,6 +151,9 @@
       </div>
     </div>`;
     $('#dl').addEventListener('click', download);
+    BIT.one('config', 'shared').then(s => {           // once an admin turns on the shared record, the two versions are one
+      if (s && s.on) $('#toolNote').textContent = 'Two versions of the check-in, on one record: an edit in either shows in the other. Both save as you type, with who changed what.';
+    }, () => {});
     BIT.call('listDocs').then(r => {
       const docs = (r.docs || []).filter(d => d.section === 'bit'), el = $('#docList');
       el.innerHTML = docs.length ? docs.map(d => `<a class="doc" href="${U('/docs/' + encodeURIComponent(d.slug) + '/')}">

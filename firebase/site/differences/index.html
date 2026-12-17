@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>One record · BiT Intake &amp; Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/isbar.js"></script>
+<script src="/js/model.js"></script>
+<script src="/js/bit.js"></script>
+<script src="/js/ui.js"></script>
+<style>
+.intro{display:flex;flex-direction:column;gap:6px;max-width:74ch}
+.intro h1{font-weight:780;font-size:clamp(28px,4vw,38px);line-height:1.04}
+.intro p{color:var(--sh-ink-2)}
+.state{display:flex;flex-direction:column;gap:10px}
+.state .big{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+.state .dot{width:10px;height:10px;border-radius:50%;background:var(--sh-warn);flex:none}
+.state.on .dot{background:var(--sh-ok)}
+.prog-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.prog-h h2{font-size:22px;font-weight:760}
+.prog-h .n{font-size:13px;color:var(--sh-ink-3)}
+.diffs{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+.diff{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:10px 14px;padding:14px 0;border-top:1px solid var(--sh-rule);align-items:start}
+.diff:first-child{border-top:0}
+.diff .what{display:flex;flex-direction:column;gap:3px;min-width:0}
+.diff .what b{font-size:14.5px;line-height:1.3}
+.diff .what .shared{font-size:12px;color:var(--sh-ink-3)}
+.pick{position:relative;display:flex;flex-direction:column;gap:4px;padding:10px 12px 10px 38px;border-radius:12px;border:1px solid var(--sh-rule-2);background:var(--sh-sheet-2);cursor:pointer;min-width:0}
+.pick:hover{border-color:var(--sh-ink-3)}
+.pick input{position:absolute;left:12px;top:13px;width:16px;height:16px;margin:0;accent-color:var(--sh-accent)}
+.pick:has(input:checked){border-color:var(--sh-accent);background:var(--sh-accent-soft)}
+.pick .src{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--sh-ink-3)}
+.pick .val{font-size:14px;white-space:pre-wrap;word-break:break-word;max-height:9.5em;overflow:auto}
+.pick .val.none{color:var(--sh-ink-3);font-style:italic}
+.pick .who{font-size:12px;color:var(--sh-ink-3)}
+.bulk{display:flex;gap:8px;flex-wrap:wrap}
+.foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--sh-rule)}
+.settled{font-size:13px;color:var(--sh-ink-3)}
+.warn{padding:12px 14px;border-radius:12px;background:var(--sh-warn-soft);font-size:14px}
+@media (max-width:760px){.diff{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="top"></header>
+  <main id="main" style="display:flex;flex-direction:column;gap:20px">
+    <div class="intro">
+      <h1>One record for both versions</h1>
+      <p>The check-in form and program setup each kept their own copy of Intake &amp; Review: the steps, their reviewers and rubrics, the questions they score, and BiT’s answers on them. Before they share one record, settle where the two disagree. For each difference, keep the check-in’s value or program setup’s. Nothing changes until you save.</p>
+    </div>
+    <section class="panel state" id="state" aria-live="polite"><p class="sub">Loading…</p></section>
+    <div id="progs" style="display:flex;flex-direction:column;gap:18px"></div>
+  </main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const {$, esc} = BITUI;
+  const now = () => new Date().toISOString();
+  const day = t => t ? new Date(t).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '';
+  let M = null, CI = {}, DRAFT = null, CH = [], SH = {on: false}, PROGS = [];
+  const pick = {};                     // difference -> 'ci' | 'setup'
+  const say = (el, text, kind) => { el.className = 'msg' + (kind ? ' ' + kind : ''); el.textContent = text || ''; };
+
+  // The check-in's own copy of a program: its saved Intake & Review, or the draft it started from
+  const ciOf = pid => { const d = CI[pid]; let p = null; try { p = d && JSON.parse(d.profile); } catch (e) {} return p || (DRAFT.programs || []).find(x => x.id === pid) || null; };
+  const linksOf = pid => { const d = CI[pid]; let l = null; try { l = d && JSON.parse(d.links || 'null'); } catch (e) {} return l || (SH.links || {})[pid] || {}; };
+  const settledKey = (pid, d) => pid + '|' + d.id;
+  const isSettled = (pid, d) => { const s = (SH.settled || {})[settledKey(pid, d)]; return !!s && s.ci === d.ci && s.setup === d.setup; };
+  // Who last changed each side, from What changed
+  function lastBy(app, pid, key) {
+    if (!key) return null;
+    // setup's records are shared, so its change may have been made from another program that uses the same one
+    const c = CH.find(x => x.app === app && (app === 'setup' || x.programId === pid) && !/^settle\|/.test(x.key || '') && x.key && (x.key === key || x.key.indexOf(key + '.') === 0 || x.key.indexOf(key + '|') === 0 || x.key.indexOf(key + ':') === 0));
+    return c ? `${c.by || c.byEmail || 'Someone'} · ${day(c.at)}` : '';
+  }
+  function draftValue(pid, d) {
+    const dr = (DRAFT.programs || []).find(x => x.id === pid);
+    if (!dr || !CI[pid]) return true;               // never saved in the check-in: it's the draft
+    const one = BITModel.differences(M, pid, dr, linksOf(pid)).find(x => x.id === d.id);
+    return one ? one.ci === d.ci : false;
+  }
+
+  async function load() {
+    const [seed, draft, docs, shared] = await Promise.all([BIT.draft('setup'), BIT.draft('checkin'), BIT.all('checkin'), BIT.one('config', 'shared').catch(() => null)]);
+    if (!seed || !draft) { $('#state').innerHTML = '<p class="empty">The drafts haven’t been loaded yet. An admin loads them on the Admin page.</p>'; return; }
+    DRAFT = draft; SH = shared || {on: false};
+    CI = {}; docs.forEach(d => { if (!d.phase || d.phase === 'intake') CI[d._id] = d; });
+    M = await BIT.recordNow();
+    const Fb = BIT.F, cs = await Fb.getDocs(Fb.query(BIT.col('changes'), Fb.orderBy('at', 'desc'), Fb.limit(5000)));
+    CH = []; cs.forEach(d => CH.push(d.data()));
+    PROGS = (draft.programs || []).filter(d => BITModel.viewOf(M, d.id)).map(d => {
+      const ci = ciOf(d.id), diffs = BITModel.differences(M, d.id, ci, linksOf(d.id));
+      return {pid: d.id, name: (M.cfg.programs.find(x => x.id === d.id) || d).name, ci, diffs, open: diffs.filter(x => !isSettled(d.id, x))};
+    });
+    draw();
+  }
+  const openCount = () => PROGS.reduce((n, p) => n + p.open.length, 0);
+  function drawState() {
+    const n = openCount(), progs = PROGS.filter(p => p.open.length).length, admin = BIT.me.role === 'admin';
+    const el = $('#state'); el.className = 'panel state' + (SH.on ? ' on' : '');
+    if (SH.on) {
+      el.innerHTML = `<div class="big"><span class="dot" aria-hidden="true"></span>Shared since ${esc(day(SH.at))}${SH.by ? ', turned on by ' + esc(SH.by) : ''}</div>
+        <p class="sub">The check-in and program setup now read and write one record: an edit in either shows in the other, and in What changed under the version it was made in. ${n ? `${n} older difference${n === 1 ? '' : 's'} below ${n === 1 ? 'was' : 'were'} never settled; program setup’s value is the one both show.` : ''}</p>
+        ${admin ? `<div class="row"><button type="button" class="btn danger sm" id="off">Turn it off</button></div><p class="msg" id="sMsg" role="status"></p>` : ''}`;
+    } else {
+      el.innerHTML = `<div class="big"><span class="dot" aria-hidden="true"></span>Not shared yet</div>
+        <p class="sub">${n ? `<b>${n}</b> difference${n === 1 ? '' : 's'} to settle across <b>${progs}</b> program${progs === 1 ? '' : 's'}.` : 'Nothing left to settle: the two versions agree.'} Settle them below, then turn the shared record on. Download a backup first, from <a href="${BIT.url('/admin/#backup')}">Admin</a>.</p>
+        ${admin ? `${n ? `<p class="warn">Turning it on now keeps program setup’s value for the ${n} still open.</p>` : ''}<div class="row"><button type="button" class="btn pri" id="on">Turn on the shared record</button></div><p class="msg" id="sMsg" role="status"></p>`
+          : '<p class="sub">Only an admin can settle differences and turn it on.</p>'}`;
+    }
+    const on = $('#on'), off = $('#off');
+    if (on) on.addEventListener('click', () => turn(true));
+    if (off) off.addEventListener('click', () => {
+      if (off.dataset.arm !== '1') { off.dataset.arm = '1'; off.textContent = 'Press again to turn it off'; say($('#sMsg'), 'Each version goes back to its own copy. The check-in’s copy is what it last saved, so a change made only in program setup since won’t show in the check-in.'); return; }
+      turn(false);
+    });
+  }
+  function draw() {
+    drawState();
+    const admin = BIT.me.role === 'admin';
+    const list = PROGS.filter(p => p.open.length);
+    $('#progs').innerHTML = list.map(p => `<section class="panel" id="p-${esc(p.pid)}" aria-labelledby="h-${esc(p.pid)}">
+      <div class="prog-h"><h2 id="h-${esc(p.pid)}">${esc(p.name)}</h2><span class="n">${p.open.length} difference${p.open.length === 1 ? '' : 's'}</span></div>
+      ${admin ? `<div class="bulk"><button type="button" class="btn sm" data-all="ci" data-p="${esc(p.pid)}">Pick the check-in’s for all</button><button type="button" class="btn sm" data-all="setup" data-p="${esc(p.pid)}">Pick program setup’s for all</button></div>` : ''}
+      <ul class="diffs">${p.open.map(d => rowHTML(p, d, admin)).join('')}</ul>
+      ${admin ? `<div class="foot"><button type="button" class="btn pri" data-save="${esc(p.pid)}">Save these choices</button><p class="msg" id="m-${esc(p.pid)}" role="status"></p></div>` : ''}
+    </section>`).join('') + (PROGS.some(p => p.diffs.length > p.open.length) ? `<p class="settled">Settled earlier: ${PROGS.reduce((n, p) => n + p.diffs.length - p.open.length, 0)}, kept as program setup has them.</p>` : '');
+  }
+  function rowHTML(p, d, admin) {
+    const k = settledKey(p.pid, d), v = pick[k], name = 'd-' + k.replace(/[^a-z0-9]/gi, '-');
+    const ciWho = d.only === 'setup' ? '' : lastBy('checkin', p.pid, d.ciKey) || (draftValue(p.pid, d) ? 'The draft; not changed in the check-in' : '');
+    const suWho = d.only === 'ci' ? '' : lastBy('setup', p.pid, d.setupKey) || 'Not changed in program setup';
+    const side = (which, label, val, who) => `<label class="pick"><input type="radio" name="${name}" value="${which}" data-k="${esc(k)}"${v === which ? ' checked' : ''}${admin ? '' : ' disabled'}>
+      <span class="src">${label}</span><span class="val${val ? '' : ' none'}">${esc(val || '(blank)')}</span>${who ? `<span class="who">${esc(who)}</span>` : ''}</label>`;
+    return `<li class="diff"><div class="what"><b>${esc(d.what)}</b>${d.sharedWith && d.sharedWith.length ? `<span class="shared">Also used by ${esc(d.sharedWith.map(id => (M.cfg.programs.find(x => x.id === id) || {name: id}).name).join(', '))}</span>` : ''}</div>
+      ${side('ci', 'Check-in', d.ci, ciWho)}${side('setup', 'Program setup', d.setup, suWho)}</li>`;
+  }
+  document.addEventListener('change', e => { const r = e.target.closest('input[type=radio][data-k]'); if (r) pick[r.dataset.k] = r.value; });
+  document.addEventListener('click', async e => {
+    const all = e.target.closest('[data-all]');
+    if (all) { const p = PROGS.find(x => x.pid === all.dataset.p); p.open.forEach(d => { pick[settledKey(p.pid, d)] = all.dataset.all; }); draw(); return; }
+    const sv = e.target.closest('[data-save]');
+    if (sv) save(PROGS.find(x => x.pid === sv.dataset.save), sv);
+  });
+
+  async function save(p, btn) {
+    const msg = $('#m-' + p.pid), chosen = p.open.filter(d => pick[settledKey(p.pid, d)]);
+    if (!chosen.length) { say(msg, 'Pick a side for at least one first.', 'err'); return; }
+    btn.disabled = true; say(msg, 'Saving…');
+    try {
+      const fromCi = chosen.filter(d => pick[settledKey(p.pid, d)] === 'ci'), fromSu = chosen.filter(d => pick[settledKey(p.pid, d)] === 'setup');
+      const at = now(), ops = [], SR = BIT.setupRows();
+      let links = linksOf(p.pid), rows = [];
+      if (fromCi.length) {
+        const r = BITModel.settle(M, p.pid, p.ci, links, fromCi.map(d => d.id), at);
+        rows = BITModel.rowOps(M, r.edits, SR, p.pid, r.at);
+        rows.forEach(o => ops.push(o.del ? {del: BIT.ref('setup', o.del)}
+          : {set: [BIT.ref('setup', o.set[0]), Object.assign(o.set[1], {by: BIT.me.name, byEmail: BIT.me.email, savedAt: at})]}));
+        links = r.links;
+      }
+      const settled = Object.assign({}, SH.settled || {});
+      fromSu.forEach(d => { settled[settledKey(p.pid, d)] = {ci: d.ci, setup: d.setup, keep: 'setup', at, by: BIT.me.name}; });
+      // the same record, shown the same way in another program that uses it: settled there too
+      PROGS.forEach(q => q.pid !== p.pid && q.open.forEach(d2 => {
+        if (fromSu.some(d => d.setupKey && d.setupKey === d2.setupKey && d.ci === d2.ci && d.setup === d2.setup)) settled[settledKey(q.pid, d2)] = {ci: d2.ci, setup: d2.setup, keep: 'setup', at, by: BIT.me.name};
+      }));
+      ops.push({set: [BIT.ref('config', 'shared'), Object.assign({}, SH, {settled, links: Object.assign({}, SH.links || {}, {[p.pid]: links})})]});
+      await BIT.commit(ops);
+      rows.forEach(o => { if (o.del) SR.delete(o.del); else SR.set(o.set[0], Object.assign({_id: o.set[0]}, o.set[1])); });     // the record as just saved
+      chosen.forEach(d => {
+        const ci = pick[settledKey(p.pid, d)] === 'ci';
+        BIT.note({app: ci ? 'setup' : 'checkin', programId: p.pid, programName: p.name, where: ci ? 'Program setup' : 'Intake & Review', phase: 'intake',
+          key: 'settle|' + (ci ? d.setupKey : d.ciKey), kind: 'edit', what: `Settled · ${d.what} · kept the ${ci ? 'check-in’s' : 'program setup’s'}`, from: ci ? d.setup : d.ci, to: ci ? d.ci : d.setup});
+      });
+      await BIT.flushChanges();
+      chosen.forEach(d => { delete pick[settledKey(p.pid, d)]; });
+      await load();
+      say($('#m-' + p.pid) || $('#state .msg') || document.createElement('p'), 'Saved.', 'ok');
+    } catch (err) { console.error(err); say(msg, BITUI.errText(err), 'err'); btn.disabled = false; }
+  }
+  async function turn(on) {
+    const b = $(on ? '#on' : '#off'); b.disabled = true; say($('#sMsg'), on ? 'Turning it on…' : 'Turning it off…');
+    try {
+      const links = Object.assign({}, SH.links || {});
+      if (on) PROGS.forEach(p => { links[p.pid] = BITModel.overlay(p.ci, BITModel.viewOf(M, p.pid), linksOf(p.pid)).links; });
+      const doc = Object.assign({}, SH, {on, at: now(), by: BIT.me.name, links});
+      await BIT.commit([{set: [BIT.ref('config', 'shared'), doc]}]);
+      BIT.note({app: 'site', programId: '', programName: '', where: 'One record', key: 'shared', kind: 'edit', what: 'The shared record for both versions', from: on ? 'Off' : 'On', to: on ? 'On' : 'Off'});
+      await BIT.flushChanges();
+      await load();
+    } catch (err) { console.error(err); say($('#sMsg'), BITUI.errText(err), 'err'); b.disabled = false; }
+  }
+
+  BIT.ready.then(() => {
+    BITUI.top($('#top'), '/differences/', {page: 'One record'});
+    if (BIT.me.role !== 'admin' && !BIT.can('edit')) { $('#state').innerHTML = '<p class="sub">Only editors and admins can see this page.</p>'; return; }
+    load().catch(e => { console.error(e); $('#state').innerHTML = `<p class="msg err">${esc(BITUI.errText(e))}</p>`; });
+  }, () => BIT.toSignIn());
+})();
+</script>
+</body>
+</html>

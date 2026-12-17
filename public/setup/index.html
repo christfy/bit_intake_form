@@ -621,6 +621,42 @@ function seedPayload() {
   return {kind: 'setup-seed', at: now(), seedVersion: SEED.version, tabs};
 }
 
+/* Put back (the Firebase build). What changed links here with ?putback=<change>. Find the record and field the change
+   was about (or BiT's answer), turn the old value as the log wrote it back into this page's own, and let bit.js ask;
+   on Yes it's set the way an edit would set it, so it saves and logs like one. */
+function putBackPlan(c) {
+  const k = String(c.key || ''), back = String(c.from == null ? '' : c.from), pid = c.programId;
+  const gone = {why: 'Put back can’t find this any more: it may have been removed since.'};
+  const m = k.match(/^(ans|cmt):(.+)$/);
+  if (m) {
+    const ak = m[2], a = ANS[ak] || {v: '', c: ''};
+    if (m[1] === 'ans') return {now: a.v === 'yes' ? 'Yes' : a.v === 'no' ? 'No' : '', back, apply: () => {
+      ANS[ak] = Object.assign({c: ''}, a, {v: back === 'Yes' ? 'yes' : back === 'No' ? 'no' : '', at: now(), program: pid}); touch(pid); }};
+    return {now: a.c || '', back, apply: () => { ANS[ak] = Object.assign({v: ''}, a, {c: back, at: now(), program: pid}); touch(pid); }};
+  }
+  const i = k.indexOf(':'), rest = k.slice(i + 1), j = rest.lastIndexOf('|');
+  if (i < 0 || j < 0) return {why: 'Put back doesn’t know this field.'};
+  const tab = k.slice(0, i), id = rest.slice(0, j), col = rest.slice(j + 1);
+  const t = Object.keys(E).find(x => E[x].tab === tab), o = t && byId(t, id);
+  if (!o) return gone;
+  const f = E[t].fields.find(x => x.col === col && x.type !== 'calc');
+  if (!f) return {why: 'Put back doesn’t know this field.'};
+  // a field pointing at another record was logged by that record's name (as the change log shows it)
+  const none = f.ref === 'cohort' ? 'Every cohort' : 'None';
+  const shownAs = v => !f.ref ? String(v == null ? '' : v) : !v ? none : ((byId(f.ref, v) || {}).name || v);
+  const raw = !f.ref ? back : back === none ? '' : (listOf(f.ref).find(x => (x.name || x.id) === back) || {}).id;
+  if (raw === undefined) return {why: `“${back}” isn’t one of the choices any more, so it can’t be put back from here.`};
+  return {now: shownAs(o[f.key]), back, apply: () => { setField(t + ':' + id, f.key, raw); touch(pid); }};
+}
+async function putBackCheck() {
+  if (!FIREBASE || !new URLSearchParams(location.search).get('putback')) return;
+  const c = await BIT.putBack.requested();
+  if (!c || c.app !== 'setup') { BIT.putBack.clear(); if (!c) toast(BIT.can('edit') ? 'That change wasn’t found.' : 'Your role can’t put changes back.'); return; }
+  if (programOf(c.programId) && ui.pid !== c.programId) pickProgram(c.programId);
+  const ok = await BIT.putBack.ask(c, Object.assign({what: c.what}, putBackPlan(c)));
+  if (ok) { renderAllButBar(); toast('Put back. Saving now.'); }
+}
+
 /* the sheet's tabs back into records */
 function fromTabs(tabs) {
   const cfg = {};
@@ -1754,6 +1790,7 @@ async function boot(code) {
   const want = decodeURIComponent(location.hash.slice(1));
   pickProgram(programOf(want) ? want : programOf(ui.pid) ? ui.pid : SEED.showcase);
   if (loaded.length) toast(`New draft loaded: ${loaded.map(x => (programOf(x) || {name: x}).name).join(', ')}`);
+  putBackCheck();
   if (S.sheet === 'ok' && !haveSheet) {           // first visit: write every program's drafts into the empty tabs once
     setSave('busy');
     const s = await post(seedPayload());

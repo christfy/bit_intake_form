@@ -122,9 +122,9 @@
       list.forEach(c => { const k = c.programId || '_site'; if (!by.has(k)) by.set(k, []); by.get(k).push(c); });
       [...by.entries()].sort((a, b) => String(b[1][0].at).localeCompare(String(a[1][0].at))).forEach(([k, l]) => {
         html += `<div class="grp"><h3>${esc(k === '_site' ? 'The site' : l[0].programName || k)}</h3><span>${l.length} change${l.length === 1 ? '' : 's'} · last ${esc(BITUI.when(l[0].at))}</span></div>`;
-        html += BITUI.burstsHTML(l, {full: true, isNew});
+        html += BITUI.burstsHTML(l, {full: true, isNew, putBack: BIT.can('edit')});
       });
-    } else html = BITUI.feedHTML(list, {isNew});
+    } else html = BITUI.feedHTML(list, {isNew, putBack: BIT.can('edit')});
     $('#feed').innerHTML = html;
     $('#older').hidden = !more;
   }

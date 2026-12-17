@@ -60,7 +60,7 @@ tagPages(WEB);
 // The two forms: their own code decides how to save. This marks them as the Firebase build and loads the script that
 // signs people in and answers their /api calls from Firestore. It has to come before the page's own script.
 const HEAD = BASE_TAG + '<script>window.BIT_FIREBASE = true; try { sessionStorage.setItem("bitir:v2:code", JSON.stringify("firebase")); } catch (e) {}</script>\n' +
-  '<script src="/js/isbar.js"></script>\n<script src="/js/report.js"></script>\n<script src="/js/xlsx.js"></script>\n<script src="/js/bit.js"></script>\n';
+  '<script src="/js/isbar.js"></script>\n<script src="/js/model.js"></script>\n<script src="/js/report.js"></script>\n<script src="/js/xlsx.js"></script>\n<script src="/js/bit.js"></script>\n';
 ['checkin', 'setup'].forEach(dir => {
   const src = fs.readFileSync(path.join(ROOT, 'public', dir, 'index.html'), 'utf8');
   fs.mkdirSync(path.join(APP, dir), {recursive: true});

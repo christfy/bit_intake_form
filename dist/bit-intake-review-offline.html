@@ -939,6 +939,78 @@ function withFlat(key, w, payload) {
   const k = splitKey(key), flat = flatOf(w.p);
   return Object.assign(payload, {flat, flatPrev: SAVED_FLAT[key] || flatOf(phaseDraft(k.pid, k.phase))});
 }
+/* Put back (the Firebase build). What changed links here with ?putback=<change>. Find the field that change was about,
+   turn its old value (as the log wrote it) back into this page's own, and let bit.js ask; on Yes it's set the way an
+   edit would set it, so it saves and logs like one. */
+const labelKey = (map, label) => { const e = Object.entries(map).find(([, v]) => (v && v.label ? v.label : v) === label); return e ? e[0] : null; };
+function itemFor(p, base) {        // 'b.<k>', 'c.<id>', 's.<id>', 'a.<id>' or '<list>.<id>': the thing, and the list it's in
+  const [l, id] = base.split('.');
+  if (l === 'b') return {x: p.basics[id] = p.basics[id] || {v: '', conf: 'unknown', src: []}};
+  const list = isPhase(p) ? listOf(p, l) : l === 'c' ? p.checks : l === 's' ? p.steps : l === 'a' ? p.after : null;
+  return list ? {x: findById(list, id) || null, list} : null;
+}
+function putBackPlan(c) {
+  const key = wkey(c.programId, c.phase || 'intake');
+  if (!keyValid(key)) return {why: 'That program isn’t on this page any more.'};
+  const w = getWork(key), p = w.p, k = String(c.key || ''), back = String(c.from == null ? '' : c.from), parts = k.split('.');
+  const gone = {why: 'Put back can’t find this any more: it may have been removed since.'};
+  const plan = (set, x) => { const f = flatOf(p)[k]; return {now: f ? f.v : '', back, apply: () => { set(); if (x) markChanged(x); markDirty(key); }}; };
+  if (c.kind === 'add' || c.kind === 'remove') {            // a step, rule or entry as a whole
+    const r = itemFor(p, k); if (!r || !r.list) return gone;
+    if (c.kind === 'add') {
+      if (!r.x) return {why: 'It’s already gone.'};
+      return {what: String(c.what || '').replace(/^Added /, 'Take out '), now: 'In the form', back: 'Taken out', since: false, apply: () => { r.list.splice(r.list.indexOf(r.x), 1); markDirty(key); }};
+    }
+    if (r.x) return {why: 'It’s already back.'};
+    let item = null; try { item = JSON.parse(c.item); } catch (e) {}
+    if (!item || !item.id) return {why: 'This change didn’t keep a copy of what was removed, so it can’t be brought back from here.'};
+    return {what: String(c.what || '').replace(/^Removed /, 'Bring back '), now: 'Not in the form', back: 'Back where it was', since: false,
+      apply: () => { r.list.splice(Math.min(Number(c.index) || 0, r.list.length), 0, item); markDirty(key); }};
+  }
+  const last = parts[parts.length - 1];
+  if (last === 'said' || last === 'comment') {               // BiT's Yes or No, or a comment
+    const r = itemFor(p, parts.slice(0, -1).join('.')); if (!r || !r.x) return gone;
+    return plan(last === 'said' ? () => { const v = back === 'Yes' ? 'yes' : back === 'No' ? 'no' : ''; r.x.verdict = v; r.x.ok = v === 'yes'; } : () => { r.x.comment = back; });
+  }
+  if (parts[0] === 'q') { const q = findById(p.questions || [], parts[1]); return q ? plan(() => { q.answer = back; }) : gone; }
+  if (parts[0] === 'p' && PROG_FIELDS.includes(parts[1])) return plan(() => setProg(p.id, parts[1], back));
+  if (parts[0] === 'b' && parts.length === 2) return plan(() => (isPhase(p) ? setPBasic : setBasic)(w, parts[1], back));
+  const r = itemFor(p, parts.slice(0, 2).join('.')); if (!r || !r.x) return gone;
+  const x = r.x, f = parts[2], names = t => t ? t.split(', ').map(n => labelKey(WHO, n) || n) : [];
+  let set = null;
+  if (isPhase(p)) set = () => { if (Array.isArray(x[f])) x[f] = names(back); else x[f] = back; };
+  else if (parts[0] === 's') set = {
+    name: () => { x.name = back; },
+    kind: () => { x.kind = labelKey(KINDS, back) || x.kind; },
+    who: () => { x.who = names(back); },
+    count: () => { x.count = back ? Number(back) : null; },
+    judge: () => { x.judge = labelKey(JUDGE, back) || x.judge; },
+    scale: () => { const m = back.match(/(\d+)\s*$/); x.scale = m ? Number(m[1]) : null; },
+    rubric: () => { x.rubric = back; },
+    criteria: () => {                                          // "Label: item" goes back in its group
+      const items = back ? back.split('; ') : [], labels = (x.groups || []).map(g => g.label), inGroup = (t, l) => t.indexOf(l + ': ') === 0;
+      x.groups = (x.groups || []).map(g => Object.assign({}, g, {items: items.filter(t => inGroup(t, g.label)).map(t => t.slice(g.label.length + 2))}));
+      x.criteria = items.filter(t => !labels.some(l => inGroup(t, l)));
+    },
+    outcomes: () => { x.outcomes = back ? back.split(', ').map(t => t === OUT.advance.last ? 'advance' : labelKey(OUT, t) || t) : []; },
+    scheduled: () => { x.scheduled = back === 'Yes'; },
+    note: () => { x.note = back; },
+    ask: () => { (x.asks = x.asks || {})[parts.slice(3).join('.')] = back; }
+  }[f];
+  else if (parts[0] === 'c') set = {text: () => { x.text = back; }, effect: () => { x.effect = labelKey(EFFECT, back) || x.effect; }, note: () => { x.note = back; }}[f];
+  else if (parts[0] === 'a' && f === 'text') set = () => { x.text = back; };
+  if (!set) return {why: 'Put back doesn’t know this field.'};
+  return plan(set, f === 'ask' ? null : x);
+}
+async function putBackCheck() {
+  if (!FIREBASE || !new URLSearchParams(location.search).get('putback')) return;
+  const c = await BIT.putBack.requested();
+  if (!c || c.app !== 'checkin') { BIT.putBack.clear(); if (!c) toast(BIT.can('edit') ? 'That change wasn’t found.' : 'Your role can’t put changes back.'); return; }
+  const ph = c.phase || 'intake';
+  if (keyValid(wkey(c.programId, ph)) && (ui.pid !== c.programId || ui.phase !== ph)) go(c.programId, 'form', ph);
+  const ok = await BIT.putBack.ask(c, Object.assign({what: c.what}, putBackPlan(c)));
+  if (ok) { renderApp(); renderBar(); toast('Put back. Saving now.'); }
+}
 async function saveNow(key) {
   if (key === '_triage') return saveTriage();
   const w = WORK[key]; if (!w) return {ok: true};
@@ -2936,6 +3008,7 @@ async function bootHosted() {
     if (j.triage && String(j.triage.at || '') >= String(TRI.at || '')) { TRI = {signups: {}, dormant: {}, at: j.triage.at}; (j.triage.signups || []).forEach(x => TRI.signups[x.id] = x.answer); (j.triage.dormant || []).forEach(x => TRI.dormant[x.id] = x.answer); }
     S.state = S.sheet === 'ok' ? 'saved' : 'local'; S.savedAt = '';
     startView();
+    putBackCheck();
     allKeys().forEach(k => { const l = LS.get(KEY + 'prog:' + k); if (l && !l.synced) schedule(k, 400); });
     if (checkRevisions().length || Object.keys(PENDING_REV).length) renderApp();
   };

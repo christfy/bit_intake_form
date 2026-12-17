@@ -16,6 +16,12 @@
  *   finals/{auto}             a final Yes or No, from either page
  *   changes/{auto}            the change log
  *   config/export             which Google Sheet the report goes to, and when it last went
+ *   config/shared             whether the two versions share one record yet (on, when, by whom, and which step is which stage)
+ *
+ * The shared record: once an admin turns it on (on the Differences page), the check-in no longer keeps its own copy of
+ * what it shares with program setup. It reads steps, rubrics, questions and BiT's answers on them from setup's rows,
+ * and writes its edits there (js/model.js translates). Its own fields stay in its document. Program setup reads its
+ * rows as before. Both write only what they changed since they loaded, so a page that's behind doesn't undo anyone.
  */
 (function () {
   'use strict';
@@ -167,6 +173,7 @@
     }
   }
   const stamp = o => Object.assign(o, {by: BIT.me.name, byEmail: BIT.me.email, savedAt: now()});
+  const cloneJ = o => o == null ? o : JSON.parse(JSON.stringify(o));
   BIT.all = all; BIT.one = one; BIT.ref = ref; BIT.commit = commit; BIT.col = col;
 
   const DRAFTS = {};
@@ -187,7 +194,9 @@
   function note(c) {
     // c: {app, programId, programName, where, key, what, from, to, kind, affects}
     const k = [c.app, c.programId, c.key].join('|'), was = pending.get(k);
-    if (was) { was.to = c.to; was.at = now(); was.what = c.what || was.what; if (c.kind === 'remove' && was.kind === 'add') pending.delete(k); }
+    const pb = BIT.putBack.pending;                       // the change a Put back is undoing, if this is it
+    if (pb && pb.app === c.app && pb.key === c.key) { c = Object.assign({}, c, {putBackOf: pb.id}); BIT.putBack.pending = null; }
+    if (was) { if (c.putBackOf) was.putBackOf = c.putBackOf; was.to = c.to; was.at = now(); was.what = c.what || was.what; if (c.kind === 'remove' && was.kind === 'add') pending.delete(k); }
     else pending.set(k, Object.assign({at: now()}, c));
     clearTimeout(holdTimer); holdTimer = setTimeout(flushChanges, HOLD_MS);
   }
@@ -199,7 +208,8 @@
     pending.clear();
     const ops = items.map(c => ({set: [F.doc(col('changes')), stamp({at: c.at, app: c.app, programId: c.programId || '', programName: c.programName || '', where: c.where || '',
       key: c.key || '', phase: c.phase || '', what: c.what || '', from: String(c.from == null ? '' : c.from).slice(0, 4000), to: String(c.to == null ? '' : c.to).slice(0, 4000),
-      kind: c.kind || 'edit', affects: arr(c.affects)})]}));
+      kind: c.kind || 'edit', affects: arr(c.affects),
+      ...(c.item ? {item: String(c.item).slice(0, 200000), index: Number(c.index) || 0} : {}), ...(c.putBackOf ? {putBackOf: String(c.putBackOf)} : {})})]}));
     try { await commit(ops); } catch (e) { console.warn('change log not saved', e); items.forEach(c => pending.set([c.app, c.programId, c.key].join('|'), c)); }
   }
   addEventListener('pagehide', () => { flushChanges(); });
@@ -238,14 +248,21 @@
   const keyOf = p => (!p.phase || p.phase === 'intake') ? String(p.programId) : p.programId + ':' + p.phase;
   const CI = {};          // the last saved document per key, to compare the next save with
   let TRI_PREV = null;
+  let CI_DRAFT = null;
+  const draftProfile = (pid, phase) => {
+    const d = CI_DRAFT && (CI_DRAFT.programs || []).find(x => x.id === pid);
+    return !d ? null : !phase || phase === 'intake' ? d : (d.phases || {})[phase] || null;
+  };
   async function programsGet() {
-    const data = await draft('checkin');
+    CI_DRAFT = await draft('checkin');
+    const data = cloneJ(CI_DRAFT);
     if (!data) return [503, {error: 'no_drafts'}];
     const latest = {};
     (await all('checkin')).forEach(v => {
       CI[v._id] = v;
       latest[v._id] = {kind: v.kind || 'autosave', phase: v.phase || 'intake', at: v.at || '', confirmedBy: v.confirmedBy || '', role: v.role || '', profile: parse(v.profile), meta: parse(v.meta)};
     });
+    await sharedRead(data, latest);
     TRI_PREV = await one('checkin_triage', 'latest');
     const triage = TRI_PREV ? {at: TRI_PREV.at, signups: TRI_PREV.signups || [], dormant: TRI_PREV.dormant || []} : null;
     BIT.ciLoaded = true;
@@ -265,13 +282,17 @@
       summary: String(p.summary || ''), changes: arr(p.changes), open: arr(p.open), comments: arr(p.comments),
       confirmedBy: final ? (p.confirmedBy || '') : (prev && prev.confirmedBy) || '', role: final ? (p.role || '') : (prev && prev.role) || '', note: final ? (p.note || '') : (prev && prev.note) || ''});
     const ops = [{set: [ref('checkin', key), doc]}];
+    const rec = phase === 'intake' ? await sharedWrite(p, false) : null;
+    if (rec) { doc.links = JSON.stringify(rec.links); ops.push(...rec.ops); }
     if (final) ops.push({set: [F.doc(col('finals')), stamp({app: 'checkin', programId: p.programId, programName: p.programName || '', phase, where: ctx.where, at: p.at || now(),
       answer: p.kind === 'confirmed' ? 'yes' : 'no', confirmedBy: p.confirmedBy || '', role: p.role || '', note: p.note || '', summary: String(p.summary || ''),
       changes: arr(p.changes), open: arr(p.open), comments: arr(p.comments), payload: JSON.stringify(p).slice(0, 600000)})]});
     await commit(ops);
-    // what changed since the last save (or since the draft, the first time)
-    const before = (prev && parse(prev.flat)) || p.flatPrev || p.flatBase || null;
-    if (p.flat && before) logFlat(before, p.flat, ctx);
+    if (rec) rec.done();
+    // what changed since the last save (or since the draft, the first time). With the shared record the page's own last
+    // copy is the one to compare with: the saved document holds the check-in's old copy of what the record now holds.
+    const before = (rec && p.flatPrev) || (prev && parse(prev.flat)) || p.flatPrev || p.flatBase || null;
+    if (p.flat && before) logFlat(before, p.flat, ctx, false, {prev: prev ? parse(prev.profile) : draftProfile(p.programId, phase)});
     if (final) { note(Object.assign({}, ctx, {key: 'final:' + phase + ':' + now(), kind: 'final', what: `Final answer for ${ctx.where}`, from: '', to: (p.kind === 'confirmed' ? 'Yes, confirmed' : 'Not yet') + (p.confirmedBy ? ` (${p.confirmedBy})` : '') + (p.note ? `: ${p.note}` : '')})); await flushChanges(); }
     CI[key] = doc;
     return [200, {ok: true}];
@@ -290,7 +311,9 @@
     if (final) await commit([{set: [F.doc(col('finals')), stamp({app: 'checkin', programId: p.programId, programName: p.programName || '', phase, where: ctx.where, at: p.at || now(),
       answer: p.kind === 'confirmed' ? 'yes' : 'no', confirmedBy: p.confirmedBy || '', role: p.role || '', note: p.note || '', summary: String(p.summary || ''),
       changes: arr(p.changes), open: arr(p.open), comments: arr(p.comments), payload: JSON.stringify(p).slice(0, 600000)})]}]);
-    const before = (prev && parse(prev.flat)) || p.flatPrev || p.flatBase || null;
+    const rec = phase === 'intake' ? await sharedWrite(p, true) : null;            // BiT's answers on what the record holds go there
+    if (rec && rec.ops.length) { await commit(rec.ops); rec.done(); }
+    const before = (rec && p.flatPrev) || (prev && parse(prev.flat)) || p.flatPrev || p.flatBase || null;
     if (p.flat && before) logFlat(before, p.flat, ctx, true);
     if (final) { note(Object.assign({}, ctx, {key: 'final:' + phase + ':' + now(), kind: 'final', what: `Final answer for ${ctx.where}`, from: '', to: (p.kind === 'confirmed' ? 'Yes, confirmed' : 'Not yet') + (p.confirmedBy ? ` (${p.confirmedBy})` : '')})); await flushChanges(); }
     CI[key] = Object.assign({}, prev || {}, r && r.doc ? r.doc : {}, {flat: 'null'});
@@ -298,14 +321,22 @@
   }
   // The page sends its form flattened: {path: {l: label, v: value, t: kind}}. Items (a step, a rule) also have an entry
   // of their own (t: 'item'), so adding or removing one is one change rather than one per field.
-  function logFlat(a, b, ctx, answersOnly) {
+  // A removed step, rule or list entry is kept whole in its change, so Put back can bring it back. k: 's.<id>', 'c.<id>',
+  // 'a.<id>' on Intake & Review, '<list>.<id>' on the other phases.
+  const itemAt = (prof, k) => {
+    if (!prof) return null;
+    const [l, id] = String(k).split('.'), list = l === 'c' ? prof.checks : l === 's' ? prof.steps : l === 'a' ? prof.after : (prof.items || {})[l];
+    const i = Array.isArray(list) ? list.findIndex(x => x && x.id === id) : -1;
+    return i < 0 ? null : {item: list[i], index: i};
+  };
+  function logFlat(a, b, ctx, answersOnly, prof) {
     const keys = new Set(Object.keys(a).concat(Object.keys(b)).filter(k => !answersOnly || (a[k] || b[k]).t === 'answer'));
     const items = new Set([...keys].filter(k => (a[k] || b[k]).t === 'item' && (!a[k] || !b[k])));
     const inItem = k => [...items].some(i => k !== i && k.indexOf(i + '.') === 0);
     keys.forEach(k => {
       if (inItem(k)) return;
       const x = a[k], y = b[k], e = x || y;
-      if (e.t === 'item') { if (!x) note(Object.assign({}, ctx, {key: k, kind: 'add', what: 'Added ' + y.l, from: '', to: y.v || ''})); else if (!y) note(Object.assign({}, ctx, {key: k, kind: 'remove', what: 'Removed ' + x.l, from: x.v || '', to: ''})); return; }
+      if (e.t === 'item') { if (!x) note(Object.assign({}, ctx, {key: k, kind: 'add', what: 'Added ' + y.l, from: '', to: y.v || ''})); else if (!y) { const r = prof && itemAt(prof.prev, k); note(Object.assign({}, ctx, {key: k, kind: 'remove', what: 'Removed ' + x.l, from: x.v || '', to: ''}, r ? {item: JSON.stringify(r.item), index: r.index} : {})); } return; }
       const from = x ? x.v : '', to = y ? y.v : '';
       if (String(from) === String(to)) return;
       note(Object.assign({}, ctx, {key: k, kind: e.t === 'answer' ? 'answer' : 'edit', what: (y || x).l, from, to}));
@@ -325,8 +356,56 @@
     return [200, {ok: true}];
   }
 
+  /* ----- the shared record (js/model.js, config/shared) */
+  let SHARED = null, SEED_SETUP = null;
+  const CI_BASE = {};           // program -> {profile, links}: what the check-in page has, to tell its edits from other people's
+  BIT.shared = async () => {
+    if (SHARED) return SHARED;
+    try { SHARED = (await one('config', 'shared')) || {on: false}; } catch (e) { SHARED = {on: false}; }
+    return SHARED;
+  };
+  async function recordNow() {
+    if (!window.BITModel) return null;
+    if (!SEED_SETUP) SEED_SETUP = await draft('setup');
+    if (!setupWatched) { await loadSetup(); setupWatched = true; watchSetup(); }
+    return SEED_SETUP ? BITModel.recordOf(SEED_SETUP, [...SROWS.values()]) : null;
+  }
+  BIT.recordNow = recordNow;
+  BIT.setupRows = () => SROWS;
+  // The check-in's load: what the record holds replaces the check-in's own copy, program by program
+  async function sharedRead(data, latest) {
+    if (!(await BIT.shared()).on) return;
+    const M = await recordNow(); if (!M) return;
+    Object.entries(BITModel.STYPE).forEach(([kind, type]) => { if (type) (data.stageQuestions = data.stageQuestions || {})[kind] = M.stageQs(type); });
+    (data.programs || []).forEach(d => {
+      const v = BITModel.viewOf(M, d.id); if (!v) return;
+      d.name = v.name || d.name; if (v.type) d.kind = v.type;
+      const doc = CI[d.id], saved = latest[d.id], links = parse(doc && doc.links) || (SHARED.links || {})[d.id] || {};
+      const o = BITModel.overlay(saved && saved.profile || d, v, links);
+      CI_BASE[d.id] = {profile: cloneJ(o.profile), links: o.links};
+      if (saved) saved.profile = o.profile;
+      else if (BITModel.differences(M, d.id, d, links).length) latest[d.id] = {kind: 'autosave', phase: 'intake', at: '', confirmedBy: '', role: '', profile: o.profile, meta: {status: 'draft'}};
+    });
+  }
+  // The check-in's save: its edits to what the record holds, as setup rows. answersOnly for a reviewer.
+  async function sharedWrite(p, answersOnly) {
+    const base = CI_BASE[p.programId];
+    if (!base || !(await BIT.shared()).on) return null;
+    const M = await recordNow(), v = M && BITModel.viewOf(M, p.programId);
+    if (!v) return null;
+    const r = BITModel.editsFrom(M, v, base.profile, p.profile || {}, base.links, now());
+    const edits = answersOnly ? r.edits.filter(e => e.ans) : r.edits;
+    const rows = BITModel.rowOps(M, edits, SROWS, p.programId, r.at);
+    const ops = rows.map(o => o.del ? {del: ref('setup', o.del)} : {set: [ref('setup', o.set[0]), stamp(o.set[1])]});
+    return {ops, links: r.links, done: () => {
+      rows.forEach(o => { if (o.del) SROWS.delete(o.del); else SROWS.set(o.set[0], Object.assign({_id: o.set[0]}, o.set[1])); });
+      CI_BASE[p.programId] = {profile: cloneJ(p.profile || {}), links: r.links};
+    }};
+  }
+
   /* ----- program setup: one Firestore document per tab row, saved the way the Apps Script saved the sheet */
   const SROWS = new Map();                    // document ID -> {tab, id, h, v, n, ...}
+  const SBASE = new Map();                    // the rows as this setup page was given them (then as it saved them)
   let setupWatched = false;
   const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const rowId = (tab, id) => slug(tab) + '~' + encodeURIComponent(String(id));
@@ -355,6 +434,8 @@
       log[f.programId] = {at: f.at, answer: f.answer === 'no' ? 'Not yet (BiT said no)' : 'Confirmed', by: f.confirmedBy || '', role: f.role || '', note: f.note || ''};
     });
     if (!setupWatched) { setupWatched = true; watchSetup(); }
+    BIT.shared();                                  // so the notice also tells of check-in edits, once they share a record
+    SBASE.clear(); SROWS.forEach((r, id) => SBASE.set(id, cloneJ(r)));
     BIT.setupLoaded = true;
     return [200, {seed, tabs: tabsFromRows(), log, sheet: 'ok'}];
   }
@@ -409,13 +490,23 @@
     (t.rows || []).forEach(r => { const o = {}; t.headers.forEach((h, i) => { o[h] = cellOf(r[i]); }); incoming.set(String(o[key]), o); });
     const scope = t.scope && t.scope.column ? {column: t.scope.column, values: (t.scope.values || []).map(String)} : null;
     const out = [], removed = [];
+    // Only what this page changed since it loaded is written; every other cell stays as saved, since someone else (or
+    // the check-in, on the shared record) may have changed it. A row is removed only if this page had it.
     existing.forEach(r => {
-      const o = rowObj(r), id = String(r.id);
-      if (incoming.has(id)) { out.push({id, o: t.addOnly ? o : Object.assign({}, o, incoming.get(id)), was: o}); incoming.delete(id); return; }
-      if (scope && scope.values.indexOf(String(o[scope.column])) >= 0) { removed.push(r); return; }
+      const o = rowObj(r), id = String(r.id), base = SBASE.get(r._id);
+      if (incoming.has(id)) {
+        const inc = incoming.get(id), b = base ? rowObj(base) : null;
+        const mine = b ? Object.fromEntries(Object.entries(inc).filter(([h, v]) => cellOf(v) !== cellOf(b[h]))) : inc;
+        out.push({id, o: t.addOnly ? o : Object.assign({}, o, mine), was: o}); incoming.delete(id); return;
+      }
+      if (scope && scope.values.indexOf(String(o[scope.column])) >= 0 && (base || !SBASE.size)) { removed.push(r); return; }
       out.push({id, o, was: o, untouched: true});
     });
-    incoming.forEach((o, id) => out.push({id, o, was: null}));
+    incoming.forEach((o, id) => {
+      const b = SBASE.get(rowId(t.name, id));
+      if (b && Object.entries(o).every(([h, v]) => cellOf(v) === cellOf(rowObj(b)[h]))) return;      // removed by someone else since, and not changed here
+      out.push({id, o, was: null});
+    });
     const describe = (p.describe || {})[t.name] || {}, cols = ((p.describe || {})._cols || {})[t.name] || {}, skip = new Set(((p.describe || {})._skip || {})[t.name] || []);
     out.forEach((r, n) => {
       const headers = t.headers.concat(Object.keys(r.o).filter(h => t.headers.indexOf(h) < 0));
@@ -425,10 +516,11 @@
       const doc = stamp({tab: t.name, id: r.id, h: headers, v: headers.map(h => cellOf(r.o[h])), n, programId: ctx.programId});
       ops.push({set: [ref('setup', rowId(t.name, r.id)), doc]});
       SROWS.set(rowId(t.name, r.id), Object.assign({_id: rowId(t.name, r.id)}, doc));
+      SBASE.set(rowId(t.name, r.id), cloneJ(Object.assign({_id: rowId(t.name, r.id)}, doc)));
       if (!r.untouched && p.kind !== 'setup-seed') logRow(t, r.id, r.was, r.o, describe[r.id], cols, skip, ctx);
     });
     removed.forEach(r => {
-      ops.push({del: ref('setup', r._id)}); SROWS.delete(r._id);
+      ops.push({del: ref('setup', r._id)}); SROWS.delete(r._id); SBASE.delete(r._id);
       if (p.kind !== 'setup-seed') logRow(t, r.id, rowObj(r), null, describe[r.id], cols, skip, ctx);
     });
   }
@@ -467,7 +559,8 @@
     const seen = new Set();
     F.onSnapshot(F.query(col('changes'), F.orderBy('at', 'desc'), F.limit(25)), snap => {
       const mine = [];
-      snap.forEach(d => { const c = d.data(); if (seen.has(d.id)) return; seen.add(d.id); if (c.app === app_ && c.kind !== 'comment' && c.byEmail !== BIT.me.email && String(c.savedAt || c.at) > loadedAt) mine.push(c); });
+      const both = SHARED && SHARED.on, ours = c => c.app === app_ || (both && (c.app === 'setup' || (c.app === 'checkin' && (c.phase || 'intake') === 'intake')));
+      snap.forEach(d => { const c = d.data(); if (seen.has(d.id)) return; seen.add(d.id); if (ours(c) && c.kind !== 'comment' && c.byEmail !== BIT.me.email && String(c.savedAt || c.at) > loadedAt) mine.push(c); });
       if (mine.length) showNotice(mine);
     }, () => {});
   }
@@ -516,6 +609,60 @@
   // actions they can't take before the page sees them, makes the fields read-only, and hides the add, remove and move
   // buttons. Each page says which of its actions are only looking around (nav) and which are answers (answer).
   const LOCK = {cfg: null, raf: 0};
+  /* ============================================================ Put back
+     What changed links to a form with ?putback=<change>. The form works out what that field holds now and what putting
+     it back means (it knows its own values), then asks here. On Yes it sets the old value the way an edit would, so it
+     saves and logs like one; the new change carries putBackOf, and What changed marks it. */
+  BIT.putBack = {
+    pending: null,
+    async requested() {
+      const id = new URLSearchParams(location.search).get('putback');
+      if (!id || !BIT.can('edit')) return null;
+      try { const c = await one('changes', id); return c ? Object.assign({_id: id}, c) : null; } catch (e) { return null; }
+    },
+    clear() { const u = new URL(location.href); u.searchParams.delete('putback'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); },
+    // plan: {what, now, back, why?, apply()}. Shows the question; resolves true once it's put back.
+    ask(c, plan) {
+      const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[m]));
+      const when = c.at ? new Date(c.at).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
+      const v = (s, empty) => String(s || '').trim() ? `<span style="white-space:pre-wrap;word-break:break-word">${esc(s)}</span>` : `<i style="color:var(--sh-ink-3,#5c6875)">${empty || '(blank)'}</i>`;
+      const since = !plan.why && (plan.since !== undefined ? plan.since : String(plan.now) !== String(c.to == null ? '' : c.to));
+      const back = BIT.url('/changes/') + (c.programId ? '?program=' + encodeURIComponent(c.programId) : '');
+      const el = document.createElement('div');
+      el.id = 'putback'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'pbH');
+      el.style.cssText = 'position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(14,19,23,.55)';
+      const btn = 'display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 16px;border-radius:10px;font-weight:650;font-size:14.5px;line-height:1;font-family:inherit;cursor:pointer;text-decoration:none';
+      const row = (k, val) => `<div style="display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:baseline"><span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--sh-ink-3,#5c6875);font-weight:650">${k}</span><div style="max-height:30vh;overflow:auto">${val}</div></div>`;
+      el.innerHTML = `<div style="width:100%;max-width:560px;max-height:calc(100vh - 32px);overflow:auto;background:var(--sh-sheet,#fff);color:var(--sh-ink,#141d27);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3);font:14.5px/1.5 var(--sh-f-body,system-ui,sans-serif)">
+        <p style="margin:0;font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:650;color:var(--sh-accent-ink,#2347a6)">Put back</p>
+        <h2 id="pbH" style="margin:0;font-size:21px;line-height:1.2;font-family:var(--sh-f-display,inherit)">${esc(plan.what || c.what || 'This change')}</h2>
+        <p style="margin:0;color:var(--sh-ink-2,#44515e)">${esc(c.by || c.byEmail || 'Someone')} changed this${when ? ' on ' + esc(when) : ''}${c.programName ? ', in ' + esc(c.programName) : ''}.</p>
+        ${plan.why ? `<p style="margin:0;padding:10px 12px;border-radius:10px;background:var(--sh-ns-soft,#fbe9e7);color:var(--sh-ink,#141d27)">${esc(plan.why)}</p>`
+          : `<div style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--sh-sheet-2,#f4f6f9);border:1px solid var(--sh-rule,#d7dde4)">${row('Now', v(plan.now))}${row('Put back to', v(plan.back))}</div>
+        ${since ? `<p style="margin:0;padding:10px 12px;border-radius:10px;background:var(--sh-warn-soft,#fdf3dc)">It has changed again since then. It isn’t what this change left (${v(c.to)}), so putting it back also undoes the later edit.</p>` : ''}
+        <p style="margin:0;font-size:13px;color:var(--sh-ink-3,#5c6875)">It saves like any edit, under your name, and shows in What changed as a put back.</p>`}
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end">
+          <a href="${esc(back)}" data-pb-no style="${btn};background:none;color:var(--sh-ink-2,#44515e);border:1px solid var(--sh-rule-2,#c1cad4)">${plan.why ? 'Back to What changed' : 'Cancel'}</a>
+          ${plan.why ? '' : `<button type="button" data-pb-yes style="${btn};background:var(--sh-accent,#2f58c9);color:var(--sh-sheet,#fff);border:0">Put back</button>`}
+        </div></div>`;
+      document.body.appendChild(el);
+      return new Promise(res => {
+        const close = ok => { el.remove(); BIT.putBack.clear(); res(ok); };
+        el.querySelector('[data-pb-no]').addEventListener('click', e => { if (!plan.why) { e.preventDefault(); close(false); } });
+        el.addEventListener('keydown', e => { if (e.key === 'Escape') close(false); });
+        const yes = el.querySelector('[data-pb-yes]');
+        if (yes) {
+          yes.addEventListener('click', () => {
+            BIT.putBack.pending = {id: c._id, app: c.app, key: c.key};
+            try { plan.apply(); } catch (e) { console.error(e); BIT.putBack.pending = null; }
+            close(true);
+          });
+          yes.focus();
+        } else el.querySelector('[data-pb-no]').focus();
+      });
+    }
+  };
+
   BIT.lock = {
     install(cfg) {
       LOCK.cfg = Object.assign({nav: [], answer: [], answerBinds: [], combos: '[data-cb],[data-combo]'}, cfg);

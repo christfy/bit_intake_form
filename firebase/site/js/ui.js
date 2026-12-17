@@ -58,6 +58,17 @@
     if (c.app === 'setup' && c.programId) return U('/setup/#') + encodeURIComponent(c.programId);
     return '';
   };
+  // Put back: which changes a form can undo, and the link that asks it to. A field's value or BiT's answer, on either
+  // version; on the check-in also a step, rule or entry added (put back: take it out) or removed (put back: bring it
+  // back, when the change kept it whole).
+  UI.canPutBack = c => {
+    if (!c || !c._id || !c.programId || c.programId === '_portfolio' || !c.key) return false;
+    const k = c.kind || 'edit';
+    if (c.app === 'checkin') return k === 'edit' || k === 'answer' || k === 'add' || (k === 'remove' && !!c.item);
+    if (c.app === 'setup') return (k === 'edit' && String(c.key).indexOf('|') > 0) || (k === 'answer' && /^(ans|cmt):/.test(c.key));
+    return false;
+  };
+  UI.putBackLink = c => { const l = UI.linkFor(c), i = l.indexOf('#'); return i < 0 ? '' : l.slice(0, i) + '?putback=' + encodeURIComponent(c._id) + l.slice(i); };
   const LONG = 160;
   // One value, shortened when long, with "Show all"
   function val(v, cls, empty) {
@@ -72,10 +83,11 @@
     const empty = kind === 'answer' ? '(no answer)' : '(blank)';
     const long = String(c.from || '').length + String(c.to || '').length > 70;
     return `<li class="${opt.isNew && opt.isNew(c) ? 'new' : ''}">
-      <div class="what">${esc(c.what || '')}${kind !== 'edit' ? ` <span class="chip k-${esc(kind)}">${esc(KIND[kind] || kind)}</span>` : ''}</div>
+      <div class="what">${esc(c.what || '')}${kind !== 'edit' ? ` <span class="chip k-${esc(kind)}">${esc(KIND[kind] || kind)}</span>` : ''}${c.putBackOf ? ' <span class="chip k-putback">Put back</span>' : ''}</div>
       ${showDiff ? `<div class="diff${long ? ' stack' : ''}">${val(c.from, 'was', empty)}<span class="arr" aria-label="changed to">→</span>${val(c.to, 'now', empty)}</div>` : ''}
       ${!showDiff && c.to && kind !== 'add' && kind !== 'remove' ? `<div class="detail">${esc(c.to)}</div>` : ''}
       ${aff.length ? `<div class="aff">Also used by ${aff.slice(0, 8).map(a => `<span class="chip">${esc(a)}</span>`).join('')}${aff.length > 8 ? `<span>and ${aff.length - 8} more</span>` : ''}</div>` : ''}
+      ${opt.putBack && UI.canPutBack(c) ? `<a class="pb" href="${esc(UI.putBackLink(c))}" title="Open it and put back what was there before">${kind === 'add' ? 'Take it out' : kind === 'remove' ? 'Bring it back' : 'Put back'}</a>` : ''}
     </li>`;
   }
   // A burst: one person's edits to one program (and phase), each within half an hour of the next. Shown as one block.

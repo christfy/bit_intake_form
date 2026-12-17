@@ -9,9 +9,12 @@ The same two pages (check-in form and program setup), run on Firebase instead of
 - **A change log.** Every edit is recorded once, with who, when, which program, what it was and what it is now, and (for program setup) which other programs share the thing that changed. Quick typing in one field is one entry, not one per keystroke.
 - **What changed** (`/bit/changes/`): the log, newest first, filterable by program, person, version, kind and date, grouped by day or by program, with the edits since your last visit marked.
 - **A report instead of the old sheet**: five tabs, each with one job (Summary, What changed, Nos and comments, Still open, Setup values). It goes to a Google Sheet of your choosing every 15 minutes when something changed, and anyone can download it as Excel, with the data-model tables added.
-- **Someone else saved**: if a teammate saves while you have a page open, a bar at the bottom says who and offers to reload.
+- **Put back**: each edit on What changed has a Put back button (Editors and Admins). It opens the form at that field, shows what's there now and what it would go back to, and on Yes saves the old value like any edit, under your name, marked as a put back in the log. On the check-in it also takes out an added step, rule or entry, or brings back a removed one (removals logged from Dec 17 on keep the whole thing).
+- **One record for both versions** (`/bit/differences/`, from Admin): the check-in and program setup can share one record of Intake & Review instead of each keeping a copy. See **The shared record** below.
+- **Someone else saved**: if a teammate saves while you have a page open, a bar at the bottom says who and offers to reload. Once the record is shared, that includes edits made in the other version.
+- **Only what you changed is saved**: program setup writes only the cells you edited since the page loaded, so a page that's been open a while doesn't undo a teammate's edit (or, once shared, the check-in's).
 - **Option lists** (`/bit/lists/`): the choices in program setup's dropdowns. Editors set options Active, Proposed or Retired, add new ones, and edit Stage Type's questions. (On the Vercel site this was done by editing the sheet's tabs.)
-- **Admin** (`/bit/admin/`): who can sign in and with which role, loading new drafts, bringing over the old site's data, and the report sheet.
+- **Admin** (`/bit/admin/`): who can sign in and with which role, loading new drafts, bringing over the old site's data, the report sheet, the shared record, and **Download everything**: a backup of the whole database in one file, kept on your computer.
 
 The pages themselves are the same files as the Vercel site (`public/checkin/index.html`, `public/setup/index.html`). `tools/build-firebase.js` copies them in and adds `site/js/bit.js`, which signs people in and answers the pages' `/api/...` calls from Firestore. So a fix to either page reaches both versions.
 
@@ -95,6 +98,25 @@ On the pages, fields a person can't change don't take typing, the add, remove an
 
 That's enforced on the server too, not just on the page. `firestore.rules` lets Commenters write only comments (their own) and comment entries in the change log; Reviewers also the BiT Answers rows in program setup, final answers and setup statuses. A Reviewer's check-in saves go through the `reviewSave` function, which takes only BiT's Yes and No (and the final answer) from what the page sends and applies them to the saved version, so values can't change that way.
 
+## The shared record
+
+Until it's turned on, each version keeps its own copy, as before. Program setup holds Intake & Review as a data model (Program, Workflow, Workflow Stage, Rubric, Rubric Criterion, BiT's answers) and the check-in shows part of it in plain words. Once it's on, that data model is the one record, and the check-in reads and writes it through `site/js/model.js`:
+
+| On the check-in | In the record |
+| --- | --- |
+| A step: its name, kind, reviewers, and order | A Workflow Stage of the program's workflow: Stage Name, Stage Type, Reviewers per Application, Sequence |
+| A scored step's rubric, scale and the questions they score | The stage's Rubric: Rubric Name, Score Scale Maximum, and its criteria in order |
+| BiT's Yes or No on a step, and the comment | BiT's answer on the stage as a whole |
+| Answers to the questions for a kind of step | BiT's answers to the stage's questions |
+| An open question's answer | BiT's answer to the program's open question with the same words |
+| The program's name and kind; the questions for each kind of step | Program Name and Program Type; Stage Type's "Questions to ask" (shown, not edited, on the check-in) |
+
+Everything else on the check-in (who does a step, how they decide when it isn't scored, what can happen next, the rules, the other phases) stays the check-in's own. A stage two programs share (W.E. Build and ARCH Accelerator use one workflow) is one stage: renaming it in one program renames it in the other, as it always did in program setup.
+
+To turn it on: download a backup (Admin → Backup), then open **Settle the differences** (Admin → One record). It lists, program by program, every place the two versions disagree, with both values and who last changed each. Pick a side for each (or for a whole program) and save; then **Turn on the shared record**. Any difference still open keeps program setup's value. Each settled difference is in What changed. Turning it off sends each version back to its own copy: the check-in's is what it last saved, so a change made only in program setup since won't show there.
+
+`config/shared` holds whether it's on, and which step is which stage for each program (pairs are made by name, then in order, and kept). The check-in also keeps them in its document as `links`.
+
 ## Changing the drafts
 
 As before: edit `tools/build_programs.py` or `tools/build_setup_seed.py`, run it, run `python3 tools/check_versions.py`, then `firebase deploy`. The new drafts don't go live until an admin presses **Load this deploy's drafts** on the Admin page (it shows when the deploy has newer ones). Saved work picks up a changed draft the same way it does on Vercel, through `revisions`.
@@ -113,6 +135,7 @@ As before: edit `tools/build_programs.py` or `tools/build_setup_seed.py`, run it
 | `changes/{id}` | The change log. Added to, never changed or deleted. |
 | `comments/{id}` | One comment, or a "resolved" / "reopened" marker, in a thread (`thread` names the item). People can edit or delete only their own. |
 | `config/export` | Which Google Sheet the report goes to, and when it last went. |
+| `config/shared` | Whether the two versions share one record, since when, which step is which stage, and the differences settled in program setup's favour. |
 
 Access (`firestore.rules`): nobody reads anything unless they're on the list, and what they can write depends on their role (see **Who can do what**). Every save must carry the writer's own address. The change log and final answers can't be edited or deleted from the browser. Only admins change the list and the report sheet. Drafts are written only by the functions.
 
@@ -127,6 +150,7 @@ Access (`firestore.rules`): nobody reads anything unless they're on the list, an
 | `importOld` | (Admin) brings over the old site's data. The passcode is used for that one call and not kept. |
 | `listDocs` | The documents in `firebase/docs/docs.json`, for anyone on the list. |
 | `getDoc` | One document, for anyone on the list, sent compressed. |
+| `backupAll` | (Admin) every collection in the database, every document as saved, for **Download everything**. Changes nothing. |
 
 ## Trying it on your computer
 
@@ -139,3 +163,5 @@ node firebase/test/server.js          # then open http://localhost:5055/?fake
 ```
 
 `node firebase/test/e2e.js` runs the whole thing end to end (the hub, sign-in and the redirects, the documents and who can open them, the list, drafts, import from the old site running beside it, edits on both versions becoming change entries, the notice, What changed, each role's limits on the page and in the rules, comment threads, the sheet export, the download, phone widths). It needs Playwright: `npm i -D playwright && npx playwright install chromium`.
+
+`node firebase/test/record.e2e.js` does the same for the backup, Put back and the shared record (differences, settling, turning it on, edits in each version showing in the other, a page that's behind not undoing anyone). `node firebase/test/model.test.js` checks the record's translation against the real drafts, without a browser.
