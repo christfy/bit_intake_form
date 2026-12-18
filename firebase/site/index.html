@@ -9,7 +9,7 @@
 <script>
   // Links like /bit/#we-build or /bit/#we-build/participation/map go straight to the check-in form. #handbooks and #tools
   // are this page's own sections.
-  if (location.hash.length > 1 && !/^#(handbooks|tools|activity)$/.test(location.hash)) location.replace((window.BIT_BASE || '') + '/checkin/' + location.hash);
+  if (location.hash.length > 1 && !/^#(handbooks|tools|activity|report)$/.test(location.hash)) location.replace((window.BIT_BASE || '') + '/checkin/' + location.hash);
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
@@ -64,6 +64,9 @@
 .stack .btn{width:100%}
 .rolenote{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--sh-prop-soft);color:var(--sh-ink-2);max-width:70ch}
 .rolenote b{color:var(--sh-prop)}
+.guidelink{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px;color:var(--sh-ink-3)}
+.guidelink a{font-weight:700;color:var(--sh-accent-ink);text-decoration:none}
+.guidelink a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -95,6 +98,7 @@
         <p class="k" id="bh-hi">Hi ${esc(me.name.split(' ')[0])}</p>
         <h1>Build in Tulsa</h1>
         <p class="lede">Everything the team has on BiT’s programs: the handbooks we’ve written about how each one works, and the Intake &amp; Review tool BiT uses to check our drafts with us, program by program.</p>
+        <p class="guidelink"><a href="${U('/guide/')}">How it all fits together <span aria-hidden="true">→</span></a><span>What each page is for, and step by step how to do the usual things.</span></p>
         ${ROLE_NOTE[me.role] ? `<p class="rolenote"><b>${esc(BIT.roleName(me.role))}.</b> ${ROLE_NOTE[me.role]}</p>` : ''}
       </header>
       <div class="shelves">
@@ -133,7 +137,7 @@
           <div class="head"><h2 id="h-ch">What changed lately</h2><a href="${U('/changes/')}" style="font-size:13.5px;font-weight:650">See all changes →</a></div>
           <div class="feed" id="feed"><p class="sub">Loading…</p></div>
         </section>
-        <section class="panel" aria-labelledby="h-rep">
+        <section class="panel" id="report" aria-labelledby="h-rep">
           <div class="head"><h2 id="h-rep">Team report</h2></div>
           <p class="sub" style="color:var(--sh-ink-2)">Five tabs, each with one job:</p>
           <ul class="tabs">
@@ -162,7 +166,7 @@
           <b>${esc(d.title)}</b><span class="d">${esc(d.description)}</span>
           <span class="foot"><span class="go">Read <span aria-hidden="true">→</span></span>${d.updated ? `<span>Updated ${esc(fmtDay(d.updated))}</span>` : ''}</span></a>`).join('')
         : '<p class="empty">No handbooks yet.</p>';
-      if (/^#(handbooks|tools|activity)$/.test(location.hash)) $(location.hash).scrollIntoView();     // the IS bar's Handbooks link
+      if (/^#(handbooks|tools|activity|report)$/.test(location.hash)) $(location.hash).scrollIntoView();     // the IS bar's Handbooks link
     }).catch(e => { $('#docList').innerHTML = `<p class="msg err">The handbooks didn’t load: ${esc(BITUI.errText(e))}</p>`; });
     watchFeed();
     BIT.one('config', 'export').then(c => { CFG = c || {}; drawSheet(); }).catch(() => drawSheet());

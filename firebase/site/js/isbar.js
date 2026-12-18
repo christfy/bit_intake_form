@@ -22,11 +22,11 @@
   const SECTIONS = {
     bit: {
       title: 'Build in Tulsa', short: 'BiT', home: () => base() + '/',
-      links: admin => [['/#handbooks', 'Handbooks'], ['/checkin/', 'Check-in'], ['/setup/', 'Program setup'], ['/changes/', 'What changed'], ['/suggestions/', 'Suggestions'], ['/versions/', 'Versions'], ['/lists/', 'Option lists']].concat(admin ? [['/admin/', 'Admin']] : [])
+      links: admin => [['/#handbooks', 'Handbooks'], ['/checkin/', 'Check-in'], ['/setup/', 'Program setup'], ['/changes/', 'What changed'], ['/suggestions/', 'Suggestions'], ['/versions/', 'Versions'], ['/lists/', 'Option lists'], ['/guide/', 'Guide']].concat(admin ? [['/admin/', 'Admin']] : [])
     }
   };
   // BiT's page names, for the last step of the trail
-  const PAGES = {'/checkin/': 'Check-in form', '/setup/': 'Program setup', '/changes/': 'What changed', '/suggestions/': 'Suggestions', '/versions/': 'Versions', '/lists/': 'Option lists', '/admin/': 'Admin'};
+  const PAGES = {'/checkin/': 'Check-in form', '/setup/': 'Program setup', '/changes/': 'What changed', '/suggestions/': 'Suggestions', '/versions/': 'Versions', '/lists/': 'Option lists', '/guide/': 'Guide', '/admin/': 'Admin'};
 
   function html(o) {
     o = o || {};
@@ -115,6 +115,9 @@
     into.insertBefore(bar, at.before !== undefined ? at.before : into.firstChild);
     const so = bar.querySelector('[data-isbar-signout]');
     if (so && at.onSignOut) so.addEventListener('click', e => { e.preventDefault(); at.onSignOut(); });
+    // On a phone the links scroll sideways: bring the page you're on into view
+    const row = bar.querySelector('.isb-links'), cur = row && row.querySelector('[aria-current]');
+    if (cur && cur.offsetLeft + cur.offsetWidth > row.clientWidth) row.scrollLeft = cur.offsetLeft - 24;
     return bar;
   }
 

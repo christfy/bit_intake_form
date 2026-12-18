@@ -184,7 +184,7 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
 
   await chris.goto(APP + '/checkin/#we-build'); await chris.waitForSelector('.acc');
   await chris.waitForSelector('header.bar > #isbar');
-  ok((await chris.$$eval('#isbar .isb-links a', l => l.map(a => a.textContent))).join(',') === 'Handbooks,Check-in,Program setup,What changed,Suggestions,Versions,Option lists,Admin' &&
+  ok((await chris.$$eval('#isbar .isb-links a', l => l.map(a => a.textContent))).join(',') === 'Handbooks,Check-in,Program setup,What changed,Suggestions,Versions,Option lists,Guide,Admin' &&
      (await chris.$$eval('#isbar .isb-crumbs a', l => l.map(a => a.getAttribute('href')))).join(',') === '/,/bit/' && await chris.textContent('#isbar .isb-page') === 'Check-in form', 'check-in: the site’s links sit above the form');
   ok(await chris.$eval('#isbar a[aria-current=page]', a => a.getAttribute('href')) === '/bit/checkin/', 'check-in: its own link is marked, inside /bit');
   await chris.evaluate(() => window.scrollTo(0, 1500)); await chris.waitForTimeout(250);

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guide · BiT Intake &amp; Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/isbar.js"></script>
+<script src="/js/bit.js"></script>
+<script src="/js/ui.js"></script>
+<style>
+.intro{display:flex;flex-direction:column;gap:8px;max-width:72ch}
+.intro h1{font-weight:800;font-size:clamp(30px,4.4vw,44px);line-height:1.02;font-stretch:82%;letter-spacing:-.015em}
+.intro .lede{color:var(--sh-ink-2);font-size:15.5px;text-wrap:pretty}
+.you{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:var(--sh-accent-soft);color:var(--sh-ink);max-width:78ch}
+.you .role{flex:none;font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--sh-accent);color:var(--sh-sheet);margin-top:2px}
+.jump{display:flex;flex-wrap:wrap;gap:6px}
+.jump a{padding:6px 12px;border-radius:999px;border:1px solid var(--sh-rule-2);color:var(--sh-ink-2);font-size:13.5px;font-weight:600;text-decoration:none;background:var(--sh-sheet)}
+.jump a:hover{border-color:var(--sh-accent-line);color:var(--sh-accent-ink)}
+section.part{display:flex;flex-direction:column;gap:14px}
+section.part > h2{font-size:26px;font-weight:780;line-height:1.1}
+section.part > .sub{max-width:72ch;margin-top:-6px}
+/* the map */
+.barsketch{display:flex;flex-direction:column;border:1px solid var(--sh-rule);border-radius:14px;overflow:hidden;background:var(--sh-sheet);font-size:13px;max-width:880px}
+.barsketch .r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px}
+.barsketch .r + .r{border-top:1px solid var(--sh-rule);background:var(--sh-sheet-2)}
+.barsketch .mk{width:20px;height:20px;border-radius:6px;background:var(--sh-ink);color:var(--sh-sheet);font:800 9px/20px var(--sh-f-display);text-align:center}
+.barsketch .tr{font-weight:650;color:var(--sh-ink-2)}
+.barsketch .tr b{color:var(--sh-ink)}
+.barsketch .sp{margin-left:auto;display:flex;gap:8px;align-items:center;color:var(--sh-ink-3)}
+.barsketch .pg{padding:3px 8px;border-radius:6px;color:var(--sh-ink-2);font-weight:600}
+.barsketch .pg.on{background:var(--sh-accent-soft);color:var(--sh-accent-ink)}
+.barsketch .n{display:inline-flex;min-width:16px;height:16px;margin-left:4px;padding:0 4px;border-radius:999px;background:var(--sh-accent-ink);color:var(--sh-sheet);font-size:10px;font-weight:750;align-items:center;justify-content:center}
+.barsketch .av{width:20px;height:20px;border-radius:50%;background:hsl(200 55% 42%);color:#fff;font-size:9px;font-weight:750;display:inline-flex;align-items:center;justify-content:center}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;max-width:880px;margin:0;padding:0;list-style:none}
+.notes li{font-size:13.5px;color:var(--sh-ink-2);padding-left:14px;border-left:3px solid var(--sh-rule-2)}
+.notes b{color:var(--sh-ink)}
+.groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:1060px){.groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.groups{grid-template-columns:minmax(0,1fr)}}
+.group{display:flex;flex-direction:column;gap:8px;min-width:0}
+.group .gh{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:750;color:var(--sh-ink-3)}
+.page{position:relative;display:flex;flex-direction:column;gap:4px;padding:13px 14px;border-radius:13px;background:var(--sh-sheet);border:1px solid var(--sh-rule);color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+.page:hover{border-color:var(--sh-accent-line);transform:translateY(-1px)}
+.page b{font-family:var(--sh-f-display);font-size:17px;font-weight:780;font-stretch:88%}
+.page span{font-size:13px;color:var(--sh-ink-2)}
+.page small{font-size:11.5px;color:var(--sh-ink-3)}
+.page.off{opacity:.55}
+.link-note{font-size:12.5px;color:var(--sh-ink-3);padding:0 4px}
+/* tasks */
+.tasks{display:flex;flex-direction:column;gap:10px;max-width:880px}
+details.task{border:1px solid var(--sh-rule);border-radius:14px;background:var(--sh-sheet);scroll-margin-top:16px}
+details.task > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 16px;font-weight:700;font-size:15.5px}
+details.task > summary::-webkit-details-marker{display:none}
+details.task > summary::before{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--sh-ink-3);border-bottom:2px solid var(--sh-ink-3);transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+details.task[open] > summary::before{transform:rotate(45deg)}
+details.task > summary .who{margin-left:auto;flex:none;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--sh-sheet-3);color:var(--sh-ink-2)}
+details.task .body{padding:0 16px 16px 36px;display:flex;flex-direction:column;gap:10px;font-size:14.5px;color:var(--sh-ink-2)}
+details.task ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:7px}
+details.task ol li::marker{font-weight:700;color:var(--sh-ink-3)}
+details.task b{color:var(--sh-ink)}
+details.task .tip{font-size:13.5px;padding:9px 12px;border-radius:10px;background:var(--sh-sheet-2)}
+details.task .st{font-weight:700}
+/* roles */
+.roles{width:100%;max-width:880px;border-collapse:collapse;font-size:14px;background:var(--sh-sheet);border-radius:14px;overflow:hidden}
+.roles th,.roles td{padding:10px 12px;border-bottom:1px solid var(--sh-rule);text-align:center}
+.roles th{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--sh-ink-3);font-weight:700;background:var(--sh-sheet-2)}
+.roles td:first-child,.roles th:first-child{text-align:left;font-weight:700;color:var(--sh-ink)}
+.roles tr.me td{background:var(--sh-accent-soft)}
+.roles .y{color:var(--sh-ok);font-weight:800}
+.roles .x{color:var(--sh-ink-3)}
+.wide{overflow-x:auto;max-width:100%}
+@media (max-width:600px){
+  .roles,.roles tbody{display:block}
+  .roles thead{display:none}
+  .roles tr{display:flex;flex-wrap:wrap;gap:6px;padding:11px 12px;border-bottom:1px solid var(--sh-rule)}
+  .roles tr:last-child{border-bottom:0}
+  .roles tr.me{background:var(--sh-accent-soft)}
+  .roles td{border:0;padding:0;background:none!important}
+  .roles td:first-child{flex-basis:100%}
+  .roles td.x{display:none}
+  .roles td.y{font-size:12.5px;font-weight:600;color:var(--sh-ink-2);background:var(--sh-sheet-2)!important;padding:2px 9px;border-radius:999px}
+  .roles td.y::after{content:" " attr(data-l);color:var(--sh-ink-2)}
+}
+/* words */
+.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 22px;max-width:880px;margin:0}
+.words div{display:flex;flex-direction:column;gap:2px}
+.words dt{font-weight:750}
+.words dd{margin:0;font-size:14px;color:var(--sh-ink-2)}
+.more{font-size:14px;color:var(--sh-ink-2);max-width:880px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="top"></header>
+  <main id="main" style="display:flex;flex-direction:column;gap:30px">
+    <div class="intro">
+      <p class="k">Guide</p>
+      <h1>How it all fits together</h1>
+      <p class="lede">Every page in BiT Intake &amp; Review, what each one is for, and step-by-step instructions for what the team does most. If you’re not sure where to go, start here.</p>
+    </div>
+    <div class="you" id="you" hidden></div>
+    <nav class="jump" aria-label="On this page"><a href="#map">The pages</a><a href="#tasks">How do I…</a><a href="#roles">Who can do what</a><a href="#words">Words we use</a></nav>
+
+    <section class="part" id="map" aria-labelledby="h-map">
+      <h2 id="h-map">The pages</h2>
+      <p class="sub">Every page has the same bar at the top. The first line shows where you are; each step is a link back. The second line has BiT’s pages, with the one you’re on highlighted.</p>
+      <div class="barsketch" aria-hidden="true">
+        <div class="r"><span class="mk">IS</span><span class="tr">IS Hub / Build in Tulsa / <b>Program setup</b></span><span class="sp"><span class="av">GS</span><span>Gabe is here too</span><span>·</span><span>Your name · Sign out</span></span></div>
+        <div class="r"><span class="pg">Handbooks</span><span class="pg">Check-in</span><span class="pg on">Program setup</span><span class="pg">What changed<span class="n">3</span></span><span class="pg">Suggestions<span class="n">2</span></span><span class="pg">Versions</span><span class="pg">Option lists</span><span class="pg">Guide</span></div>
+      </div>
+      <ul class="notes">
+        <li><b>The numbers</b> on What changed count other people’s edits since you last looked. On Suggestions, they count what’s waiting for an editor.</li>
+        <li><b>“Gabe is here too”</b> means someone else has the same program open right now, in either form.</li>
+        <li><b>IS Hub</b> takes you back to the home page, where every tool and handbook is listed.</li>
+      </ul>
+      <div class="groups" id="groups"></div>
+      <p class="link-note">On either form, click into any field and a small <b>History</b> button appears at its corner: every past value, who changed it and when, with Put back on each.</p>
+    </section>
+
+    <section class="part" id="tasks" aria-labelledby="h-tasks">
+      <h2 id="h-tasks">How do I…</h2>
+      <p class="sub">Open one to see the steps. Each one has its own link, so you can send it to someone.</p>
+      <div class="tasks" id="taskList"></div>
+    </section>
+
+    <section class="part" id="roles" aria-labelledby="h-roles">
+      <h2 id="h-roles">Who can do what</h2>
+      <p class="sub">An admin sets each person’s role on <a data-u="/admin/#people">Admin → People</a>. Your row is highlighted.</p>
+      <div class="wide"><table class="roles" id="roleTable">
+        <thead><tr><th scope="col">Role</th><th scope="col">See everything</th><th scope="col">Comment</th><th scope="col">Yes, No and final answers</th><th scope="col">Change values, save versions</th><th scope="col">People and settings</th></tr></thead>
+        <tbody>
+          <tr data-r="viewer"><td>View only</td><td class="y">✓</td><td class="x">–</td><td class="x">–</td><td class="x">–</td><td class="x">–</td></tr>
+          <tr data-r="commenter"><td>Commenter</td><td class="y">✓</td><td class="y">✓</td><td class="x">–</td><td class="x">–</td><td class="x">–</td></tr>
+          <tr data-r="reviewer"><td>Reviewer</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="x">–</td><td class="x">–</td></tr>
+          <tr data-r="editor"><td>Editor</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="x">–</td></tr>
+          <tr data-r="admin"><td>Admin</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+        </tbody>
+      </table></div>
+      <p class="more">An admin can also set any reviewer, editor or admin to <b>suggest</b>. They still use the forms, but their edits, Yes and No answers and comments go to an editor as suggestions, and only count once accepted. Someone who suggests can’t give a final answer.</p>
+    </section>
+
+    <section class="part" id="words" aria-labelledby="h-words">
+      <h2 id="h-words">Words we use</h2>
+      <dl class="words">
+        <div><dt>Check-in form</dt><dd>Version 1. Each program in plain words, phase by phase, with what BiT sees beside the questions. This is the one we use with BiT.</dd></div>
+        <div><dt>Program setup</dt><dd>Version 2. Intake &amp; Review in the data model’s own names, level by level, from Program down to Criterion.</dd></div>
+        <div><dt>The record</dt><dd>What’s saved for a program. Once the shared record is on, both forms read and write the same one for the steps, rubrics, questions and BiT’s answers on them.</dd></div>
+        <div><dt>BiT said</dt><dd>BiT’s Yes or No on an item. A No usually comes with a comment saying what’s wrong.</dd></div>
+        <div><dt>Final answer</dt><dd>BiT’s overall Yes or No on a whole phase, given in the check-in’s last section, Confirm. Items still open can stay open.</dd></div>
+        <div><dt>Put back</dt><dd>Undo one change: the field goes back to what it was before. It’s saved like any edit, so it can be undone too.</dd></div>
+        <div><dt>Suggestion</dt><dd>An edit from someone set to suggest, waiting for an editor to accept or reject it.</dd></div>
+        <div><dt>Version</dt><dd>A named copy of one program at a moment you choose, so you can compare with it or go back to it later.</dd></div>
+        <div><dt>Draft</dt><dd>What both forms start from: the team’s first take on each program, loaded by an admin.</dd></div>
+        <div><dt>Option lists</dt><dd>The choices in program setup’s dropdowns, like kinds of stage or ways to score.</dd></div>
+      </dl>
+    </section>
+
+    <p class="more">Step-by-step guides for each form: <a data-u="/checkin/guide.html" target="_blank" rel="noopener">Check-in form guide ↗</a> · <a data-u="/setup/guide.html" target="_blank" rel="noopener">Program setup guide ↗</a></p>
+  </main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const {$, esc} = BITUI, U = p => BIT.url(p);
+  const ROLE = {viewer: 'View only', commenter: 'Commenter', reviewer: 'Reviewer', editor: 'Editor', admin: 'Admin'};
+  const CAN = {
+    viewer: 'You can open every page, read comments, follow What changed and download the report, but not change anything.',
+    commenter: 'You can comment on any item in either form. Values and BiT’s answers are locked for you.',
+    reviewer: 'You can comment, press Yes or No on any item, and give final answers. Values are locked for you.',
+    editor: 'You can change anything in either form, put changes back, accept suggestions and save or restore versions.',
+    admin: 'You can do everything an editor can, plus manage people and roles, load drafts, set the report sheet, turn on the shared record and download backups.'
+  };
+  // The pages, grouped by what you'd go there to do
+  const GROUPS = [
+    ['Read', [['/#handbooks', 'Handbooks', 'How each part of a program works, written down: the journey, data model and a worked example.', 'On BiT’s home page']]],
+    ['Work with BiT', [['/checkin/', 'Check-in form', 'Version 1. Go through a program with BiT in plain words, phase by phase.', 'Where most of the work happens'],
+      ['/setup/', 'Program setup', 'Version 2. The same Intake & Review in the data model’s names.', 'Shares one record with the check-in once that’s on']]],
+    ['Keep track', [['/changes/', 'What changed', 'Every edit, who made it and what it was before. Filter by person, program or version. Put any one back.', ''],
+      ['/suggestions/', 'Suggestions', 'Edits from people set to suggest, waiting for an editor to accept or reject.', ''],
+      ['/versions/', 'Versions', 'A program saved at a milestone. Compare it with now, or put the program back to it.', '']]],
+    ['Set up', [['/lists/', 'Option lists', 'The choices in program setup’s dropdowns. Editors change them.', ''],
+      ['/admin/', 'Admin', 'People and roles, drafts, the report sheet, the shared record and backups.', 'Admins only', 'admin']]]
+  ];
+  // The common processes. who: the lowest role that can do it ('' = anyone)
+  const TASKS = [
+    {id: 'program', q: 'Go through a program with BiT', who: 'reviewer', steps: [
+      `Open the <a href="${U('/checkin/')}">Check-in form</a> and pick the program at the top. The phase tabs beside it are Intake &amp; Review, Participation, Post-participation and Tracking.`,
+      'Work through each section. On every item BiT presses <b>Yes</b> if it’s right or <b>No</b> if it isn’t, and <b>Comment</b> says what should change. Fix the value itself as you go. Everything saves as you type.',
+      'The pane on the right is <b>What BiT sees</b>, updating as you type. The <b>Journey map</b>, <b>Flowchart</b> and <b>Status journey</b> tabs draw the same answers as diagrams, which helps BiT see the whole thing.',
+      'In the last section, <b>Confirm</b>, BiT gives the final answer: <b>Yes, confirm</b> or <b>No, not yet</b>. Items still open can stay open and be answered later.'],
+      tip: `Prefer the data model’s names? <a href="${U('/setup/')}">Program setup</a> covers the same Intake &amp; Review, level by level.`},
+    {id: 'changes', q: 'See what someone changed', who: '', steps: [
+      `Open <a href="${U('/changes/')}">What changed</a>. The number on its link counts edits since you last looked.`,
+      'Pick the person under <b>Who</b>. You can narrow it further by <b>Program</b>, <b>Version</b> (check-in or program setup), <b>Kind</b> and <b>When</b>. The filters stay in the page address, so you can bookmark the view or send it to someone.',
+      'Each entry shows what was there before, crossed out, and what it is now. <b>Open →</b> takes you to that spot in the form.',
+      'To see one field’s whole story, click into it on either form and press <b>History</b>.'],
+      tip: 'Want it in a spreadsheet? The team report’s “What changed” tab has the same list. See “Get the team report” below.'},
+    {id: 'undo', q: 'Undo a change', who: 'editor', steps: [
+      `Find the change on <a href="${U('/changes/')}">What changed</a> (or in a field’s <b>History</b>) and press <b>Put back</b>.`,
+      'The form opens at that field and shows what’s there now beside what it would go back to. If someone has changed it again since, it says so.',
+      'Press <b>Put back</b> to confirm. It’s saved like any edit, under your name, and marked as a put back in What changed, so it can be undone too.'],
+      tip: 'On the check-in, Put back can also remove a step that was added, or bring back one that was removed.'},
+    {id: 'suggest', q: 'Have someone’s edits checked before they count', who: 'admin', steps: [
+      `On <a href="${U('/admin/#people')}">Admin → People</a>, tick <b>Suggests</b> next to their name.`,
+      'They keep using the forms as usual and keep seeing their own edits. Each edit, Yes or No and comment goes in as a suggestion instead of a change.',
+      `An editor opens <a href="${U('/suggestions/')}">Suggestions</a> (the number on its link counts what’s waiting) and presses <b>Accept</b> or <b>Reject</b> on each, or <b>Accept all</b> for everything one person sent.`,
+      'Accepting saves the suggestion under the editor’s name; What changed says it was a suggestion. The person can see what was decided under <b>Decided</b>.'],
+      tip: 'Untick Suggests to let them edit directly again. Anything still waiting stays on the Suggestions page.'},
+    {id: 'version', q: 'Save a program at a milestone, or go back to one', who: 'editor', steps: [
+      `Open <a href="${U('/versions/')}">Versions</a>, pick the program, give it a name like “Sent to BiT, Dec 17” and press <b>Save a version now</b>.`,
+      'Later, press <b>Compare with now</b> on a version to see every field that changed since, with its value then and now.',
+      'To go back, press <b>Restore</b>. It saves a version of how things are now first, so you can undo the restore, and every field it changes shows in What changed.'],
+      tip: 'Save a version before sending a program to BiT, or before a big round of edits.'},
+    {id: 'shared', q: 'Keep the check-in and program setup the same', who: 'admin', steps: [
+      `Download a backup first (<a href="${U('/admin/#backup')}">Admin → Backup</a>).`,
+      `Open <a href="${U('/differences/')}">Admin → One record → Settle the differences</a>. It lists, program by program, every place the two forms disagree, with both values and who last changed each.`,
+      'For each difference, pick the check-in’s value or program setup’s, or use <b>Pick the check-in’s for all</b> for a whole program. Then press <b>Save these choices</b>.',
+      'Press <b>Turn on the shared record</b>. From then on an edit in either form shows in the other.'],
+      tip: '<span class="st" id="sharedState">Checking whether it’s on…</span>'},
+    {id: 'report', q: 'Get the team report', who: '', steps: [
+      `On <a href="${U('/#report')}">BiT’s home page</a>, go to <b>Team report</b>.`,
+      'Press <b>Open the Google Sheet</b>. It updates itself every 15 minutes when something has changed. Or press <b>Download as Excel</b> for a copy as things stand right now.',
+      'It has five tabs: <b>Summary</b> (where each program stands), <b>What changed</b>, <b>Nos and comments</b>, <b>Still open</b> and <b>Setup values</b>.'],
+      tip: `An admin picks which Google Sheet it goes to, on <a href="${U('/admin/#export')}">Admin → Report sheet</a>.`},
+    {id: 'people', q: 'Add someone or change their role', who: 'admin', steps: [
+      `On <a href="${U('/admin/#people')}">Admin → People</a>, type their name and work email, pick a role and press <b>Add to the list</b>.`,
+      'They sign in at the IS hub with that email: it sends them a link, with no password. Only addresses on the list can get in.',
+      'To change a role, pick a new one in their row; untick <b>Can sign in</b> to pause someone without removing them.'],
+      tip: 'Not sure which role? See “Who can do what” below.'},
+    {id: 'backup', q: 'Back up everything', who: 'admin', steps: [
+      `On <a href="${U('/admin/#backup')}">Admin → Backup</a>, press <b>Download everything</b>.`,
+      'You get one file with every program, answer, comment, final answer and change. Keep it somewhere safe; it doesn’t change anything on the site.'],
+      tip: 'Firebase can also keep a daily backup of its own. It’s turned on in the Firebase console, under Firestore Database → Disaster recovery.'},
+    {id: 'handbook', q: 'Add or update a handbook', who: 'admin', steps: [
+      'Handbooks live in the site’s files, not on a page here: put the handbook’s HTML file in <code>firebase/docs</code> and add a line for it in <code>firebase/docs/docs.json</code> with its title, a one-line description and the date.',
+      'Run <code>firebase deploy</code>. It shows on the IS hub and on BiT’s home page, and only people on the list can open it.'],
+      tip: 'The steps are also in <code>firebase/README.md</code>, under Documents.'}
+  ];
+  const LV = {'': 0, viewer: 1, commenter: 2, reviewer: 3, editor: 4, admin: 5};
+  const WHO = {'': 'Anyone', reviewer: 'Reviewers and up', editor: 'Editors and admins', admin: 'Admins'};
+
+  function draw() {
+    const me = BIT.me, role = me ? me.role : 'viewer', lv = LV[role] || 1;
+    const you = $('#you');
+    you.hidden = false;
+    you.innerHTML = `<span class="role">${esc(ROLE[role] || role)}</span><span>${esc(CAN[role] || '')}${BIT.suggesting() ? ' You’re set to <b>suggest</b>, so your edits and answers go to an editor first.' : ''}</span>`;
+    const heads = [...document.querySelectorAll('#roleTable thead th')].map(th => th.textContent);
+    document.querySelectorAll('#roleTable tr[data-r]').forEach(tr => { tr.classList.toggle('me', tr.dataset.r === role); [...tr.cells].forEach((td, i) => { td.dataset.l = heads[i]; }); });
+    $('#groups').innerHTML = GROUPS.map(([g, pages]) => `<div class="group"><span class="gh">${esc(g)}</span>${pages.map(([h, t, d, n, need]) => {
+      const off = need && (LV[need] || 0) > lv;
+      return `<a class="page${off ? ' off' : ''}" href="${esc(U(h))}"><b>${esc(t)}</b><span>${esc(d)}</span>${n ? `<small>${esc(n)}</small>` : ''}</a>`;
+    }).join('')}</div>`).join('');
+    $('#taskList').innerHTML = TASKS.map(t => `<details class="task" id="task-${t.id}"><summary>${esc(t.q)}<span class="who">${esc(WHO[t.who])}</span></summary>
+      <div class="body"><ol>${t.steps.map(s => `<li>${s}</li>`).join('')}</ol>${t.tip ? `<p class="tip">${t.tip}</p>` : ''}</div></details>`).join('');
+    document.querySelectorAll('[data-u]').forEach(a => { a.href = U(a.dataset.u); });
+    openFromHash();
+    BIT.one('config', 'shared').then(s => {
+      const el = $('#sharedState'); if (!el) return;
+      el.textContent = s && s.on ? `It’s on: shared since ${new Date(s.at).toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}${s.by ? ', turned on by ' + s.by : ''}.` : 'It’s off: each form keeps its own copy for now.';
+    }, () => { const el = $('#sharedState'); if (el) el.textContent = ''; });
+  }
+  // #task-undo opens that one; a link copied from an open task keeps its place
+  function openFromHash() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const d = id && document.getElementById(id);
+    if (d && d.tagName === 'DETAILS') { d.open = true; setTimeout(() => d.scrollIntoView({block: 'start'}), 50); }
+  }
+  addEventListener('hashchange', openFromHash);
+  document.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details.task') && d.open) history.replaceState(null, '', '#' + d.id); }, true);
+
+  BIT.ready.then(() => { BITUI.top($('#top'), '/guide/'); draw(); }, () => BIT.toSignIn());
+})();
+</script>
+</body>
+</html>

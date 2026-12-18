@@ -150,11 +150,39 @@ const openIn = async pg => { await pg.waitForSelector('[data-act="sec"][data-sec
   const stepNos = nos.filter(r => /Application Screening/.test(r[3]));
   ok(stepNos.length === 1 && stepNos[0][2] === 'No' && /both versions/.test(stepNos[0][1]), 'the report lists the No on step 1 once, from the shared record', nos);
 
+  /* ------------------------------------------------------------ the guide */
+  await chris.goto(APP + '/guide/'); await chris.waitForSelector('#taskList details.task');
+  const g = await chris.evaluate(() => ({role: document.querySelector('#you .role').textContent, me: [...document.querySelectorAll('#roleTable tr.me')].map(t => t.dataset.r),
+    tasks: document.querySelectorAll('#taskList details.task').length, pages: document.querySelectorAll('#groups .page').length,
+    cur: (document.querySelector('#isbar .isb-links a[aria-current]') || {}).textContent, trail: (document.querySelector('#isbar .isb-page') || {}).textContent,
+    shared: document.querySelector('#sharedState').textContent}));
+  ok(g.role === 'Admin' && g.me.join() === 'admin' && g.tasks === 10 && g.pages === 8 && g.cur === 'Guide' && g.trail === 'Guide', 'the guide shows the map, ten how-tos and the admin’s own row', g);
+  ok(/It’s on: shared since/.test(g.shared), 'the guide says the shared record is on', g.shared);
+  // every link in it goes somewhere real
+  const hrefs = await chris.$$eval('#main a[href]', l => [...new Set(l.map(a => a.href).filter(h => h.startsWith(location.origin)).map(h => h.split(/[?#]/)[0]))]);
+  const bad = []; for (const h of hrefs) { const r = await fetch(h); if (!r.ok) bad.push(h + ' ' + r.status); }
+  ok(hrefs.length >= 10 && !bad.length, `the guide’s ${hrefs.length} links all open`, bad);
+  const anchors = await chris.$$eval('#main a[href*="#"]', l => l.map(a => a.getAttribute('href')).filter(h => /\/(admin\/|)#/.test(h) || /\/bit\/#/.test(h)));
+  for (const h of anchors) {
+    await chris.goto(new URL(h, APP + '/').href); const id = h.split('#')[1];
+    ok(await chris.waitForSelector('#' + id, {timeout: 8000}).then(() => true, () => false), `the guide’s link to ${h} lands on its section`);
+  }
+  await chris.goto(APP + '/guide/#task-undo'); await chris.waitForSelector('#task-undo');
+  ok(await chris.$eval('#task-undo', d => d.open) && !(await chris.$eval('#task-version', d => d.open)), 'a link to one how-to opens just that one');
+  await chris.click('#task-version summary'); await chris.waitForFunction(() => /#task-version$/.test(location.href), null, {timeout: 3000}).catch(() => {});
+  ok(/#task-version$/.test(chris.url()), 'opening a how-to puts it in the address, to send to someone', chris.url());
+  await sam.goto(APP + '/guide/'); await sam.waitForSelector('#you .role');
+  ok(await sam.textContent('#you .role') === 'Editor' && /set to suggest/.test(await sam.textContent('#you')), 'Sam’s guide says he’s an editor set to suggest');
+  await chris.goto(APP + '/'); await chris.waitForSelector('#bh-hi');
+  ok(/\/bit\/guide\/$/.test(await chris.$eval('.guidelink a', a => a.href)), 'BiT’s home page links to the guide');
+  await chris.goto(FB + '/'); await chris.waitForSelector('#is-hub .sec');
+  ok(await chris.$$eval('#is-hub a', l => l.some(a => /\/bit\/guide\/$/.test(a.href) && a.textContent.trim() === 'Guide')), 'the hub’s Intake & Review tile links to the guide');
+
   // phone width: the new pages fit
   const auth = await chris.evaluate(() => localStorage.getItem('fake:auth'));
   const phc = await b.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}), ph = await phc.newPage(); watch(ph, 'phone');
   await ph.goto(FB + '/?fake'); await ph.evaluate(t => localStorage.setItem('fake:auth', t), auth);
-  for (const u of ['/suggestions/', '/versions/#we-build', '/differences/']) {
+  for (const u of ['/suggestions/', '/versions/#we-build', '/differences/', '/guide/']) {
     await ph.goto(APP + u); await ph.waitForTimeout(1800);
     const w = await ph.evaluate(() => document.documentElement.scrollWidth);
     ok(w <= 390, `phone: ${u} fits`, w);
