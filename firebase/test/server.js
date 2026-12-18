@@ -38,11 +38,12 @@ const member = email => { const p = person(email); return !!p && p.active !== fa
 const LV = {viewer: 1, commenter: 2, reviewer: 3, editor: 4, admin: 5};
 const lv = email => member(email) ? LV[person(email).role] || 0 : 0;
 const admin = email => lv(email) >= 5;
+const sug = email => member(email) && person(email).suggest === true;         // suggests changes: no direct edits
 function canRead(path, email) {
   if (!email) return false;
   const c = colOf(path);
   if (c === 'people') return member(email) || idOf(path) === email;
-  if (['drafts', 'checkin', 'checkin_triage', 'setup', 'setup_status', 'finals', 'changes', 'comments', 'config'].includes(c)) return member(email);
+  if (['drafts', 'checkin', 'checkin_triage', 'setup', 'setup_status', 'finals', 'changes', 'comments', 'config', 'presence', 'versions', 'suggestions'].includes(c)) return member(email);
   return false;
 }
 function canWrite(w, email) {
@@ -50,16 +51,23 @@ function canWrite(w, email) {
   const c = colOf(w.path), exists = DB.has(w.path), del = w.op === 'delete', old = DB.get(w.path);
   const next = del ? null : (w.merge && exists ? Object.assign({}, old, w.data) : w.data);
   const stamped = !!next && next.byEmail === email;          // a delete has no new data, so it is never "stamped"
-  const L = lv(email);
+  const L = lv(email), S = sug(email);
   switch (c) {
     case 'people': return admin(email) && (del || Object.keys(LV).includes(next.role));
     case 'drafts': return false;
-    case 'checkin': case 'checkin_triage': return L >= 4 && stamped;
+    case 'checkin': case 'checkin_triage': return L >= 4 && !S && stamped;
     case 'setup':
+      if (S) return false;
       if (del) return L >= 4 || (L >= 3 && !!old && old.tab === 'BiT Answers');
       return stamped && (L >= 4 || (L >= 3 && next.tab === 'BiT Answers' && (!exists || old.tab === 'BiT Answers')));
     case 'setup_status': return L >= 3 && stamped;
-    case 'finals': return L >= 3 && !del && !exists && stamped;
+    case 'finals': return L >= 3 && !S && !del && !exists && stamped;
+    case 'presence': return member(email) && idOf(w.path) === email && (del || stamped);
+    case 'versions': return L >= 4 && !del && !exists && stamped || (del && admin(email));
+    case 'suggestions':
+      if (del) return !!old && ((old.byEmail === email && old.status === 'open') || admin(email));
+      if (!exists) return L >= 3 && stamped && next.status === 'open';
+      return (stamped && old.byEmail === email && old.status === 'open') || (L >= 4 && !S && next.decidedByEmail === email && next.byEmail === old.byEmail);
     case 'changes': return !del && !exists && stamped && (L >= 4 || (L >= 3 && ['answer', 'final', 'comment'].includes(next.kind)) || (L >= 2 && next.kind === 'comment'));
     case 'comments': {
       if (del || L < 2 || !stamped || typeof next.text !== 'string' || next.text.length > 5000) return false;

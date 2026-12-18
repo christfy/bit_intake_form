@@ -45,7 +45,9 @@
       section: opt.section || 'bit', page: opt.page !== undefined ? opt.page : ISBAR.PAGES[here], here: opt.here || (here && here !== '/' ? here : null),
       me, admin: !!(m && m.role === 'admin')
     };
-    return ISBAR.mount(o, {onSignOut: () => BIT.signOut()});
+    const bar = ISBAR.mount(o, {onSignOut: () => BIT.signOut()});
+    if (window.BIT && BIT.watchNew && BIT.me) { BIT.watchNew(); BIT.paintNew(); }
+    return bar;
   };
 
   /* ------------------------------------------------------------ one change */

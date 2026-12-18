@@ -12,6 +12,11 @@ The same two pages (check-in form and program setup), run on Firebase instead of
 - **Put back**: each edit on What changed has a Put back button (Editors and Admins). It opens the form at that field, shows what's there now and what it would go back to, and on Yes saves the old value like any edit, under your name, marked as a put back in the log. On the check-in it also takes out an added step, rule or entry, or brings back a removed one (removals logged from Dec 17 on keep the whole thing).
 - **One record for both versions** (`/bit/differences/`, from Admin): the check-in and program setup can share one record of Intake & Review instead of each keeping a copy. See **The shared record** below.
 - **Someone else saved**: if a teammate saves while you have a page open, a bar at the bottom says who and offers to reload. Once the record is shared, that includes edits made in the other version.
+- **Who's here**: on either form, the bar at the top shows who else has the same program open right now, in either version (`presence/{email}`, refreshed every half minute while a form is open).
+- **History on the field**: click into any field on either form and a small **History** button shows at its corner: every change to that field, newest first, with who and when, and Put back on each. Once the record is shared, a step's shared fields list the other version's changes too.
+- **What changed · 12**: the What changed link in the top bar counts other people's changes since you last looked at it (in this browser), live.
+- **Suggestions** (`/bit/suggestions/`): an admin can set anyone who answers or edits to **suggest** (Admin → People → Suggests). Their forms work as usual and keep showing their edits, but nothing they change is saved as the record: each edit, Yes, No or comment becomes a suggestion, one per field, keeping what was there before. Editors accept or reject them, one at a time or all of a person's at once; accepting saves it like any edit, under the editor's name, marked in What changed. The top bar counts what's waiting. A final answer can't be a suggestion. The rules hold this too: someone who suggests can't write the forms' data directly.
+- **Versions** (`/bit/versions/`): save a named copy of one program as it stands (both forms, every answer), compare any version with now field by field, or restore it. Restoring saves a version of how it was first, and logs each field it changes, each with Put back.
 - **Only what you changed is saved**: program setup writes only the cells you edited since the page loaded, so a page that's been open a while doesn't undo a teammate's edit (or, once shared, the check-in's).
 - **Option lists** (`/bit/lists/`): the choices in program setup's dropdowns. Editors set options Active, Proposed or Retired, add new ones, and edit Stage Type's questions. (On the Vercel site this was done by editing the sheet's tabs.)
 - **Admin** (`/bit/admin/`): who can sign in and with which role, loading new drafts, bringing over the old site's data, the report sheet, the shared record, and **Download everything**: a backup of the whole database in one file, kept on your computer.
@@ -94,6 +99,8 @@ You need Node 22 and the Firebase CLI: `npm install -g firebase-tools`, then `fi
 | Editor | ✓ | ✓ | ✓ | ✓ | |
 | Admin | ✓ | ✓ | ✓ | ✓ | ✓ |
 
+Any Reviewer, Editor or Admin can also be set to **suggest** (Admin → People): what they'd change goes in as a suggestion for an editor to accept, not as an edit.
+
 On the pages, fields a person can't change don't take typing, the add, remove and move buttons are hidden, and Yes and No stay in view but greyed out. The save label says "View only" or "Comments only".
 
 That's enforced on the server too, not just on the page. `firestore.rules` lets Commenters write only comments (their own) and comment entries in the change log; Reviewers also the BiT Answers rows in program setup, final answers and setup statuses. A Reviewer's check-in saves go through the `reviewSave` function, which takes only BiT's Yes and No (and the final answer) from what the page sends and applies them to the saved version, so values can't change that way.
@@ -136,6 +143,9 @@ As before: edit `tools/build_programs.py` or `tools/build_setup_seed.py`, run it
 | `comments/{id}` | One comment, or a "resolved" / "reopened" marker, in a thread (`thread` names the item). People can edit or delete only their own. |
 | `config/export` | Which Google Sheet the report goes to, and when it last went. |
 | `config/shared` | Whether the two versions share one record, since when, which step is which stage, and the differences settled in program setup's favour. |
+| `presence/{email}` | Which program someone has open, on which form, and when they last said so. Theirs alone to write. |
+| `suggestions/{id}` | One suggestion: who, which field, what was there and what they suggest, and once decided, who decided and how. |
+| `versions/{id}` | A named copy of one program: its check-in documents and its program setup rows. Kept as made; only admins delete. |
 
 Access (`firestore.rules`): nobody reads anything unless they're on the list, and what they can write depends on their role (see **Who can do what**). Every save must carry the writer's own address. The change log and final answers can't be edited or deleted from the browser. Only admins change the list and the report sheet. Drafts are written only by the functions.
 
@@ -164,4 +174,4 @@ node firebase/test/server.js          # then open http://localhost:5055/?fake
 
 `node firebase/test/e2e.js` runs the whole thing end to end (the hub, sign-in and the redirects, the documents and who can open them, the list, drafts, import from the old site running beside it, edits on both versions becoming change entries, the notice, What changed, each role's limits on the page and in the rules, comment threads, the sheet export, the download, phone widths). It needs Playwright: `npm i -D playwright && npx playwright install chromium`.
 
-`node firebase/test/record.e2e.js` does the same for the backup, Put back and the shared record (differences, settling, turning it on, edits in each version showing in the other, a page that's behind not undoing anyone). `node firebase/test/model.test.js` checks the record's translation against the real drafts, without a browser.
+`node firebase/test/features.e2e.js` covers the new-changes count, who's here, field history, versions, suggestions (with a third person set to suggest) and the report's Nos once shared. `node firebase/test/record.e2e.js` does the same for the backup, Put back and the shared record (differences, settling, turning it on, edits in each version showing in the other, a page that's behind not undoing anyone). `node firebase/test/model.test.js` checks the record's translation against the real drafts, without a browser.

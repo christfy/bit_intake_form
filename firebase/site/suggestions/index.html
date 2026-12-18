@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Suggestions · BiT Intake &amp; Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/isbar.js"></script>
+<script src="/js/model.js"></script>
+<script src="/js/bit.js"></script>
+<script src="/js/ui.js"></script>
+<style>
+.intro{display:flex;flex-direction:column;gap:6px;max-width:74ch}
+.intro h1{font-weight:780;font-size:clamp(28px,4vw,38px);line-height:1.04}
+.intro p{color:var(--sh-ink-2)}
+.seg{display:inline-flex;border:1px solid var(--sh-rule-2);border-radius:10px;overflow:hidden;align-self:flex-start}
+.seg button{border:0;background:var(--sh-sheet);padding:8px 14px;font:inherit;font-size:13.5px;font-weight:650;color:var(--sh-ink-2);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sh-ink);color:var(--sh-sheet)}
+.grp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.grp-h h2{font-size:21px;font-weight:760}
+.person{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--sh-rule);padding-top:12px}
+.person-h{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin-bottom:4px}
+.person-h b{font-size:15px}
+.person-h .n{font-size:12.5px;color:var(--sh-ink-3);margin-left:6px}
+.sgs{margin:0;padding:0;list-style:none}
+.sg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:12px 0;border-top:1px dashed var(--sh-rule)}
+.sg:first-child{border-top:0}
+.sg .what{font-weight:650;font-size:14.5px;line-height:1.35}
+.sg .meta{font-size:12px;color:var(--sh-ink-3)}
+.sg .diff{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:13.5px}
+.sg .was{color:var(--sh-ink-3);text-decoration:line-through;text-decoration-color:var(--sh-rule-2)}
+.sg .now{background:var(--sh-ok-soft);border-radius:4px;padding:0 4px}
+.sg .none{color:var(--sh-ink-3);font-style:italic;text-decoration:none}
+.sg .since{font-size:12.5px;padding:6px 9px;border-radius:8px;background:var(--sh-warn-soft);align-self:flex-start}
+.sg .acts{display:flex;gap:6px;align-items:flex-start;grid-row:1 / span 3;grid-column:2}
+.sg .st{font-size:12.5px;font-weight:650}
+.sg .st.accepted{color:var(--sh-ok)} .sg .st.rejected{color:var(--sh-ns)}
+.chip{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:var(--sh-sheet-3);color:var(--sh-ink-2);margin-left:6px;vertical-align:1px}
+@media (max-width:640px){.sg{grid-template-columns:minmax(0,1fr)}.sg .acts{grid-row:auto;grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="top"></header>
+  <main id="main" style="display:flex;flex-direction:column;gap:18px">
+    <div class="intro">
+      <h1>Suggestions</h1>
+      <p id="lede">Changes from people an admin set to suggest, waiting for an editor. Accepting one saves it like any edit, under your name, and What changed says it was a suggestion. Rejecting it leaves things as they are.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Show"><button type="button" data-v="open" aria-pressed="true">Waiting</button><button type="button" data-v="done" aria-pressed="false">Decided</button></div>
+    <p class="msg" id="msg" role="status"></p>
+    <div id="list" style="display:flex;flex-direction:column;gap:18px"><p class="sub">Loading…</p></div>
+  </main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const {$, esc} = BITUI;
+  let ALL = [], VIEW = 'open', CUR = {checkin: {}, rows: null}, busy = false;
+  const APPN = {checkin: 'Check-in', setup: 'Program setup'}, KIND = {edit: '', answer: 'BiT’s answer', add: 'Adds', remove: 'Removes'};
+  const when = t => t ? new Date(t).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
+  const say = (t, k) => { const m = $('#msg'); m.className = 'msg' + (k ? ' ' + k : ''); m.textContent = t || ''; };
+  const canDecide = () => BIT.can('edit') && !BIT.suggesting();
+  const val = (v, cls, e) => String(v || '').trim() ? `<span class="${cls}">${esc(String(v).slice(0, 600))}</span>` : `<span class="${cls} none">${e}</span>`;
+  // What the field holds now, to say when it changed after the suggestion was made
+  function nowOf(s) {
+    if (s.app === 'checkin') {
+      const d = CUR.checkin[s.programId + (s.phase && s.phase !== 'intake' ? ':' + s.phase : '')];
+      let f = null; try { f = d && JSON.parse(d.flat || 'null'); } catch (e) {}
+      return f && f[s.key] ? String(f[s.key].v) : null;
+    }
+    if (!CUR.rows || s.kind !== 'edit') return null;
+    const i = s.key.indexOf(':'), rest = s.key.slice(i + 1), j = rest.lastIndexOf('|');
+    const r = CUR.rows.get(BITModel.rowId(s.key.slice(0, i), rest.slice(0, j))); if (!r) return null;
+    const x = (r.h || []).indexOf(rest.slice(j + 1)); return x < 0 ? '' : String(r.v[x] == null ? '' : r.v[x]);
+  }
+  const since = s => { const n = nowOf(s); if (n == null || s.status !== 'open') return ''; const was = s.app === 'setup' ? (s.fromRaw == null ? s.from : s.fromRaw) : s.from; return n !== String(was || '') ? n : ''; };
+  function itemHTML(s, mine) {
+    const ch = since(s), k = KIND[s.kind] || '';
+    const diff = s.kind === 'add' ? `<div class="diff">${val(s.to || s.what.replace(/^Add /, ''), 'now', '(new)')}</div>` : s.kind === 'remove' ? `<div class="diff">${val(s.from || s.what.replace(/^Remove /, ''), 'was', '(blank)')}</div>`
+      : `<div class="diff">${val(s.from, 'was', s.kind === 'answer' ? '(no answer)' : '(blank)')}<span aria-label="to">→</span>${val(s.to, 'now', s.kind === 'answer' ? '(no answer)' : '(blank)')}</div>`;
+    const acts = s.status !== 'open' ? `<span class="st ${esc(s.status)}">${s.status === 'accepted' ? 'Accepted' : 'Rejected'}${s.decidedBy ? ' by ' + esc(s.decidedBy) : ''}${s.decidedAt ? ', ' + esc(when(s.decidedAt)) : ''}</span>`
+      : canDecide() ? `<button type="button" class="btn sm pri" data-acc="${esc(s._id)}">Accept</button><button type="button" class="btn sm" data-rej="${esc(s._id)}">Reject</button>`
+      : mine ? `<button type="button" class="btn sm" data-wd="${esc(s._id)}">Withdraw</button>` : '';
+    return `<li class="sg" id="s-${esc(s._id)}"><div class="what">${esc(s.what)}${k ? `<span class="chip">${esc(k)}</span>` : ''}</div>
+      <div class="acts">${acts}</div>
+      <div class="meta">${esc(APPN[s.app] || s.app)}${s.app === 'checkin' && s.where ? ' · ' + esc(s.where) : ''} · ${esc(when(s.updatedAt || s.at))}</div>
+      ${diff}${ch ? `<div class="since">Changed since it was suggested: it’s now “${esc(ch.slice(0, 200))}”. Accepting replaces that.</div>` : ''}</li>`;
+  }
+  function draw() {
+    document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === VIEW)));
+    const mineOnly = BIT.suggesting();
+    let list = ALL.filter(s => VIEW === 'open' ? s.status === 'open' : s.status !== 'open');
+    if (mineOnly) list = list.filter(s => s.byEmail === BIT.me.email);
+    list.sort((a, b) => String(VIEW === 'open' ? a.at : b.decidedAt || b.at).localeCompare(String(VIEW === 'open' ? b.at : a.decidedAt || a.at)));
+    if (!list.length) { $('#list').innerHTML = `<p class="empty">${VIEW === 'open' ? (mineOnly ? 'Nothing of yours is waiting. Edit the forms as usual: each change comes here for an editor.' : 'Nothing is waiting.') : 'Nothing decided yet.'}</p>`; return; }
+    const byProg = new Map();
+    list.forEach(s => { const k = s.programId || '_'; if (!byProg.has(k)) byProg.set(k, []); byProg.get(k).push(s); });
+    $('#list').innerHTML = [...byProg.entries()].map(([pid, l]) => {
+      const byWho = new Map(); l.forEach(s => { if (!byWho.has(s.byEmail)) byWho.set(s.byEmail, []); byWho.get(s.byEmail).push(s); });
+      return `<section class="panel"><div class="grp-h"><h2>${esc(l[0].programName || pid)}</h2><span class="sub">${l.length} suggestion${l.length === 1 ? '' : 's'}</span></div>
+        ${[...byWho.entries()].map(([em, sl]) => `<div class="person"><div class="person-h"><span><b>${esc(sl[0].by || em)}</b><span class="n">${sl.length}</span></span>
+          ${VIEW === 'open' && canDecide() && sl.length > 1 ? `<span style="display:flex;gap:6px"><button type="button" class="btn sm" data-accall="${esc(pid + '|' + em)}">Accept all ${sl.length}</button><button type="button" class="btn sm" data-rejall="${esc(pid + '|' + em)}">Reject all</button></span>` : ''}</div>
+          <ul class="sgs">${sl.map(s => itemHTML(s, em === BIT.me.email)).join('')}</ul></div>`).join('')}</section>`;
+    }).join('');
+  }
+  async function act(fn, list, done) {
+    if (busy || !list.length) return; busy = true; say('Saving…');
+    try { await fn(list); say(done(list.length), 'ok'); await refreshCurrent(); } catch (e) { console.error(e); say(BITUI.errText(e), 'err'); }
+    busy = false;
+  }
+  const accept = l => act(x => BIT.suggestions.accept(x), l, n => `Accepted ${n}. ${n === 1 ? 'It’s' : 'They’re'} saved, and in What changed.`);
+  const reject = l => act(x => BIT.suggestions.reject(x), l, n => `Rejected ${n}.`);
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-acc],[data-rej],[data-accall],[data-rejall],[data-wd],.seg button'); if (!t) return;
+    if (t.matches('.seg button')) { VIEW = t.dataset.v; draw(); return; }
+    const one = id => ALL.filter(s => s._id === id), group = k => { const [pid, em] = k.split('|'); return ALL.filter(s => s.status === 'open' && (s.programId || '_') === pid && s.byEmail === em); };
+    if (t.dataset.acc) accept(one(t.dataset.acc));
+    else if (t.dataset.rej) reject(one(t.dataset.rej));
+    else if (t.dataset.accall) accept(group(t.dataset.accall));
+    else if (t.dataset.rejall) reject(group(t.dataset.rejall));
+    else if (t.dataset.wd) act(async l => { await BIT.commit(l.map(s => ({del: BIT.ref('suggestions', s._id)}))); }, one(t.dataset.wd), () => 'Withdrawn.');
+  });
+  async function refreshCurrent() {
+    const docs = await BIT.all('checkin'); CUR.checkin = {}; docs.forEach(d => { CUR.checkin[d._id] = d; });
+    await BIT.recordNow(); CUR.rows = BIT.setupRows();
+    draw();
+  }
+  BIT.ready.then(async () => {
+    BITUI.top($('#top'), '/suggestions/');
+    if (BIT.suggesting()) $('#lede').textContent = 'You’re set to suggest: what you change on the forms comes here for an editor to accept or reject. Your forms keep showing your suggestions until then. You can withdraw one that’s waiting.';
+    else if (!BIT.can('edit')) $('#lede').textContent += ' Only an editor can accept or reject them.';
+    BIT.F.onSnapshot(BIT.col('suggestions'), snap => { ALL = []; snap.forEach(d => ALL.push(Object.assign({_id: d.id}, d.data()))); draw(); }, e => { $('#list').innerHTML = `<p class="msg err">${esc(BITUI.errText(e))}</p>`; });
+    refreshCurrent().catch(() => {});
+  }, () => BIT.toSignIn());
+})();
+</script>
+</body>
+</html>

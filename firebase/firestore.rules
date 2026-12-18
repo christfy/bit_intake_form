@@ -22,6 +22,10 @@ service cloud.firestore {
     function canAnswer() { return roleIn(['reviewer', 'editor', 'admin']); }
     function canEdit() { return roleIn(['editor', 'admin']); }
     function admin() { return roleIn(['admin']); }
+    // Someone an admin set to suggest changes: their edits and answers go in as suggestions, for an editor to accept or reject
+    function suggests() { return member() && person().get('suggest', false) == true; }
+    function editsDirect() { return canEdit() && !suggests(); }
+    function answersDirect() { return canAnswer() && !suggests(); }
     // Every write records who made it, as the signed-in address
     function stamped() { return request.resource.data.byEmail == email(); }
 
@@ -38,22 +42,22 @@ service cloud.firestore {
     }
 
     // The check-in form: one document per program and phase, and the quick checks
-    match /checkin/{key} { allow read: if member(); allow write: if canEdit() && stamped(); }
-    match /checkin_triage/{doc} { allow read: if member(); allow write: if canEdit() && stamped(); }
+    match /checkin/{key} { allow read: if member(); allow write: if editsDirect() && stamped(); }
+    match /checkin_triage/{doc} { allow read: if member(); allow write: if editsDirect() && stamped(); }
 
     // Program setup: one document per row of a data-model tab, option list, answer or draft marker.
     // Reviewers may write only the BiT Answers rows: the Yes, No and comment on each record and field.
     match /setup/{row} {
       allow read: if member();
-      allow create: if stamped() && (canEdit() || (canAnswer() && request.resource.data.tab == 'BiT Answers'));
-      allow update: if stamped() && (canEdit() || (canAnswer() && request.resource.data.tab == 'BiT Answers' && resource.data.tab == 'BiT Answers'));
-      allow delete: if canEdit() || (canAnswer() && resource.data.tab == 'BiT Answers');
+      allow create: if stamped() && (editsDirect() || (answersDirect() && request.resource.data.tab == 'BiT Answers'));
+      allow update: if stamped() && (editsDirect() || (answersDirect() && request.resource.data.tab == 'BiT Answers' && resource.data.tab == 'BiT Answers'));
+      allow delete: if editsDirect() || (answersDirect() && resource.data.tab == 'BiT Answers');
     }
     // Each program's summary for the report: what's open, what BiT said no to, what changed from the draft
     match /setup_status/{program} { allow read: if member(); allow write: if canAnswer() && stamped(); }
 
     // Final Yes or No answers: added to, never edited
-    match /finals/{id} { allow read: if member(); allow create: if canAnswer() && stamped(); allow update, delete: if false; }
+    match /finals/{id} { allow read: if member(); allow create: if answersDirect() && stamped(); allow update, delete: if false; }
 
     // The change log: added to, never edited. Commenters log only their comments; reviewers their answers too.
     match /changes/{id} {
@@ -76,6 +80,31 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt', 'deleted', 'savedAt'])
         && request.resource.data.text is string && request.resource.data.text.size() <= 5000;
       allow delete: if false;
+    }
+
+    // Who has which program open: one document per person, written by them every half minute while a form is open
+    match /presence/{address} {
+      allow read: if member();
+      allow create, update: if member() && address == email() && stamped();
+      allow delete: if member() && address == email();
+    }
+
+    // Named versions of a program: a copy of both versions' data at a moment someone chose. Kept as made; admins delete.
+    match /versions/{id} {
+      allow read: if member();
+      allow create: if canEdit() && stamped();
+      allow update: if false;
+      allow delete: if admin();
+    }
+
+    // Suggestions: the edits of someone set to suggest. They add and update their own while open; an editor who edits
+    // directly accepts or rejects them (decidedByEmail is theirs; the suggestion stays the suggester's).
+    match /suggestions/{id} {
+      allow read: if member();
+      allow create: if canAnswer() && stamped() && request.resource.data.status == 'open';
+      allow update: if (stamped() && resource.data.byEmail == email() && resource.data.status == 'open')
+        || (editsDirect() && request.resource.data.decidedByEmail == email() && request.resource.data.byEmail == resource.data.byEmail);
+      allow delete: if (resource.data.byEmail == email() && resource.data.status == 'open') || admin();
     }
 
     // Settings such as which Google Sheet the report goes to

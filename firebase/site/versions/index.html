@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Versions · BiT Intake &amp; Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/isbar.js"></script>
+<script src="/js/model.js"></script>
+<script src="/js/bit.js"></script>
+<script src="/js/ui.js"></script>
+<style>
+.intro{display:flex;flex-direction:column;gap:6px;max-width:74ch}
+.intro h1{font-weight:780;font-size:clamp(28px,4vw,38px);line-height:1.04}
+.intro p{color:var(--sh-ink-2)}
+.pickrow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.pickrow label.f{min-width:min(100%,280px)}
+.vers{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
+.ver{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 0;border-top:1px solid var(--sh-rule);align-items:start}
+.ver:first-child{border-top:0}
+.ver b{font-size:15.5px}
+.ver .meta{font-size:12.5px;color:var(--sh-ink-3)}
+.ver .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ver .out{grid-column:1 / -1}
+.cmp{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0;border:1px solid var(--sh-rule);border-radius:12px;overflow:hidden}
+.cmp li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:9px 12px;border-top:1px solid var(--sh-rule);font-size:13.5px}
+.cmp li:first-child{border-top:0}
+.cmp li.head{background:var(--sh-sheet-2);font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--sh-ink-3)}
+.cmp .l{font-weight:600}
+.cmp .l small{display:block;font-weight:500;color:var(--sh-ink-3);font-size:11.5px}
+.cmp .v{white-space:pre-wrap;word-break:break-word;max-height:7.5em;overflow:auto}
+.cmp .none{color:var(--sh-ink-3);font-style:italic}
+.confirm{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--sh-warn-soft);margin-top:6px}
+@media (max-width:700px){.cmp li{grid-template-columns:minmax(0,1fr)}.cmp li.head{display:none}.ver{grid-template-columns:minmax(0,1fr)}.ver .acts{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="top"></header>
+  <main id="main" style="display:flex;flex-direction:column;gap:18px">
+    <div class="intro">
+      <h1>Versions</h1>
+      <p>A version is a copy of one program as it stands: both forms, every answer and comment. Save one at a milestone (“Sent to BiT, Dec 17”), see what changed since, or put the program back the way it was.</p>
+    </div>
+    <section class="panel">
+      <div class="pickrow">
+        <label class="f"><span>Program</span><select id="prog"></select></label>
+      </div>
+      <form class="pickrow" id="saveF">
+        <label class="f" style="flex:1 1 260px"><span>Name this version</span><input type="text" id="vname" maxlength="120" autocomplete="off" placeholder="Sent to BiT, Dec 17"></label>
+        <button type="submit" class="btn pri" id="saveB">Save a version now</button>
+      </form>
+      <p class="msg" id="msg" role="status"></p>
+    </section>
+    <section class="panel"><h2 style="font-size:20px">Saved versions</h2><ul class="vers" id="vers"><li class="sub">Loading…</li></ul></section>
+  </main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const {$, esc} = BITUI;
+  const now = () => new Date().toISOString();
+  const parse = s => { try { return typeof s === 'string' ? JSON.parse(s) : s; } catch (e) { return null; } };
+  const when = t => t ? new Date(t).toLocaleString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
+  const PH = {intake: 'Intake & Review', participation: 'Program participation', post: 'Post-participation', tracking: 'Tracking'};
+  const SHARED_KEY = /^s\.[^.]+\.(name|kind|count|rubric|scale|criteria|said|comment|ask\..+)$|^q\./;
+  let PROGS = [], PID = '', VERS = [], SH = {on: false}, M = null;
+  const say = (t, k) => { const m = $('#msg'); m.className = 'msg' + (k ? ' ' + k : ''); m.textContent = t || ''; };
+  const canEdit = () => BIT.can('edit') && !BIT.suggesting();
+
+  // One program's part of the record: its own records, the workflows, stages, rubrics and criteria it uses, and BiT's answers on them
+  function scopeRows(pid) {
+    const rows = BIT.setupRows(), cfg = M.cfg, E = M.E;
+    const pws = cfg.pws.filter(x => x.program === pid), wfs = new Set(pws.map(x => x.workflow).filter(Boolean));
+    const stages = cfg.stages.filter(x => wfs.has(x.workflow)), rubs = new Set(stages.map(x => x.rubric).filter(Boolean));
+    const recs = [['program', cfg.programs.filter(x => x.id === pid)], ['cohort', cfg.cohorts.filter(x => x.program === pid)], ['pw', pws], ['workflow', cfg.workflows.filter(x => wfs.has(x.id))],
+      ['stage', stages], ['rubric', cfg.rubrics.filter(x => rubs.has(x.id))], ['crit', cfg.crit.filter(x => rubs.has(x.rubric))]];
+    const ids = new Set(), keys = new Set();
+    recs.forEach(([t, l]) => l.forEach(o => { ids.add(BITModel.rowId(E[t].tab, o.id)); keys.add(t + ':' + o.id); }));
+    rows.forEach((r, id) => { if (r.tab === 'BiT Answers' && keys.has(BITModel.rowObj(r)['Record Key'])) ids.add(id); });
+    const meta = BITModel.rowId('Setup Meta', pid); if (rows.has(meta)) ids.add(meta);
+    return [...ids].filter(id => rows.has(id)).map(id => { const r = Object.assign({}, rows.get(id), {_id: id}); return r; });
+  }
+  async function snapshot(pid) {
+    M = await BIT.recordNow();
+    const checkin = {};
+    for (const ph of Object.keys(PH)) { const k = ph === 'intake' ? pid : pid + ':' + ph, d = await BIT.one('checkin', k); if (d) checkin[k] = d; }
+    return {checkin, setup: M ? scopeRows(pid) : []};
+  }
+  async function saveVersion(pid, name, snap) {
+    snap = snap || await snapshot(pid);
+    const p = PROGS.find(x => x.id === pid) || {name: pid};
+    const doc = {programId: pid, programName: p.name, name: name || `Version of ${new Date().toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}`, at: now(),
+      shared: !!SH.on, checkin: snap.checkin, setup: snap.setup, by: BIT.me.name, byEmail: BIT.me.email, savedAt: now()};
+    const size = JSON.stringify(doc).length;
+    if (size > 900000) throw new Error('This program is too big to keep as one version (' + Math.round(size / 1024) + ' KB).');
+    const ref = BIT.F.doc(BIT.col('versions'));
+    await BIT.commit([{set: [ref, doc]}]);
+    BIT.note({app: 'site', programId: pid, programName: p.name, where: 'Versions', key: 'version:' + ref.id, kind: 'add', what: `Saved a version: “${doc.name}”`, from: '', to: ''});
+    await BIT.flushChanges();
+    return ref.id;
+  }
+  // What's different between a version and now, field by field, labelled the way What changed labels them
+  const nameIn = o => { if (!o) return ''; const k = Object.keys(o).find(h => / Name$/.test(h)); return k ? o[k] : ''; };
+  function refName(h, v) {
+    if (!v || !M) return v;
+    const l = {Rubric: M.cfg.rubrics, Workflow: M.cfg.workflows, Cohort: M.cfg.cohorts, Program: M.cfg.programs}[h];
+    const o = l && l.find(x => x.id === v); return o ? o.name || v : v;
+  }
+  function compare(v, cur) {
+    const out = [], shared = !!SH.on;
+    new Set(Object.keys(v.checkin || {}).concat(Object.keys(cur.checkin))).forEach(k => {
+      const da = (v.checkin || {})[k], db = cur.checkin[k], a = parse(da && da.flat) || {}, b = parse(db && db.flat) || {};
+      const phase = k.indexOf(':') > 0 ? k.split(':')[1] : 'intake';
+      const keys = new Set(Object.keys(a).concat(Object.keys(b)));
+      const whole = [...keys].filter(x => (a[x] || b[x]).t === 'item' && (!a[x] || !b[x]));
+      keys.forEach(fk => {
+        if (shared && phase === 'intake' && SHARED_KEY.test(fk)) return;               // shared: it's in the record, below
+        if (whole.some(i => fk !== i && fk.indexOf(i + '.') === 0)) return;
+        const x = a[fk], y = b[fk], e = x || y;
+        if (x && y && String(x.v) === String(y.v)) return;
+        if (e.t !== 'item' && !String(x ? x.v : '') && !String(y ? y.v : '')) return;
+        const prof = parse(db && db.profile), it = e.t === 'item' && !x && prof ? BIT.itemAt(prof, fk) : null;   // there now, gone after restoring: keep it whole for Put back
+        out.push({app: 'checkin', phase, where: PH[phase], key: fk, label: e.l, then: x ? x.v : '', now: y ? y.v : '',
+          kind: e.t === 'item' ? (x ? 'remove' : 'add') : e.t === 'answer' ? 'answer' : 'edit', item: it ? it.item : null, index: it ? it.index : 0});
+      });
+    });
+    const A = new Map((v.setup || []).map(r => [r._id, r])), B = new Map(cur.setup.map(r => [r._id, r]));
+    new Set([...A.keys(), ...B.keys()]).forEach(id => {
+      const ra = A.get(id), rb = B.get(id), r = ra || rb;
+      if (r.tab === 'Setup Meta') return;
+      const oa = ra ? BITModel.rowObj(ra) : null, ob = rb ? BITModel.rowObj(rb) : null, name = nameIn(oa || ob) || r.id;
+      if (r.tab === 'BiT Answers') {
+        const o = ob || oa, what = `${o.Record || o['Record Key']}${o.Field && o.Field !== '(whole record)' ? ' › ' + o.Field : ''}`;
+        const sa = (oa || {})['BiT Said'] || '', sb = (ob || {})['BiT Said'] || '', ca = (oa || {}).Comment || '', cb = (ob || {}).Comment || '';
+        if (sa !== sb) out.push({app: 'setup', key: 'ans:' + r.id, label: what + ' · BiT said', then: sa, now: sb, kind: 'answer'});
+        if (ca !== cb) out.push({app: 'setup', key: 'cmt:' + r.id, label: what + ' · comment', then: ca, now: cb, kind: 'answer'});
+        return;
+      }
+      if (!ra || !rb) { out.push({app: 'setup', key: r.tab + ':' + r.id, label: `${r.tab}: ${name}`, then: ra ? 'There' : '', now: rb ? 'There' : '', kind: ra ? 'add' : 'remove', setupOnly: true}); return; }
+      new Set(Object.keys(oa).concat(Object.keys(ob))).forEach(h => {
+        if (h === (rb.h || [])[0] || ['Sequence', 'Order', 'Stage Count', 'Criteria Count', 'Applies To'].includes(h)) return;
+        if (String(oa[h] || '') !== String(ob[h] || '')) out.push({app: 'setup', key: `${r.tab}:${r.id}|${h}`, label: `${r.tab} · ${name} › ${h}`, then: refName(h, oa[h] || ''), now: refName(h, ob[h] || ''), kind: 'edit'});
+      });
+    });
+    return out;
+  }
+  async function restore(v) {
+    const cur = await snapshot(v.programId);
+    const diffs = compare(v, cur);
+    await saveVersion(v.programId, `Before restoring “${v.name}”`, cur);              // so this can be undone too
+    const st = o => { const d = Object.assign({}, o, {by: BIT.me.name, byEmail: BIT.me.email, savedAt: now()}); delete d._id; return d; };
+    const ops = [];
+    new Set(Object.keys(v.checkin || {}).concat(Object.keys(cur.checkin))).forEach(k => ops.push(v.checkin[k] ? {set: [BIT.ref('checkin', k), st(v.checkin[k])]} : {del: BIT.ref('checkin', k)}));
+    const keep = new Set((v.setup || []).map(r => r._id));
+    cur.setup.forEach(r => { if (!keep.has(r._id)) ops.push({del: BIT.ref('setup', r._id)}); });
+    (v.setup || []).forEach(r => ops.push({set: [BIT.ref('setup', r._id), st(r)]}));
+    await BIT.commit(ops);
+    const rows = BIT.setupRows();
+    cur.setup.forEach(r => { if (!keep.has(r._id)) rows.delete(r._id); });
+    (v.setup || []).forEach(r => rows.set(r._id, Object.assign({}, r)));
+    diffs.forEach(d => BIT.note(Object.assign({app: d.app, programId: v.programId, programName: v.programName, where: d.app === 'checkin' ? d.where : 'Program setup', phase: d.phase || '',
+      key: d.key, kind: d.kind === 'add' ? 'remove' : d.kind === 'remove' ? 'add' : d.kind, what: d.kind === 'add' || d.kind === 'remove' ? (d.kind === 'add' ? 'Removed ' : 'Added ') + d.label : d.label,
+      from: d.now, to: d.then, restoreOf: v._id}, d.item ? {item: JSON.stringify(d.item), index: d.index} : {})));
+    BIT.note({app: 'site', programId: v.programId, programName: v.programName, where: 'Versions', key: 'restore:' + v._id, kind: 'edit', what: `Restored the version “${v.name}”`, from: '', to: `${diffs.length} change${diffs.length === 1 ? '' : 's'}`});
+    await BIT.flushChanges();
+    return diffs.length;
+  }
+
+  function cmpHTML(list) {
+    if (!list.length) return '<p class="sub">Nothing has changed since this version.</p>';
+    const v = (s, e) => String(s || '').trim() ? `<span class="v">${esc(String(s).slice(0, 500))}</span>` : `<span class="v none">${e || '(blank)'}</span>`;
+    return `<p class="sub">${list.length} difference${list.length === 1 ? '' : 's'} between this version and now.</p><ul class="cmp"><li class="head"><span>What</span><span>In this version</span><span>Now</span></li>` +
+      list.map(d => `<li><span class="l">${esc(d.label)}<small>${esc(d.app === 'checkin' ? 'Check-in · ' + d.where : 'Program setup')}</small></span>${v(d.then, d.kind === 'add' || d.kind === 'remove' ? '(not there)' : '')}${v(d.now, d.kind === 'add' || d.kind === 'remove' ? '(not there)' : '')}</li>`).join('') + '</ul>';
+  }
+  function draw() {
+    const list = VERS.filter(x => x.programId === PID).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    $('#vers').innerHTML = list.length ? list.map(x => `<li class="ver" data-id="${esc(x._id)}"><div><b>${esc(x.name)}</b><div class="meta">${esc(when(x.at))} · ${esc(x.by || x.byEmail || '')}${x.shared ? ' · shared record' : ''}</div></div>
+      <div class="acts"><button type="button" class="btn sm" data-cmp>Compare with now</button>${canEdit() ? '<button type="button" class="btn sm" data-res>Restore</button>' : ''}${BIT.can('admin') ? '<button type="button" class="btn sm danger" data-del>Delete</button>' : ''}</div>
+      <div class="out" hidden></div></li>`).join('') : '<li class="sub" style="padding:8px 0">No versions of this program yet.</li>';
+  }
+  $('#vers').addEventListener('click', async e => {
+    const li = e.target.closest('.ver'); if (!li) return;
+    const v = VERS.find(x => x._id === li.dataset.id), out = li.querySelector('.out');
+    if (e.target.closest('[data-cmp]')) {
+      out.hidden = false; out.innerHTML = '<p class="sub">Comparing…</p>';
+      try { out.innerHTML = cmpHTML(compare(v, await snapshot(v.programId))); } catch (err) { console.error(err); out.innerHTML = `<p class="msg err">${esc(BITUI.errText(err))}</p>`; }
+    } else if (e.target.closest('[data-res]')) {
+      out.hidden = false;
+      out.innerHTML = `<div class="confirm"><b>Put ${esc(v.programName)} back to “${esc(v.name)}”?</b><span>Both forms go back to how they were then, and records it shares with other programs too. A version of how it is now is saved first, so you can come back to it. Anyone with the program open is told to reload.</span>
+        <div class="row"><button type="button" class="btn pri" data-yes>Restore</button><button type="button" class="btn" data-no>Cancel</button></div></div>`;
+    } else if (e.target.closest('[data-no]')) { out.hidden = true; out.innerHTML = '';
+    } else if (e.target.closest('[data-yes]')) {
+      e.target.disabled = true; say('Restoring…');
+      try { const n = await restore(v); say(`Restored “${v.name}”: ${n} change${n === 1 ? '' : 's'}, each in What changed. A version of how it was is saved above.`, 'ok'); out.hidden = true; out.innerHTML = ''; }
+      catch (err) { console.error(err); say(BITUI.errText(err), 'err'); e.target.disabled = false; }
+    } else if (e.target.closest('[data-del]')) {
+      const b = e.target.closest('[data-del]');
+      if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Press again to delete'; return; }
+      try { await BIT.commit([{del: BIT.ref('versions', v._id)}]); } catch (err) { say(BITUI.errText(err), 'err'); }
+    }
+  });
+  $('#saveF').addEventListener('submit', async e => {
+    e.preventDefault(); if (!canEdit()) return;
+    $('#saveB').disabled = true; say('Saving…');
+    try { await saveVersion(PID, $('#vname').value.trim()); $('#vname').value = ''; say('Saved.', 'ok'); } catch (err) { console.error(err); say(BITUI.errText(err), 'err'); }
+    $('#saveB').disabled = false;
+  });
+  $('#prog').addEventListener('change', () => { PID = $('#prog').value; history.replaceState(null, '', '#' + encodeURIComponent(PID)); draw(); });
+
+  BIT.ready.then(async () => {
+    BITUI.top($('#top'), '/versions/');
+    if (!canEdit()) { $('#saveF').hidden = true; }
+    const [draft, shared] = await Promise.all([BIT.draft('checkin'), BIT.one('config', 'shared').catch(() => null)]);
+    SH = shared || {on: false};
+    PROGS = ((draft && draft.programs) || []).map(p => ({id: p.id, name: p.name}));
+    const want = decodeURIComponent(location.hash.slice(1));
+    PID = PROGS.some(p => p.id === want) ? want : (PROGS[0] || {}).id || '';
+    $('#prog').innerHTML = PROGS.map(p => `<option value="${esc(p.id)}"${p.id === PID ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+    BIT.F.onSnapshot(BIT.col('versions'), snap => { VERS = []; snap.forEach(d => VERS.push(Object.assign({_id: d.id}, d.data()))); draw(); }, err => { $('#vers').innerHTML = `<li class="msg err">${esc(BITUI.errText(err))}</li>`; });
+    M = await BIT.recordNow();
+  }, () => BIT.toSignIn());
+})();
+</script>
+</body>
+</html>

@@ -134,7 +134,8 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
   const shelves = await gabe.$$eval('.shelf', l => l.map(e => { const r = e.getBoundingClientRect(); return {id: e.id, top: Math.round(r.top), left: Math.round(r.left)}; }));
   ok(shelves.map(x => x.id).join(',') === 'handbooks,tools' && shelves[0].top === shelves[1].top && shelves[0].left < shelves[1].left && shelves[0].top < 400, 'BiT’s home opens on two shelves side by side: Handbooks, then Intake & Review', shelves);
   await gabe.click('#isbar a[href="/bit/#handbooks"]'); await gabe.waitForTimeout(400);
-  ok(gabe.url().endsWith('/bit/#handbooks') && await gabe.evaluate(() => Math.abs(document.querySelector('#handbooks').getBoundingClientRect().top - document.querySelector('#isbar').getBoundingClientRect().bottom) < 40), 'the bar’s Handbooks link goes to the shelf, and doesn’t send you to the check-in', gabe.url());
+  const hb = await gabe.evaluate(() => { const s = document.querySelector('#handbooks').getBoundingClientRect(), bar = document.querySelector('#isbar').getBoundingClientRect(); return {top: Math.round(s.top), bar: Math.round(bar.bottom), y: scrollY, max: document.documentElement.scrollHeight - innerHeight}; });
+  ok(gabe.url().endsWith('/bit/#handbooks') && hb.top >= hb.bar - 2 && (hb.top - hb.bar < 40 || hb.y >= hb.max - 2), 'the bar’s Handbooks link goes to the shelf, below the bar, and doesn’t send you to the check-in', [gabe.url(), hb]);
   await gabe.screenshot({path: path.join(os.tmpdir(), 'fb-bit-home.png')});
   await gabe.goto(APP + '/admin/'); await gabe.waitForSelector('main h2');
   ok(/Only admins/.test(await gabe.textContent('main h2')), 'an editor can’t open the admin page');
@@ -183,7 +184,7 @@ const stopAll = () => SERVERS.forEach(s => { try { s.kill(); } catch (e) {} });
 
   await chris.goto(APP + '/checkin/#we-build'); await chris.waitForSelector('.acc');
   await chris.waitForSelector('header.bar > #isbar');
-  ok((await chris.$$eval('#isbar .isb-links a', l => l.map(a => a.textContent))).join(',') === 'Handbooks,Check-in,Program setup,What changed,Option lists,Admin' &&
+  ok((await chris.$$eval('#isbar .isb-links a', l => l.map(a => a.textContent))).join(',') === 'Handbooks,Check-in,Program setup,What changed,Suggestions,Versions,Option lists,Admin' &&
      (await chris.$$eval('#isbar .isb-crumbs a', l => l.map(a => a.getAttribute('href')))).join(',') === '/,/bit/' && await chris.textContent('#isbar .isb-page') === 'Check-in form', 'check-in: the site’s links sit above the form');
   ok(await chris.$eval('#isbar a[aria-current=page]', a => a.getAttribute('href')) === '/bit/checkin/', 'check-in: its own link is marked, inside /bit');
   await chris.evaluate(() => window.scrollTo(0, 1500)); await chris.waitForTimeout(250);

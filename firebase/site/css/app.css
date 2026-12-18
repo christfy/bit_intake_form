@@ -64,6 +64,7 @@ a{color:var(--sh-accent-ink)}
   .who b{display:none}
 }
 .isbar{--isb-max:1120px}          /* the IS bar (js/isbar.js) lines up with the page */
+html{scroll-padding-top:100px}    /* a link to a section stops below the IS bar, not under it */
 .linkish{border:0;background:none;color:var(--sh-ink-3);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 2px}
 
 /* bits */

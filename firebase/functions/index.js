@@ -104,7 +104,16 @@ async function reportData() {
   const cs = await db.collection('changes').orderBy('at', 'desc').limit(5000).get();
   const draft = await db.doc('drafts/checkin').get();
   const ci = draft.exists ? parse(draft.get('json')) : null;
-  return {checkin, triage: tri.exists ? tri.data() : null, setupStatus: statuses.map(s => Object.assign({programId: s.programId}, parse(s.json) || {})),
+  // program setup's rows as tabs (BiT's answers, and what each program's records are), and whether the record is shared
+  const setupTabs = {};
+  (await get('setup')).sort((a, b) => (a.n || 0) - (b.n || 0)).forEach(r => {
+    const t = setupTabs[r.tab] = setupTabs[r.tab] || {headers: [], rows: [], objs: []};
+    (r.h || []).forEach(h => { if (t.headers.indexOf(h) < 0) t.headers.push(h); });
+    const o = {}; (r.h || []).forEach((h, i) => { o[h] = (r.v || [])[i]; }); t.objs.push(o);
+  });
+  Object.values(setupTabs).forEach(t => { t.rows = t.objs.map(o => t.headers.map(h => o[h] == null ? '' : o[h])); delete t.objs; });
+  const shared = await db.doc('config/shared').get();
+  return {checkin, triage: tri.exists ? tri.data() : null, setupTabs, shared: shared.exists ? shared.data() : null, setupStatus: statuses.map(s => Object.assign({programId: s.programId}, parse(s.json) || {})),
     finals, changes: cs.docs.map(d => d.data()), people, comments, programs: ((ci && ci.programs) || []).map(p => ({id: p.id, name: p.name}))};
 }
 function sheetIdOf(v) {
@@ -281,6 +290,8 @@ const META_KEYS = ['status', 'at', 'savedAt', 'confirmedBy', 'role', 'note', 'wa
 const text = (v, n) => String(v == null ? '' : v).slice(0, n || 2000);
 const texts = a => (Array.isArray(a) ? a : []).slice(0, 400).map(x => text(x, 2000));
 exports.reviewSave = onCall({region: REGION}, async req => {
+  const who = await member(req);
+  if (who.person.suggest === true) throw new HttpsError('permission-denied', 'Your answers go in as suggestions.');
   const c = await atLeast(req, 'reviewer', 'Only reviewers, editors and admins can answer.');
   const d = req.data || {};
   const key = String(d.key || '');

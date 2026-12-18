@@ -71,7 +71,7 @@ td.act{text-align:right;white-space:nowrap}
         <div class="head"><h2 id="h1">People</h2><span class="sub" id="pCount"></span></div>
         <p class="sub">Only addresses on this list can see anything. Each person’s role says what they can do:</p>
         <ul class="roles">${BIT.ROLES.map(([k, n, d]) => `<li><b>${esc(n)}</b>${esc(d)}</li>`).join('')}</ul>
-        <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Can sign in</th><th></th></tr></thead><tbody id="pBody"><tr><td colspan="5" class="sub">Loading…</td></tr></tbody></table></div>
+        <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Can sign in</th><th><span title="Their edits and answers go in as suggestions, for an editor to accept or reject">Suggests</span></th><th></th></tr></thead><tbody id="pBody"><tr><td colspan="6" class="sub">Loading…</td></tr></tbody></table></div>
         <form class="row" id="pAdd">
           <label class="f"><span>Name</span><input type="text" id="pName" autocomplete="off" required></label>
           <label class="f"><span>Email</span><input type="email" id="pEmail" autocomplete="off" required></label>
@@ -173,7 +173,7 @@ td.act{text-align:right;white-space:nowrap}
       PEOPLE = []; snap.forEach(d => PEOPLE.push(Object.assign({email: d.id}, d.data())));
       PEOPLE.sort((a, b) => (a.active === false) - (b.active === false) || String(a.name).localeCompare(String(b.name)));
       drawPeople();
-    }, err => { $('#pBody').innerHTML = `<tr><td colspan="5" class="msg err">${esc(BITUI.errText(err))}</td></tr>`; });
+    }, err => { $('#pBody').innerHTML = `<tr><td colspan="6" class="msg err">${esc(BITUI.errText(err))}</td></tr>`; });
     $('#pAdd').addEventListener('submit', async e => {
       e.preventDefault();
       const email = $('#pEmail').value.trim().toLowerCase(), name = $('#pName').value.trim(), role = $('#pRole').value;
@@ -196,8 +196,9 @@ td.act{text-align:right;white-space:nowrap}
         <td class="mono">${esc(p.email)}</td>
         <td><select data-role aria-label="Role for ${esc(p.email)}" ${me ? 'disabled title="You can’t change your own role."' : ''}>${BIT.ROLES.map(([k, n]) => `<option value="${k}"${(p.role || 'viewer') === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></td>
         <td><label class="check" style="font-size:13px"><input type="checkbox" data-active ${p.active !== false ? 'checked' : ''} ${me ? 'disabled' : ''}><span>${p.active !== false ? 'Yes' : 'Paused'}</span></label></td>
+        <td>${['reviewer', 'editor', 'admin'].includes(p.role) ? `<label class="check" style="font-size:13px" title="Their edits and answers go in as suggestions, for an editor to accept or reject"><input type="checkbox" data-suggest ${p.suggest === true ? 'checked' : ''} ${me ? 'disabled' : ''}><span>${p.suggest === true ? 'Suggests' : 'Edits'}</span></label>` : '<span class="sub" style="font-size:12px">—</span>'}</td>
         <td class="act">${me ? '' : '<button type="button" class="btn sm" data-del>Remove</button>'}</td></tr>`;
-    }).join('') || '<tr><td colspan="5" class="sub">Nobody yet.</td></tr>';
+    }).join('') || '<tr><td colspan="6" class="sub">Nobody yet.</td></tr>';
     $('#pBody').querySelectorAll('tr[data-email]').forEach(tr => {
       const email = tr.dataset.email, p = PEOPLE.find(x => x.email === email);
       const save = async (patch, what, from, to) => {
@@ -210,6 +211,8 @@ td.act{text-align:right;white-space:nowrap}
         save({role: role.value}, `${p.name || email}’s role`, BIT.roleName(p.role || 'viewer'), BIT.roleName(role.value));
       });
       active.addEventListener('change', () => save({active: active.checked}, `${p.name || email} can sign in`, p.active !== false ? 'Yes' : 'Paused', active.checked ? 'Yes' : 'Paused'));
+      const sg = tr.querySelector('[data-suggest]');
+      if (sg) sg.addEventListener('change', () => save({suggest: sg.checked}, `${p.name || email}’s edits`, p.suggest === true ? 'Suggestions' : 'Direct edits', sg.checked ? 'Suggestions' : 'Direct edits'));
       if (del) del.addEventListener('click', () => {
         const cell = del.parentElement;
         cell.innerHTML = `<span class="confirm" style="display:inline-flex"><span>Remove ${esc(p.name || email)}?</span><button type="button" class="btn sm danger pri" data-yes>Remove</button><button type="button" class="btn sm" data-no>Keep</button></span>`;

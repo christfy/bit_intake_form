@@ -51,6 +51,24 @@
     const threadsOf = pid => live.filter(t => t.programs.has(pid));
     const ciDoc = (pid, ph) => checkin.find(d => d.programId === pid && (d.phase || 'intake') === ph);
     const statusOf = pid => statuses.find(s => s.programId === pid) || null;
+    // BiT's Nos and comments in program setup, read from the answers as saved (setup's own summary is only as new as its
+    // last save). Once the two versions share one record, a step's Yes, No and comment live there, so the check-in's lines
+    // for its steps aren't listed again.
+    const shared = !!(data.shared && data.shared.on), stabs = data.setupTabs || {};
+    const T = name => { const t = stabs[name]; return !t ? [] : (t.rows || []).map(r => Object.fromEntries((t.headers || []).map((h, i) => [h, str(r[i])]))); };
+    function recordRemarks(pid) {
+      if (!stabs['BiT Answers']) return null;
+      const pws = T('Program Workflow').filter(o => o.Program === pid), wfs = new Set(pws.map(o => o.Workflow).filter(Boolean));
+      const stages = T('Workflow Stage').filter(o => wfs.has(o.Workflow)), rubs = new Set(stages.map(o => o.Rubric).filter(Boolean));
+      const keys = new Set(['program:' + pid].concat(T('Cohort').filter(o => o.Program === pid).map(o => 'cohort:' + o['Cohort ID']), pws.map(o => 'pw:' + o['Program Workflow ID']),
+        [...wfs].map(w => 'workflow:' + w), stages.map(o => 'stage:' + o['Workflow Stage ID']), [...rubs].map(r => 'rubric:' + r),
+        T('Rubric Criterion').filter(o => rubs.has(o.Rubric)).map(o => 'crit:' + o['Criterion ID'])));
+      return T('BiT Answers').filter(a => keys.has(a['Record Key']) && (a['BiT Said'] === 'No' || a.Comment)).map(a => ({no: a['BiT Said'] === 'No',
+        text: `${a['Record Type']} · ${a.Record}${a.Field && a.Field !== '(whole record)' ? ' · ' + a.Field : ''}${a.Comment ? ': “' + a.Comment + '”' : ''}`}));
+    }
+    const setupWhere = shared ? 'Intake & Review (both versions)' : 'Program setup';
+    const setupRemarks = pid => { const r = recordRemarks(pid); if (r) return r; const st = statusOf(pid); return st ? st.remarks || [] : []; };
+    const ciRemarks = d => (d.comments || []).filter(t => !(shared && (d.phase || 'intake') === 'intake' && /^Step \d+: /.test(t)));
     const lastFinal = (app, pid, ph) => finals.filter(f => f.app === app && f.programId === pid && (!ph || (f.phase || 'intake') === ph))
       .sort((a, b) => str(b.at).localeCompare(str(a.at)))[0] || null;
 
@@ -68,7 +86,7 @@
       ['Setup: final answer', 'Setup: records BiT said yes to', 'BiT said no or commented', 'Still open', 'Last change', 'Changed by']),
       widths: [26, 26, 26, 26, 26, 26, 16, 14, 12, 40, 18], rows: progs.map(p => {
         const st = statusOf(p.id), f = lastFinal('setup', p.id);
-        const nos = (st ? (st.remarks || []).length : 0) + checkin.filter(d => d.programId === p.id).reduce((n, d) => n + (d.comments || []).length, 0) + threadsOf(p.id).length;
+        const nos = setupRemarks(p.id).length + checkin.filter(d => d.programId === p.id).reduce((n, d) => n + ciRemarks(d).length, 0) + threadsOf(p.id).length;
         const open = (st ? (st.open || []).length : 0) + checkin.filter(d => d.programId === p.id).reduce((n, d) => n + (d.open || []).length, 0) + threadsOf(p.id).filter(t => !t.resolved).length;
         const last = changes.find(c => c.programId === p.id);
         return [p.name].concat(PHASES.map(ph => phaseCell(p.id, ph[0])),
@@ -85,13 +103,11 @@
     const open = {name: 'Still open', headers: ['Program', 'Where', 'Waiting on'], widths: [24, 22, 100], rows: []};
     progs.forEach(p => {
       const st = statusOf(p.id);
-      if (st) {
-        (st.remarks || []).forEach(r => nos.rows.push([p.name, 'Program setup', r.no ? 'No' : 'Comment', str(r.text)]));
-        (st.open || []).forEach(o => open.rows.push([p.name, 'Program setup', str(o)]));
-      }
+      setupRemarks(p.id).forEach(r => nos.rows.push([p.name, setupWhere, r.no ? 'No' : 'Comment', str(r.text)]));
+      if (st) (st.open || []).forEach(o => open.rows.push([p.name, 'Program setup', str(o)]));
       PHASES.forEach(([ph, label]) => {
         const d = ciDoc(p.id, ph); if (!d) return;
-        (d.comments || []).forEach(t => nos.rows.push([p.name, label + ' (check-in)', / — No\b/.test(t) ? 'No' : / — Yes\b/.test(t) ? 'Yes' : 'Comment', str(t)]));
+        ciRemarks(d).forEach(t => nos.rows.push([p.name, label + ' (check-in)', / — No\b/.test(t) ? 'No' : / — Yes\b/.test(t) ? 'Yes' : 'Comment', str(t)]));
         (d.open || []).forEach(o => open.rows.push([p.name, label + ' (check-in)', str(o)]));
       });
       threadsOf(p.id).forEach(t => {

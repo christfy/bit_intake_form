@@ -98,7 +98,7 @@
         let person = null;
         try { const d = await F.getDoc(F.doc(db, 'people', email)); person = d.exists() ? d.data() : null; } catch (e) { person = null; }
         if (!person || person.active === false) { BIT.me = {email, name: '', role: ''}; fail('not_listed'); return; }
-        BIT.me = {email, name: person.name || email.split('@')[0], role: LEVEL[person.role] ? person.role : 'viewer', uid: user.uid};
+        BIT.me = {email, name: person.name || email.split('@')[0], role: LEVEL[person.role] ? person.role : 'viewer', uid: user.uid, suggest: person.suggest === true};
         BIT.state = 'ready';
         resolveReady(BIT.me);
         watchRemote();
@@ -156,7 +156,8 @@
     return {read: l >= 1, comment: l >= 2, answer: l >= 3, edit: l >= 4, admin: l >= 5}[what] || false;
   };
   // What the save label says for people who can't change values
-  BIT.roleNote = () => !BIT.me || BIT.can('edit') ? '' : BIT.can('answer') ? '' : BIT.can('comment') ? 'Comments only: values are locked' : 'View only';
+  BIT.roleNote = () => !BIT.me ? '' : BIT.me.suggest && BIT.can('answer') ? 'Suggesting: an editor accepts your edits' : BIT.can('edit') ? '' : BIT.can('answer') ? '' : BIT.can('comment') ? 'Comments only: values are locked' : 'View only';
+  BIT.suggesting = () => !!(BIT.me && BIT.me.suggest && BIT.can('answer'));
   BIT.signOut = async () => { await F.signOut(auth); location.replace('/'); };
   BIT.call = async (name, data) => (await F.httpsCallable(fns, name)(data || {})).data;
 
@@ -174,6 +175,7 @@
   }
   const stamp = o => Object.assign(o, {by: BIT.me.name, byEmail: BIT.me.email, savedAt: now()});
   const cloneJ = o => o == null ? o : JSON.parse(JSON.stringify(o));
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[m]));
   BIT.all = all; BIT.one = one; BIT.ref = ref; BIT.commit = commit; BIT.col = col;
 
   const DRAFTS = {};
@@ -209,7 +211,7 @@
     const ops = items.map(c => ({set: [F.doc(col('changes')), stamp({at: c.at, app: c.app, programId: c.programId || '', programName: c.programName || '', where: c.where || '',
       key: c.key || '', phase: c.phase || '', what: c.what || '', from: String(c.from == null ? '' : c.from).slice(0, 4000), to: String(c.to == null ? '' : c.to).slice(0, 4000),
       kind: c.kind || 'edit', affects: arr(c.affects),
-      ...(c.item ? {item: String(c.item).slice(0, 200000), index: Number(c.index) || 0} : {}), ...(c.putBackOf ? {putBackOf: String(c.putBackOf)} : {})})]}));
+      ...(c.item ? {item: String(c.item).slice(0, 200000), index: Number(c.index) || 0} : {}), ...(c.putBackOf ? {putBackOf: String(c.putBackOf)} : {}), ...(c.suggestionOf ? {suggestionOf: String(c.suggestionOf)} : {}), ...(c.restoreOf ? {restoreOf: String(c.restoreOf)} : {})})]}));
     try { await commit(ops); } catch (e) { console.warn('change log not saved', e); items.forEach(c => pending.set([c.app, c.programId, c.key].join('|'), c)); }
   }
   addEventListener('pagehide', () => { flushChanges(); });
@@ -263,6 +265,14 @@
       latest[v._id] = {kind: v.kind || 'autosave', phase: v.phase || 'intake', at: v.at || '', confirmedBy: v.confirmedBy || '', role: v.role || '', profile: parse(v.profile), meta: parse(v.meta)};
     });
     await sharedRead(data, latest);
+    if (BIT.suggesting()) {
+      await loadMine();
+      [...MYSG.values()].filter(s => s.app === 'checkin').forEach(s => {
+        const k = keyOf({programId: s.programId, phase: s.phase}), base = draftProfile(s.programId, s.phase || 'intake');
+        const l = latest[k] = latest[k] || (base ? {kind: 'autosave', phase: s.phase || 'intake', at: '', profile: cloneJ(base), meta: {status: 'progress'}} : null);
+        if (l && l.profile) applyCheckinSuggestion(l.profile, s);
+      });
+    }
     TRI_PREV = await one('checkin_triage', 'latest');
     const triage = TRI_PREV ? {at: TRI_PREV.at, signups: TRI_PREV.signups || [], dormant: TRI_PREV.dormant || []} : null;
     BIT.ciLoaded = true;
@@ -271,6 +281,11 @@
   async function submit(p) {
     if (!p || !p.kind) return [400, {error: 'bad_kind'}];
     if (!BIT.can('edit') && (p.kind === 'triage' || !BIT.can('answer'))) return [200, {ok: true, skipped: true}];      // nothing of theirs to save
+    if (BIT.suggesting()) {                        // their edits become suggestions; a final answer or the quick checks, nothing
+      if (p.kind === 'triage' || p.kind === 'confirmed' || p.kind === 'declined' || !p.programId) return [200, {ok: true, skipped: true}];
+      try { await suggestCheckin(p, !BIT.can('edit')); } catch (e) { console.error(e); return [503, {error: 'unreachable'}]; }
+      return [200, {ok: true}];
+    }
     if (p.kind === 'triage') return triage(p);
     if (!p.programId) return [400, {error: 'bad_program'}];
     if (!BIT.can('edit')) return reviewerSubmit(p);
@@ -356,6 +371,199 @@
     return [200, {ok: true}];
   }
 
+  /* ----- suggestions (suggestions/{id})
+     Someone an admin set to suggest edits the forms as usual, but what they change isn't saved as the record: each edit,
+     Yes, No or comment becomes a suggestion, one per field, keeping what was there before they started. Their own forms
+     show their open suggestions. An editor accepts or rejects them on the Suggestions page; accepting saves it like any
+     edit, under the editor's name, and What changed says it was a suggestion. */
+  const MYSG = new Map();                      // my open suggestions, by app|program|phase|key
+  const sgKey = (app, pid, phase, key) => [app, pid || '', app === 'checkin' ? phase || 'intake' : '', key].join('|');
+  async function loadMine() {
+    MYSG.clear();
+    const s = await F.getDocs(F.query(col('suggestions'), F.where('byEmail', '==', BIT.me.email)));
+    s.forEach(d => { const x = Object.assign({_id: d.id}, d.data()); if (x.status === 'open') MYSG.set(sgKey(x.app, x.programId, x.phase, x.key), x); });
+  }
+  // A check-in field by its change-log key ('s.<id>.count', 'b.entry', 'q.<id>', 'c.<id>.said' …): read it (put
+  // undefined) or set it, as the profile holds it.
+  function ciList(p, l) { return l === 'c' ? (p.checks = p.checks || []) : l === 's' ? (p.steps = p.steps || []) : l === 'a' ? (p.after = p.after || []) : ((p.items = p.items || {})[l] = p.items[l] || []); }
+  function ciField(p, k, put) {
+    const a = String(k).split('.'), w = put !== undefined;
+    if (a[0] === 'q') { const q = (p.questions || []).find(x => x.id === a[1]); if (!q) return undefined; if (!w) return q.answer || ''; q.answer = put; return; }
+    if (a[0] === 'p') { if (!w) return p[a[1]]; p[a[1]] = put; return; }
+    let x;
+    if (a[0] === 'b') {
+      p.basics = p.basics || {}; x = p.basics[a[1]] = p.basics[a[1]] || {v: '', conf: 'unknown', src: []};
+      if (a.length === 2) { if (!w) return x.v || ''; x.v = put; x.changed = true; return; }
+    } else { x = ciList(p, a[0]).find(i => i && i.id === a[1]); if (!x || a.length === 2) return w ? undefined : x; }
+    const f = a[2];
+    if (f === 'said') { if (!w) return x.verdict || (x.ok ? 'yes' : ''); x.verdict = put; x.ok = put === 'yes'; return; }
+    if (f === 'comment') { if (!w) return x.comment || ''; x.comment = put; return; }
+    if (f === 'ask') { const sl = a.slice(3).join('.'); if (!w) return (x.asks || {})[sl] || ''; (x.asks = x.asks || {})[sl] = put; return; }
+    if (f === 'criteria') { if (!w) return {criteria: x.criteria || [], groups: x.groups || []}; x.criteria = (put && put.criteria) || []; x.groups = (put && put.groups) || []; x.changed = true; return; }
+    if (!w) return x[f];
+    x[f] = put; x.changed = true;
+  }
+  BIT.ciField = ciField; BIT.itemAt = (p, k) => itemAt(p, k);
+  function applyCheckinSuggestion(prof, s) {
+    const raw = parse(s.raw);
+    if (s.kind === 'add') { const [l] = s.key.split('.'), list = ciList(prof, l); if (raw && raw.id && !list.some(x => x.id === raw.id)) list.splice(Math.min(Number(s.index) || 0, list.length), 0, cloneJ(raw)); return; }
+    if (s.kind === 'remove') { const [l, id] = s.key.split('.'), list = ciList(prof, l), i = list.findIndex(x => x.id === id); if (i >= 0) list.splice(i, 1); return; }
+    if (raw !== undefined && raw !== null || s.kind === 'answer') ciField(prof, s.key, raw == null ? '' : raw);
+  }
+  function applySetupSuggestion(rows, s) {
+    const raw = parse(s.raw) || {};
+    if (s.kind === 'add') { if (raw.tab && raw.id) rows.set(rowId(raw.tab, raw.id), Object.assign({_id: rowId(raw.tab, raw.id)}, raw)); return; }
+    if (s.kind === 'remove') { if (raw.tab && raw.id) rows.delete(rowId(raw.tab, raw.id)); return; }
+    const m = s.key.match(/^(ans|cmt):(.+)$/);
+    if (m) {
+      const id = rowId('BiT Answers', m[2]), cur = rows.get(id) || (raw.row ? Object.assign({_id: id}, raw.row) : null); if (!cur) return;
+      const r = cloneJ(cur), i = (r.h || []).indexOf(m[1] === 'ans' ? 'BiT Said' : 'Comment');
+      if (i >= 0) r.v[i] = m[1] === 'ans' ? (raw.v === 'yes' ? 'Yes' : raw.v === 'no' ? 'No' : '') : String(raw.c || '');
+      rows.set(id, r); return;
+    }
+    const i = s.key.indexOf(':'), rest = s.key.slice(i + 1), j = rest.lastIndexOf('|'), tab = s.key.slice(0, i), id = rest.slice(0, j), h = rest.slice(j + 1);
+    const cur = rows.get(rowId(tab, id)); if (!cur) return;
+    const r = cloneJ(cur); let x = (r.h || []).indexOf(h); if (x < 0) { r.h.push(h); r.v.push(''); x = r.h.length - 1; }
+    r.v[x] = String(raw.v == null ? '' : raw.v); rows.set(rowId(tab, id), r);
+  }
+  // One suggestion per person and field: a later edit updates it, keeping what was there first; going back cancels it
+  async function suggest(c) {
+    const k = sgKey(c.app, c.programId, c.phase, c.key), open = MYSG.get(k);
+    const from = open ? open.from : String(c.from == null ? '' : c.from);
+    const cancel = (open && ((open.kind === 'add' && c.kind === 'remove') || (open.kind === 'remove' && c.kind === 'add')))
+      || ((c.kind === 'edit' || c.kind === 'answer') && String(c.to == null ? '' : c.to) === from);
+    if (cancel) { if (open) { await F.deleteDoc(ref('suggestions', open._id)).catch(() => {}); MYSG.delete(k); } return; }
+    const id = open ? open._id : 'sg-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const doc = stamp({app: c.app, programId: c.programId || '', programName: c.programName || '', phase: c.app === 'checkin' ? c.phase || 'intake' : '', where: c.where || '',
+      key: c.key, kind: open && open.kind === 'add' ? 'add' : c.kind, what: c.what || (open && open.what) || '', from, to: String(c.to == null ? '' : c.to).slice(0, 4000),
+      raw: c.raw === undefined ? null : JSON.stringify(c.raw), fromRaw: open ? open.fromRaw : c.fromRaw == null ? null : String(c.fromRaw),
+      index: c.index == null ? (open ? open.index : null) : Number(c.index), flat: c.flat ? JSON.stringify(c.flat) : open ? open.flat || null : null,
+      status: 'open', at: open ? open.at : now(), updatedAt: now()});
+    await F.setDoc(ref('suggestions', id), doc);
+    MYSG.set(k, Object.assign({_id: id}, doc));
+  }
+  async function suggestCheckin(p, answersOnly) {
+    const phase = p.phase || 'intake', pid = p.programId, prof = p.profile || {};
+    const ctx = {app: 'checkin', programId: pid, programName: p.programName || '', phase, where: p.phaseName || PHASE_NAMES[phase] || phase};
+    const a = p.flatPrev || p.flatBase || {}, b = p.flat || {};
+    const keys = [...new Set(Object.keys(a).concat(Object.keys(b)))].filter(k => !answersOnly || (a[k] || b[k]).t === 'answer');
+    const items = keys.filter(k => (a[k] || b[k]).t === 'item' && (!a[k] || !b[k]));
+    const inItem = k => items.some(i => k !== i && k.indexOf(i + '.') === 0);
+    const under = (f, k) => Object.fromEntries(Object.entries(f).filter(([x]) => x === k || x.indexOf(k + '.') === 0));
+    const addOpen = k => [...MYSG.values()].find(s => s.app === 'checkin' && s.programId === pid && (s.phase || 'intake') === phase && s.kind === 'add' && k.indexOf(s.key + '.') === 0);
+    for (const k of keys) {
+      if (inItem(k)) continue;
+      const x = a[k], y = b[k], e = x || y;
+      if (e.t === 'item') {
+        if (!x) { const r = itemAt(prof, k); await suggest(Object.assign({}, ctx, {key: k, kind: 'add', what: 'Add ' + y.l, from: '', to: y.v || '', raw: r ? r.item : null, index: r ? r.index : 0, flat: {set: under(b, k), del: []}})); }
+        else if (!y) await suggest(Object.assign({}, ctx, {key: k, kind: 'remove', what: 'Remove ' + x.l, from: x.v || '', to: '', flat: {set: {}, del: Object.keys(under(a, k))}}));
+        continue;
+      }
+      const from = x ? x.v : '', to = y ? y.v : '';
+      if (String(from) === String(to)) continue;
+      const ad = addOpen(k);                          // an edit inside a step they suggested adding: it goes with that step
+      if (ad) { const r = itemAt(prof, ad.key); if (r) await suggest(Object.assign({}, ctx, {key: ad.key, kind: 'add', what: ad.what, from: '', to: ad.to, raw: r.item, index: r.index, flat: {set: under(b, ad.key), del: []}})); continue; }
+      await suggest(Object.assign({}, ctx, {key: k, kind: e.t === 'answer' ? 'answer' : 'edit', what: (y || x).l, from, to, raw: ciField(cloneJ(prof), k), flat: {set: y ? {[k]: y} : {}, del: y ? [] : [k]}}));
+    }
+  }
+  const DATA_TABS = ['Program', 'Cohort', 'Program Workflow', 'Workflow', 'Workflow Stage', 'Rubric', 'Rubric Criterion', 'BiT Answers'];
+  async function suggestSetup(p) {
+    const ctx = {app: 'setup', programId: p.programId || '', programName: p.programName || '', where: 'Program setup'};
+    for (const t of p.tabs || []) {
+      if (!t || !DATA_TABS.includes(t.name) || !Array.isArray(t.headers) || !t.headers.length) continue;
+      const key0 = t.headers[0], incoming = new Map();
+      (t.rows || []).forEach(r => { const o = {}; t.headers.forEach((h, i) => { o[h] = cellOf(r[i]); }); incoming.set(String(o[key0]), o); });
+      const base = [...SBASE.values()].filter(r => r.tab === t.name);
+      const scope = t.scope && t.scope.column ? {column: t.scope.column, values: (t.scope.values || []).map(String)} : null;
+      const describe = (p.describe || {})[t.name] || {}, cols = ((p.describe || {})._cols || {})[t.name] || {}, skip = new Set(((p.describe || {})._skip || {})[t.name] || []);
+      const shown = (d, h, v) => (d && d.show && d.show[h] && d.show[h][v]) || v;
+      for (const [id, o] of incoming) {
+        const br = SBASE.get(rowId(t.name, id)), b = br ? rowObj(br) : null, d = describe[id] || {}, pc = Object.assign({}, ctx, d.program ? {programId: d.program, programName: d.programName || ctx.programName} : {});
+        if (!b) { await suggest(Object.assign({}, pc, {key: t.name + ':' + id, kind: 'add', what: `Add ${d.level || t.name}: ${d.what || nameIn(o) || id}`, from: '', to: '', raw: {tab: t.name, id, h: t.headers, v: t.headers.map(h => cellOf(o[h])), n: 0, programId: ctx.programId}})); continue; }
+        if (t.name === 'BiT Answers') {
+          const what = `${o.Record || o['Record Key'] || id}${o.Field && o.Field !== '(whole record)' ? ' › ' + o.Field : ''}`, row = {tab: t.name, id, h: br.h, v: br.v, n: br.n};
+          if ((b['BiT Said'] || '') !== (o['BiT Said'] || '')) await suggest(Object.assign({}, pc, {key: 'ans:' + id, kind: 'answer', what: what + ' · BiT said', from: b['BiT Said'] || '', to: o['BiT Said'] || '', raw: {v: o['BiT Said'] === 'Yes' ? 'yes' : o['BiT Said'] === 'No' ? 'no' : '', row}}));
+          if ((b.Comment || '') !== (o.Comment || '')) await suggest(Object.assign({}, pc, {key: 'cmt:' + id, kind: 'answer', what: what + ' · comment', from: b.Comment || '', to: o.Comment || '', raw: {c: o.Comment || '', row}}));
+          continue;
+        }
+        for (const h of t.headers) {
+          if (h === key0 || skip.has(h) || cellOf(o[h]) === cellOf(b[h])) continue;
+          await suggest(Object.assign({}, pc, {key: `${t.name}:${id}|${h}`, kind: 'edit', what: `${d.what || nameIn(o) || id} › ${cols[h] || h}`, from: shown(d, h, cellOf(b[h])), to: shown(d, h, cellOf(o[h])), raw: {v: cellOf(o[h])}, fromRaw: cellOf(b[h])}));
+        }
+      }
+      if (scope) for (const br of base) {
+        const o = rowObj(br);
+        if (incoming.has(String(br.id)) || scope.values.indexOf(String(o[scope.column])) < 0) continue;
+        const d = describe[br.id] || {};
+        await suggest(Object.assign({}, ctx, {key: t.name + ':' + br.id, kind: 'remove', what: `Remove ${d.level || t.name}: ${d.what || nameIn(o) || br.id}`, from: '', to: '', raw: {tab: t.name, id: br.id}}));
+      }
+    }
+  }
+  // Accepting: an editor's save of the suggested value (as it is now, if it changed since), logged under them
+  BIT.suggestions = {
+    async accept(list) {
+      if (!BIT.can('edit') || BIT.suggesting()) throw Object.assign(new Error('Only an editor who edits directly can accept.'), {code: 'permission-denied'});
+      CI_DRAFT = CI_DRAFT || await draft('checkin');
+      const M0 = await recordNow(), done = now();
+      const decided = s => ({set: [ref('suggestions', s._id), Object.assign({}, s, {_id: undefined, status: 'accepted', decidedBy: BIT.me.name, decidedByEmail: BIT.me.email, decidedAt: done})]});
+      const groups = new Map();
+      list.forEach(s => { const g = s.app === 'checkin' ? 'checkin|' + s.programId + '|' + (s.phase || 'intake') : 'setup'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(s); });
+      for (const [g, items] of groups) {
+        const ops = [];
+        if (g === 'setup') {
+          const rows = new Map(SROWS), touched = new Set();
+          items.forEach(s => {
+            const before = new Map(rows); applySetupSuggestion(rows, s);
+            rows.forEach((r, id) => { if (before.get(id) !== r) touched.add(id); }); before.forEach((r, id) => { if (!rows.has(id)) touched.add(id); });
+            const cur = (() => { const m = s.key.match(/^(ans|cmt):(.+)$/); if (m) { const r = before.get(rowId('BiT Answers', m[2])); return r ? rowObj(r)[m[1] === 'ans' ? 'BiT Said' : 'Comment'] || '' : ''; }
+              if (s.kind !== 'edit') return null; const i = s.key.indexOf(':'), rest = s.key.slice(i + 1), j = rest.lastIndexOf('|'), r = before.get(rowId(s.key.slice(0, i), rest.slice(0, j))); return r ? rowObj(r)[rest.slice(j + 1)] || '' : ''; })();
+            note({app: 'setup', programId: s.programId, programName: s.programName, where: 'Program setup', key: s.key, kind: s.kind, what: s.what,
+              from: cur == null ? s.from : cur === (s.fromRaw == null ? cur : s.fromRaw) ? s.from : cur, to: s.to, suggestionOf: s._id});
+          });
+          touched.forEach(id => { const r = rows.get(id); if (r) { const d = stamp(Object.assign({}, r, {_id: undefined})); delete d._id; ops.push({set: [ref('setup', id), d]}); } else ops.push({del: ref('setup', id)}); });
+          items.forEach(s => ops.push(decided(s)));
+          await commit(ops);
+          touched.forEach(id => { const r = rows.get(id); if (r) SROWS.set(id, r); else SROWS.delete(id); });
+          continue;
+        }
+        const [, pid, phase] = g.split('|'), key = keyOf({programId: pid, phase}), doc = await one('checkin', key);
+        let prof = parse(doc && doc.profile) || cloneJ(draftProfile(pid, phase)) || {};
+        const flat = parse(doc && doc.flat) || {};
+        let view = null, links = null;
+        if (phase === 'intake' && (await BIT.shared()).on && M0) {
+          view = BITModel.viewOf(M0, pid);
+          if (view) { const o = BITModel.overlay(prof, view, parse(doc && doc.links) || (SHARED.links || {})[pid] || {}); prof = o.profile; links = o.links; }
+        }
+        const base = cloneJ(prof), next = cloneJ(prof);
+        items.forEach(s => {
+          const was = flat[s.key];
+          applyCheckinSuggestion(next, s);
+          const fp = parse(s.flat) || {set: {}, del: []};
+          Object.assign(flat, fp.set || {}); (fp.del || []).forEach(k => { delete flat[k]; });
+          note({app: 'checkin', programId: pid, programName: s.programName, where: s.where, phase, key: s.key, kind: s.kind, what: s.what.replace(/^(Add|Remove) /, m => m === 'Add ' ? 'Added ' : 'Removed '),
+            from: s.kind === 'edit' || s.kind === 'answer' ? (was ? was.v : s.from) : s.from, to: s.to, suggestionOf: s._id});
+        });
+        const nd = stamp(Object.assign({kind: 'autosave', programId: pid, programName: items[0].programName || pid, phase, phaseName: items[0].where || ''}, doc || {},
+          {profile: JSON.stringify(next), flat: JSON.stringify(flat), at: done}));
+        if (view) {
+          const r = BITModel.editsFrom(M0, view, base, next, links, done);
+          BITModel.rowOps(M0, r.edits, SROWS, pid, r.at).forEach(o => ops.push(o.del ? {del: ref('setup', o.del)} : {set: [ref('setup', o.set[0]), stamp(o.set[1])]}));
+          nd.links = JSON.stringify(r.links);
+        }
+        ops.unshift({set: [ref('checkin', key), nd]});
+        items.forEach(s => ops.push(decided(s)));
+        await commit(ops);
+        CI[key] = nd;
+      }
+      await flushChanges();
+    },
+    async reject(list) {
+      if (!BIT.can('edit') || BIT.suggesting()) throw Object.assign(new Error('Only an editor who edits directly can reject.'), {code: 'permission-denied'});
+      const t = now();
+      await commit(list.map(s => ({set: [ref('suggestions', s._id), Object.assign({}, s, {_id: undefined, status: 'rejected', decidedBy: BIT.me.name, decidedByEmail: BIT.me.email, decidedAt: t})]})));
+    }
+  };
+
   /* ----- the shared record (js/model.js, config/shared) */
   let SHARED = null, SEED_SETUP = null;
   const CI_BASE = {};           // program -> {profile, links}: what the check-in page has, to tell its edits from other people's
@@ -411,9 +619,9 @@
   const rowId = (tab, id) => slug(tab) + '~' + encodeURIComponent(String(id));
   const cellOf = v => v == null ? '' : String(v);
   const rowObj = r => { const o = {}; (r.h || []).forEach((h, i) => { o[h] = cellOf((r.v || [])[i]); }); return o; };
-  function tabsFromRows() {
+  function tabsFromRows(rows) {
     const tabs = {};
-    [...SROWS.values()].sort((a, b) => (a.n || 0) - (b.n || 0)).forEach(r => {
+    [...(rows || SROWS).values()].sort((a, b) => (a.n || 0) - (b.n || 0)).forEach(r => {
       const t = tabs[r.tab] = tabs[r.tab] || {headers: [], rows: [], objs: []};
       (r.h || []).forEach(h => { if (t.headers.indexOf(h) < 0) t.headers.push(h); });
       t.objs.push(rowObj(r));
@@ -436,8 +644,9 @@
     if (!setupWatched) { setupWatched = true; watchSetup(); }
     BIT.shared();                                  // so the notice also tells of check-in edits, once they share a record
     SBASE.clear(); SROWS.forEach((r, id) => SBASE.set(id, cloneJ(r)));
+    if (BIT.suggesting()) { await loadMine(); [...MYSG.values()].filter(s => s.app === 'setup').forEach(s => applySetupSuggestion(SBASE, s)); }
     BIT.setupLoaded = true;
-    return [200, {seed, tabs: tabsFromRows(), log, sheet: 'ok'}];
+    return [200, {seed, tabs: tabsFromRows(BIT.suggesting() ? SBASE : SROWS), log, sheet: 'ok'}];
   }
   // Keep the copy current, so a save compares with what others saved meanwhile
   function watchSetup() {
@@ -447,6 +656,11 @@
   }
   async function setupPost(p) {
     if (!p || !p.kind) return [400, {error: 'bad_kind'}];
+    if (BIT.suggesting()) {
+      if (p.kind !== 'setup-save') return [200, {ok: true, skipped: true}];
+      try { await suggestSetup(p); } catch (e) { console.error(e); return [503, {error: 'unreachable'}]; }
+      return [200, {ok: true}];
+    }
     if (!BIT.can('edit')) {
       // Reviewers save BiT's answers, the final answer and the status; nobody below that saves anything
       if (!BIT.can('answer') || p.kind === 'setup-seed') return [200, {ok: true, skipped: true}];
@@ -580,6 +794,187 @@
     noticeEl.append(span, btn('Reload', async () => { await flushChanges(); location.reload(); }), btn('Not now', () => { noticeEl.remove(); noticeEl = null; }));
   }
 
+  /* ============================================================ Who's here
+     While a form is open it says which program you're on (presence/{you}): every half minute, when you switch program,
+     and when you come back to the tab. Everyone else on the same program, in either version, shows in the IS bar. */
+  const HERE_TTL = 90e3, APP_NAME = {checkin: 'the check-in', setup: 'program setup'};
+  const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+  const hueOf = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  BIT.here = {
+    list: [], pid: '', on: false,
+    start() {
+      const app_ = /^\/checkin\//.test(PAGE) ? 'checkin' : /^\/setup\//.test(PAGE) ? 'setup' : '';
+      if (!app_ || !BIT.me || BIT.here.on) return;
+      BIT.here.on = true;
+      const me = ref('presence', BIT.me.email);
+      const cur = () => { const h = decodeURIComponent(location.hash.slice(1)).split('/'); return {pid: h[0] || '', phase: app_ === 'checkin' ? (h.find(x => /^(participation|post|tracking)$/.test(x)) || 'intake') : 'intake'}; };
+      const beat = () => {
+        const c = cur(); BIT.here.pid = c.pid;
+        F.setDoc(me, stamp({name: BIT.me.name, app: app_, programId: c.pid, phase: c.phase, at: now()})).catch(() => {});
+        BIT.here.paint();
+      };
+      beat(); setInterval(beat, 30e3);
+      addEventListener('hashchange', beat);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(); });
+      addEventListener('pagehide', () => { F.deleteDoc(me).catch(() => {}); });
+      F.onSnapshot(col('presence'), snap => {
+        const l = []; snap.forEach(d => { if (d.id !== BIT.me.email) l.push(Object.assign({_id: d.id}, d.data())); });
+        BIT.here.list = l; BIT.here.paint();
+      }, () => {});
+      setInterval(() => BIT.here.paint(), 30e3);                       // so someone who closed the page without saying drops off
+    },
+    // Others with this program open now, either version
+    now() { const t = Date.now(), pid = BIT.here.pid; return BIT.here.list.filter(p => pid && p.programId === pid && t - new Date(p.at).getTime() < HERE_TTL); },
+    paint() {
+      const bar = document.getElementById('isbar'); if (!bar) return;
+      let el = bar.querySelector('.isb-here');
+      const here = BIT.here.now();
+      if (!here.length) { if (el) el.remove(); return; }
+      if (!el) { el = document.createElement('div'); el.className = 'isb-here'; el.setAttribute('role', 'status'); const who = bar.querySelector('.isb-who'); bar.querySelector('.isb-in').insertBefore(el, who || null); }
+      const words = here.map(p => `${p.name || p._id} (${APP_NAME[p.app] || p.app})`).join(', ');
+      el.title = `Also open now: ${words}`;
+      el.innerHTML = here.slice(0, 4).map(p => `<span class="isb-av" style="--h:${hueOf(p._id)}" aria-hidden="true">${escH(initials(p.name))}</span>`).join('')
+        + `<span class="isb-here-t">${here.length === 1 ? escH(String(here[0].name || '').split(' ')[0]) + ' is here too' : here.length + ' others here'}</span><span class="isb-sr">Also open now: ${escH(words)}</span>`;
+    }
+  };
+
+  /* ============================================================ History on the field
+     Click into a field on either form and a small History button shows at its corner: every change to that field from
+     What changed, newest first, with who and when, and Put back on each. Once the two versions share a record, a step's
+     shared fields list the other version's changes too. */
+  const ACCT = {checkin: 'Check-in', setup: 'Program setup'};
+  function fieldKeys(el) {
+    const b = el && el.dataset && el.dataset.bind; if (!b) return null;
+    const h = decodeURIComponent(location.hash.slice(1)).split('/'), pid = h[0] || '';
+    if (/^\/checkin\//.test(PAGE)) {
+      const p = b.split(':'), phase = h.find(x => /^(participation|post|tracking)$/.test(x)) || 'intake';
+      const k = ({basic: () => 'b.' + p[1], pbasic: () => 'b.' + p[1], step: () => 's.' + p[1] + '.' + p[2], stepgroup: () => 's.' + p[1] + '.criteria',
+        check: () => 'c.' + p[1] + '.' + (p[2] || 'text'), after: () => 'a.' + p[1] + '.text', q: () => 'q.' + p[1], ask: () => 's.' + p[1] + '.ask.' + p[2],
+        item: () => p[1] + '.' + p[2] + '.' + p[3], prog: () => 'p.' + p[1],
+        cmt: () => { const base = {basic: 'b.', step: 's.', check: 'c.', after: 'a.'}[p[1]]; return base ? base + p[2] + '.comment' : p[1] === 'item' ? p[3] + '.' + p[2] + '.comment' : ''; }}[p[0]] || (() => ''))();
+      if (!k || !pid) return null;
+      const keys = [{app: 'checkin', key: k, pid, phase}];
+      const m = k.match(/^s\.([^.]+)\.(name|count|comment|ask\.(.+))$/), st = m && phase === 'intake' && SHARED && SHARED.on && CI_BASE[pid] && CI_BASE[pid].links[m[1]];
+      if (st) keys.push({app: 'setup', key: m[2] === 'name' ? `Workflow Stage:${st}|Stage Name` : m[2] === 'count' ? `Workflow Stage:${st}|Reviewers per Application` : m[2] === 'comment' ? `cmt:stage:${st}` : `cmt:stage:${st}|ask:${m[3]}`});
+      return {keys, pid};
+    }
+    if (/^\/setup\//.test(PAGE)) {
+      const i = b.indexOf('|'), type = b.slice(0, i), rest = b.slice(i + 1);
+      if (type === 'c') return pid ? {keys: [{app: 'setup', key: 'cmt:' + rest}], pid} : null;
+      if (type !== 'f' || !SEED_SETUP) return null;
+      const j = rest.lastIndexOf('|'), rk = rest.slice(0, j), f = rest.slice(j + 1), t = rk.slice(0, rk.indexOf(':')), id = rk.slice(rk.indexOf(':') + 1);
+      const e = SEED_SETUP.schema.entities[t], fd = e && e.fields.find(x => x.key === f);
+      if (!fd || !fd.col) return null;
+      const keys = [{app: 'setup', key: `${e.tab}:${id}|${fd.col}`}];
+      const sid = t === 'stage' && SHARED && SHARED.on && Object.entries((SHARED.links || {})[pid] || {}).find(([, s]) => s === id);
+      if (sid && (f === 'name' || f === 'reviewers')) keys.push({app: 'checkin', key: `s.${sid[0]}.${f === 'name' ? 'name' : 'count'}`, pid, phase: 'intake'});
+      return {keys, pid};
+    }
+    return null;
+  }
+  BIT.history = {
+    btn: null, box: null, target: null,
+    start() {
+      if (!/^\/(checkin|setup)\//.test(PAGE) || BIT.history.btn) return;
+      if (!SEED_SETUP) draft('setup').then(s => { SEED_SETUP = SEED_SETUP || s; }, () => {});
+      BIT.shared();
+      const btn = BIT.history.btn = document.createElement('button');
+      btn.type = 'button'; btn.id = 'histBtn'; btn.textContent = 'History'; btn.hidden = true;
+      btn.style.cssText = 'position:absolute;z-index:80;padding:2px 9px;border-radius:999px;border:1px solid var(--sh-rule-2,#c1cad4);background:var(--sh-sheet,#fff);color:var(--sh-ink-2,#44515e);font:650 11.5px/1.5 var(--sh-f-body,system-ui,sans-serif);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)';
+      btn.addEventListener('mousedown', e => e.preventDefault());              // keep the field focused
+      btn.addEventListener('click', () => BIT.history.open());
+      document.body.appendChild(btn);
+      document.addEventListener('focusin', e => {
+        if (e.target === btn || (BIT.history.box && BIT.history.box.contains(e.target))) return;
+        const f = fieldKeys(e.target);
+        if (!f) { BIT.history.hide(); return; }
+        BIT.history.target = {el: e.target, f};
+        const r = e.target.getBoundingClientRect();
+        btn.hidden = false;
+        btn.style.left = (scrollX + r.right - btn.offsetWidth) + 'px'; btn.style.top = (scrollY + r.top - btn.offsetHeight - 3) + 'px';
+      });
+      document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!BIT.history.box && !(a && fieldKeys(a))) btn.hidden = true; }, 150));
+      addEventListener('scroll', e => { if (!BIT.history.box || !BIT.history.box.contains(e.target)) { btn.hidden = true; } }, true);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && BIT.history.box) { BIT.history.close(); } });
+      document.addEventListener('mousedown', e => { if (BIT.history.box && !BIT.history.box.contains(e.target) && e.target !== btn) BIT.history.close(); });
+    },
+    hide() { if (BIT.history.btn) BIT.history.btn.hidden = true; },
+    close() { if (BIT.history.box) { BIT.history.box.remove(); BIT.history.box = null; } const t = BIT.history.target; if (t && t.el && document.contains(t.el)) t.el.focus({preventScroll: true}); },
+    async load(f) {
+      const out = [];
+      for (const k of f.keys) {
+        const s = await F.getDocs(F.query(col('changes'), F.where('key', '==', k.key)));
+        s.forEach(d => { const c = Object.assign({_id: d.id}, d.data()); if (c.app === k.app && (k.app === 'setup' || (c.programId === k.pid && (c.phase || 'intake') === k.phase))) out.push(c); });
+      }
+      return out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    },
+    async open() {
+      const t = BIT.history.target; if (!t) return;
+      BIT.history.close(); BIT.history.target = t;
+      ['cb-list'].forEach(id => { const l = document.getElementById(id); if (l) l.hidden = true; });       // the field's own list of choices steps aside
+      const box = BIT.history.box = document.createElement('div');
+      box.id = 'histBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'History of this field');
+      const r = t.el.getBoundingClientRect(), w = Math.min(420, innerWidth - 24);
+      box.style.cssText = `position:absolute;z-index:90;left:${Math.max(12, Math.min(scrollX + r.right - w, scrollX + innerWidth - w - 12))}px;top:${scrollY + r.bottom + 6}px;width:${w}px;max-height:min(60vh,460px);overflow:auto;padding:14px;border-radius:14px;background:var(--sh-sheet,#fff);color:var(--sh-ink,#141d27);border:1px solid var(--sh-rule,#d7dde4);box-shadow:0 14px 40px rgba(0,0,0,.18);font:13.5px/1.45 var(--sh-f-body,system-ui,sans-serif)`;
+      box.innerHTML = '<p style="margin:0;color:var(--sh-ink-3,#5c6875)">Loading…</p>';
+      document.body.appendChild(box);
+      let list = [];
+      try { list = await BIT.history.load(t.f); } catch (e) { box.innerHTML = '<p style="margin:0">The history didn’t load. Try again in a minute.</p>'; return; }
+      if (BIT.history.box !== box) return;
+      const when = at => new Date(at).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+      const v = (s, e) => String(s || '').trim() ? `<span style="white-space:pre-wrap;word-break:break-word">${escH(String(s).slice(0, 400))}</span>` : `<i style="color:var(--sh-ink-3,#5c6875)">${e}</i>`;
+      const canPB = c => BIT.can('edit') && !BIT.suggesting() && c.key && !/^settle\|/.test(c.key) && (c.kind === 'edit' || c.kind === 'answer');
+      const pbLink = c => BIT.url(c.app === 'setup' ? '/setup/' : '/checkin/') + '?putback=' + encodeURIComponent(c._id) + '#' + encodeURIComponent(c.programId || t.f.pid) + (c.app === 'checkin' && c.phase && c.phase !== 'intake' ? '/' + c.phase : '');
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px"><b style="font-size:14px">${escH((list[0] && list[0].what) || 'This field')}</b><button type="button" data-hx style="border:0;background:none;color:var(--sh-ink-3,#5c6875);font:inherit;cursor:pointer;padding:2px 4px">Close</button></div>`
+        + (list.length ? `<ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px">${list.map(c => `<li style="display:flex;flex-direction:column;gap:3px;padding-top:10px;border-top:1px solid var(--sh-rule,#d7dde4)">
+            <span style="font-size:12px;color:var(--sh-ink-3,#5c6875)">${escH(when(c.at))} · <b style="color:var(--sh-ink-2,#44515e)">${escH(c.by || c.byEmail || 'Someone')}</b> · ${escH(ACCT[c.app] || c.app)}${c.putBackOf ? ' · put back' : ''}${c.suggestionOf ? ' · accepted suggestion' : ''}</span>
+            <span>${v(c.from, c.kind === 'answer' ? '(no answer)' : '(blank)')} <span aria-label="changed to">→</span> ${v(c.to, c.kind === 'answer' ? '(no answer)' : '(blank)')}</span>
+            ${canPB(c) ? `<a href="${escH(pbLink(c))}" style="align-self:flex-start;font-size:12px;font-weight:650;color:var(--sh-accent-ink,#2347a6)">Put back</a>` : ''}</li>`).join('')}</ol>`
+          : '<p style="margin:0;color:var(--sh-ink-2,#44515e)">No changes yet: it’s as the draft had it.</p>');
+      box.querySelector('[data-hx]').addEventListener('click', () => BIT.history.close());
+      BIT.history.hide();
+    }
+  };
+
+  /* ============================================================ What changed · 12, in the IS bar
+     Other people's changes since you last looked at What changed (it remembers when, in this browser). Live. */
+  const SEEN_KEY = 'bit:changes-seen';
+  let NEWN = 0, newWatch = false;
+  function badge(end, n, says) {
+    const a = document.querySelector(`#isbar .isb-links a[href$="${end}"]`); if (!a) return;
+    let b = a.querySelector('.isb-n');
+    if (!n) { if (b) b.remove(); a.removeAttribute('aria-label'); a.removeAttribute('title'); return; }
+    if (!b) { b = document.createElement('span'); b.className = 'isb-n'; a.appendChild(b); }
+    b.textContent = n > 99 ? '99+' : String(n);
+    a.setAttribute('aria-label', a.firstChild.textContent + ': ' + says); a.title = says;
+  }
+  let SGN = 0, sgWatch = false;
+  function paintNew() {
+    badge('/changes/', NEWN, `${NEWN} new since you last looked`);
+    badge('/suggestions/', SGN, BIT.suggesting() ? `${SGN} of yours waiting for an editor` : `${SGN} waiting for an editor`);
+  }
+  // Open suggestions: all of them for an editor, your own if you suggest
+  BIT.watchSuggestions = () => {
+    if (sgWatch || !BIT.me || !BIT.can('answer')) return;
+    sgWatch = true;
+    F.onSnapshot(col('suggestions'), snap => {
+      let n = 0; snap.forEach(d => { const s = d.data(); if (s.status === 'open' && (!BIT.suggesting() || s.byEmail === BIT.me.email)) n++; });
+      SGN = n; paintNew();
+    }, () => {});
+  };
+  BIT.paintNew = paintNew;
+  BIT.watchNew = () => {
+    BIT.watchSuggestions();
+    if (newWatch || !BIT.me || PAGE === '/changes/') return;
+    newWatch = true;
+    let seen = ''; try { seen = localStorage.getItem(SEEN_KEY) || ''; } catch (e) {}
+    if (!seen) return;                             // never opened What changed here: nothing to count from yet
+    F.onSnapshot(F.query(col('changes'), F.orderBy('at', 'desc'), F.limit(100)), snap => {
+      let n = 0; snap.forEach(d => { const c = d.data(); if (String(c.at) > seen && c.byEmail !== BIT.me.email) n++; });
+      NEWN = n; paintNew();
+    }, () => {});
+  };
+
   /* ============================================================ the report */
   async function reportData() {
     const [checkin, triage, setupRows, statuses, finals, people, comments] = await Promise.all([all('checkin'), one('checkin_triage', 'latest'), all('setup'), all('setup_status'), all('finals'), all('people').catch(() => []), all('comments').catch(() => [])]);
@@ -587,7 +982,8 @@
     const changes = []; cs.forEach(d => changes.push(d.data()));
     SROWS.clear(); setupRows.forEach(r => SROWS.set(r._id, r));
     const ci = await draft('checkin'), su = await draft('setup');
-    return {checkin, triage, setupTabs: tabsFromRows(), setupStatus: statuses.map(s => Object.assign({programId: s.programId}, parse(s.json) || {})), finals, changes, people, comments,
+    SHARED = null;
+    return {checkin, triage, setupTabs: tabsFromRows(), shared: await BIT.shared(), setupStatus: statuses.map(s => Object.assign({programId: s.programId}, parse(s.json) || {})), finals, changes, people, comments,
       programs: ((ci && ci.programs) || []).map(p => ({id: p.id, name: p.name})), setupSchema: su ? su.schema : null};
   }
   BIT.reportData = reportData;
@@ -609,6 +1005,13 @@
   // actions they can't take before the page sees them, makes the fields read-only, and hides the add, remove and move
   // buttons. Each page says which of its actions are only looking around (nav) and which are answers (answer).
   const LOCK = {cfg: null, raf: 0};
+  // A short message at the bottom of the page
+  BIT.say = text => {
+    let el = document.getElementById('bitSay');
+    if (!el) { el = document.createElement('div'); el.id = 'bitSay'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;z-index:310;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:min(560px,calc(100vw - 32px));padding:10px 14px;border-radius:12px;background:var(--sh-ink,#141d27);color:var(--sh-sheet,#fff);font:14px/1.45 var(--sh-f-body,system-ui,sans-serif);box-shadow:0 8px 30px rgba(0,0,0,.25)'; document.body.appendChild(el); }
+    el.textContent = text; el.hidden = false; clearTimeout(BIT.say.t); BIT.say.t = setTimeout(() => { el.hidden = true; }, 4200);
+  };
+
   /* ============================================================ Put back
      What changed links to a form with ?putback=<change>. The form works out what that field holds now and what putting
      it back means (it knows its own values), then asks here. On Yes it sets the old value the way an edit would, so it
@@ -667,6 +1070,12 @@
     install(cfg) {
       LOCK.cfg = Object.assign({nav: [], answer: [], answerBinds: [], combos: '[data-cb],[data-combo]'}, cfg);
       BIT.ready.then(() => {
+        if (BIT.suggesting()) {                     // everything can be suggested except a final answer
+          addEventListener('click', e => {
+            const t = e.target.closest && e.target.closest('[data-act="confirm"]');
+            if (t) { e.preventDefault(); e.stopImmediatePropagation(); BIT.say('A final answer can’t be a suggestion. An editor gives it once your suggestions are in.'); }
+          }, true);
+        }
         if (BIT.can('edit')) return;
         document.documentElement.classList.add('bit-ro');
         const css = document.createElement('style');
@@ -920,9 +1329,11 @@
       const inHead = head && !head.hidden, into = inHead ? head : document.body, bar = document.getElementById('isbar');
       if (bar && bar.parentNode === into) return;
       ISBAR.mount(Object.assign({mode: inHead ? 'inhead' : 'sticky'}, opts), {into, before: into.firstChild, onSignOut});
+      paintNew(); BIT.here && BIT.here.paint();
     };
     place();
     if (head) new MutationObserver(place).observe(head, {attributes: true, attributeFilter: ['hidden']});
+    BIT.watchNew(); BIT.here.start(); BIT.history.start();
   }
   BIT.ready.then(() => { if (document.body) mainNav(); else document.addEventListener('DOMContentLoaded', mainNav); }, () => {});
 
